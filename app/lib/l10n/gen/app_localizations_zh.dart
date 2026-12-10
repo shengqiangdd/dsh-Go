@@ -15060,6 +15060,25 @@ class L10nZh extends L10n {
   String get phoneTawcUnavailable => '当前安装包不含 tawcroot，或系统低于 Android 10';
 
   @override
+  String get phoneRootEngine => '以 root 运行引擎';
+
+  @override
+  String get phoneRootHint =>
+      '下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。';
+
+  @override
+  String get phoneRootUnavailable => '未检测到可用的 su（设备未 root 或管理器不可用）';
+
+  @override
+  String get phoneRootPermissionLost => 'root 授权已失效，下次启动会退回应用身份；关掉再打开可重新授权。';
+
+  @override
+  String get phoneRootSafeHint => '安全模式始终以应用身份启动；恢复正常模式后应用此选项。';
+
+  @override
+  String get phoneRootChangeFailed => '未能开启 root（授权被拒绝或超时）。';
+
+  @override
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override

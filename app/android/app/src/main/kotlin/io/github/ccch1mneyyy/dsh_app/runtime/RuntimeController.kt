@@ -79,6 +79,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
     @Volatile private var tidyingFiles = false
 
+    /** Why the next start would not run as root even though the user asked for it. */
+    @Volatile private var rootFallbackReason: String? = null
+
     @Volatile var phase: Phase = Phase.NOT_INSTALLED
         private set
     @Volatile private var baseUrl: String? = null
@@ -167,6 +170,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     fun status(): Map<String, Any?> {
         val direct = directEngine()
         val tawc = tawcEngine()
+        val root = RootAccess.state(app)
         return mapOf(
             "abi" to (runCatching { manifest.abi }.getOrNull() ?: Build.SUPPORTED_ABIS.firstOrNull()),
             "bundledVersion" to runCatching { manifest.runtimeVersion }.getOrNull(),
@@ -202,6 +206,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "tawcEngineActive" to (process?.executionMode == "tawcroot"),
             "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
                 tawc.saved != true && tawc.available),
+            "rootRuntimeEnabled" to rootRuntimeWanted(),
+            "rootRuntimeAvailable" to (root.suPath != null),
+            "rootRuntimeGranted" to root.granted,
+            "rootRuntimeStatus" to root.permission.wire,
+            "rootRuntimeActive" to (process?.root == true),
+            "rootRuntimeFallbackReason" to rootFallbackReason,
             "currentExecutionMode" to process?.executionMode,
             "launchSelectedMode" to lastLaunch?.selectedMode,
             "launchSpawned" to (lastLaunch?.spawned == true),
@@ -230,6 +240,46 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
     private fun tawcEngineUnavailable(): String? =
         TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
+
+    private fun rootRuntimeWanted(): Boolean = prefs.getBoolean(K_ROOT_RUNTIME, false)
+
+    /**
+     * Eta's root contract: an explicit switch asks the manager once; a later start only
+     * reads the remembered grant and falls back to the app identity when it is gone.
+     */
+    @Synchronized fun setRootRuntime(enabled: Boolean, onDone: (Throwable?) -> Unit) {
+        try {
+            check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) {
+                "stop the engine before changing its launch method"
+            }
+        } catch (error: Throwable) {
+            main.post { onDone(error) }
+            return
+        }
+        worker.execute {
+            val error = try {
+                if (enabled) {
+                    val state = RootAccess.request(app)
+                    if (!state.granted) {
+                        throw IllegalStateException(
+                            when (state.permission) {
+                                RootPermission.UNAVAILABLE -> "no usable su on this device"
+                                RootPermission.TIMED_OUT -> "root authorization timed out"
+                                else -> "root permission was denied"
+                            },
+                        )
+                    }
+                }
+                prefs.edit().putBoolean(K_ROOT_RUNTIME, enabled).apply()
+                rootFallbackReason = null
+                null
+            } catch (e: Throwable) {
+                e
+            }
+            val publishError = runCatching { emitStatus() }.exceptionOrNull()
+            main.post { onDone(error ?: publishError) }
+        }
+    }
 
     private fun directEngineAvailable(): Boolean = runCatching {
         manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
@@ -783,13 +833,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val direct = directEngine()
                 val tawc = tawcEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
-                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
+                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed, rootRequested = rootRuntimeWanted()) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
                     )
                 }
+                rootFallbackReason = p.rootFallbackReason
                 if (phone) PhoneControl.get(app).launched(p.phoneMounted)
             } catch (e: Throwable) {
                 siwcStore?.close()
@@ -1421,6 +1472,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_WORKSPACE_RECOVERY = "workspaceRecovery"
         private const val K_SERVICE_RECOVERY = "serviceRecoveryOptions"
         private const val K_DIRECT_ENGINE = "directEngine"
+        private const val K_ROOT_RUNTIME = "rootRuntime"
         /** Runtime version Direct failed to launch with (see [SafePolicy.directLaunchFailed]). */
         private const val K_DIRECT_FAILED = "directEngineFailedRuntime"
         private const val K_TAWC_ENGINE = "tawcEngine"

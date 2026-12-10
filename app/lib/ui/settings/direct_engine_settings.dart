@@ -54,6 +54,17 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         : status.inSafeMode
         ? l10n.phoneDirectSafeHint
         : l10n.phoneTawcHint;
+    final rootEnabled =
+        runtime.loaded && stopped && !_saving && (status.rootRuntimeAvailable || status.rootRuntimeEnabled);
+    final rootHint = !status.rootRuntimeAvailable
+        ? l10n.phoneRootUnavailable
+        : status.rootRuntimeFallbackReason == 'rootPermissionLost'
+        ? l10n.phoneRootPermissionLost
+        : !stopped
+        ? l10n.phoneDirectStopFirst
+        : status.inSafeMode
+        ? l10n.phoneRootSafeHint
+        : l10n.phoneRootHint;
     final hint = !status.directEngineAvailable
         ? l10n.phoneDirectNeedsRuntime
         : directFailed && !status.directEngineEnabled
@@ -93,6 +104,12 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           value: status.tawcEngineEnabled,
           onChanged: tawcEnabled ? _changeTawc : null,
         ),
+        SettingsSwitchTile(
+          title: l10n.phoneRootEngine,
+          subtitle: rootHint,
+          value: status.rootRuntimeEnabled,
+          onChanged: rootEnabled ? _changeRoot : null,
+        ),
       ],
     );
   }
@@ -114,6 +131,17 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
       await ref.read(runtimeBridgeProvider).setDirectEngine(value);
     } catch (_) {
       if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _changeRoot(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setRootRuntime(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneRootChangeFailed);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

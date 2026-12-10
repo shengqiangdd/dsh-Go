@@ -203,6 +203,12 @@ class RuntimeStatus {
     this.tawcEngineAvailable = false,
     this.tawcEngineActive = false,
     this.tawcRecoveryAvailable = false,
+    this.rootRuntimeEnabled = false,
+    this.rootRuntimeAvailable = false,
+    this.rootRuntimeGranted = false,
+    this.rootRuntimeStatus,
+    this.rootRuntimeActive = false,
+    this.rootRuntimeFallbackReason,
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
@@ -289,6 +295,18 @@ class RuntimeStatus {
   /// Android can offer the opt-in launcher for the most recent PRoot failure.
   final bool tawcRecoveryAvailable;
 
+  /// Eta-style root: the switch asks the manager once, then a launch reads the grant.
+  final bool rootRuntimeEnabled;
+  final bool rootRuntimeAvailable;
+  final bool rootRuntimeGranted;
+
+  /// `unknown`, `unavailable`, `notRequested`, `granted`, `denied`, `timedOut`.
+  final String? rootRuntimeStatus;
+  final bool rootRuntimeActive;
+
+  /// `rootUnavailable` or `rootPermissionLost`: the next launch uses the app identity.
+  final String? rootRuntimeFallbackReason;
+
   /// Native process observation, never inferred from the saved direct preference.
   final String? currentExecutionMode;
 
@@ -328,6 +346,12 @@ class RuntimeStatus {
     'tawcEngineEnabled': tawcEngineEnabled,
     'tawcEngineAvailable': tawcEngineAvailable,
     'tawcEngineActive': tawcEngineActive,
+    'rootRuntimeEnabled': rootRuntimeEnabled,
+    'rootRuntimeAvailable': rootRuntimeAvailable,
+    'rootRuntimeGranted': rootRuntimeGranted,
+    'rootRuntimeStatus': rootRuntimeStatus,
+    'rootRuntimeActive': rootRuntimeActive,
+    'rootRuntimeFallbackReason': rootRuntimeFallbackReason,
     'currentExecutionMode': currentExecutionMode,
     'launchSelectedMode': launchSelectedMode,
     'launchSpawned': launchSpawned,
@@ -387,6 +411,12 @@ class RuntimeStatus {
     tawcEngineAvailable: map['tawcEngineAvailable'] == true,
     tawcEngineActive: map['tawcEngineActive'] == true,
     tawcRecoveryAvailable: map['tawcRecoveryAvailable'] == true,
+    rootRuntimeEnabled: map['rootRuntimeEnabled'] == true,
+    rootRuntimeAvailable: map['rootRuntimeAvailable'] == true,
+    rootRuntimeGranted: map['rootRuntimeGranted'] == true,
+    rootRuntimeStatus: map['rootRuntimeStatus'] as String?,
+    rootRuntimeActive: map['rootRuntimeActive'] == true,
+    rootRuntimeFallbackReason: map['rootRuntimeFallbackReason'] as String?,
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
@@ -735,6 +765,9 @@ class RuntimeBridge {
   /// Takes effect on the next start; native code rejects changes while active.
   Future<void> setDirectEngine(bool enabled) => _methods.invokeMethod<void>('setDirectEngine', {'enabled': enabled});
   Future<void> setTawcEngine(bool enabled) => _methods.invokeMethod<void>('setTawcEngine', {'enabled': enabled});
+
+  /// Asks the root manager once (`su`) and remembers the answer; requires a stopped engine.
+  Future<void> setRootRuntime(bool enabled) => _methods.invokeMethod<void>('setRootRuntime', {'enabled': enabled});
 
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];

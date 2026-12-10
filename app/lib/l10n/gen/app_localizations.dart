@@ -28092,6 +28092,42 @@ abstract class L10n {
   /// **'当前安装包不含 tawcroot，或系统低于 Android 10'**
   String get phoneTawcUnavailable;
 
+  /// No description provided for @phoneRootEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'以 root 运行引擎'**
+  String get phoneRootEngine;
+
+  /// No description provided for @phoneRootHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。'**
+  String get phoneRootHint;
+
+  /// No description provided for @phoneRootUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检测到可用的 su（设备未 root 或管理器不可用）'**
+  String get phoneRootUnavailable;
+
+  /// No description provided for @phoneRootPermissionLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'root 授权已失效，下次启动会退回应用身份；关掉再打开可重新授权。'**
+  String get phoneRootPermissionLost;
+
+  /// No description provided for @phoneRootSafeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全模式始终以应用身份启动；恢复正常模式后应用此选项。'**
+  String get phoneRootSafeHint;
+
+  /// No description provided for @phoneRootChangeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能开启 root（授权被拒绝或超时）。'**
+  String get phoneRootChangeFailed;
+
   /// No description provided for @phoneLaunchTawcroot.
   ///
   /// In zh, this message translates to:
