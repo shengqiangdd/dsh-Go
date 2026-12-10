@@ -43,13 +43,46 @@ flutter test test/runtime/runtime_status_root_test.dart
 standalone `kotlinc` run: it type-checks `RuntimeController`, `RuntimePlugin`,
 `DshProcess`, `RootAccess` and `RootLaunch` against the app's own classpath.
 
-## What cannot be verified here
+## Building the APK on the phone (works, via qemu-user)
 
-`assembleDebug` stops at `package:jni`'s CMake step. The NDK ships only
-`toolchains/llvm/prebuilt/linux-x86_64`; there is no x86_64 emulation on the device
-(`box64`/`qemu-x86_64` absent, no binfmt handlers). Any plugin that compiles C/C++ hits
-the same wall, so a full APK must be built on an x86_64 host or in CI.
+The NDK ships only `toolchains/llvm/prebuilt/linux-x86_64`, and this kernel has no
+`binfmt_misc`, so an x86_64 ELF cannot be exec'd directly. `qemu-x86_64`
+(`qemu-user-static`) runs them, but a naive per-binary wrapper is not enough — three
+things break, each with a distinct error:
 
-Consequences for the root runtime feature: the Kotlin compiles and its unit tests pass,
-but nothing here proves the APK links, installs, or that `su` authorization works on a
-real rooted device. Those need a device run.
+1. **clang re-execs itself** for `-cc1` and for the linker, by absolute path, so the
+   wrapper is bypassed: `clang-21: error: unable to execute command: No such file or
+   directory`. Fix: pass `-fintegrated-cc1` (frontend stays in-process) and
+   `--ld-path=<shadow>/bin/ld.lld` (the link step then goes through a *script*, which the
+   kernel can exec via its shebang).
+2. **argv[0] matters twice.** `lld` selects its driver from argv[0] (`lld` → "lld is a
+   generic driver", must be `ld.lld`), and it derives its resource dir from argv[0]'s
+   dirname (bare `-0 ld.lld` → `cannot open lib/clang/21/lib/.../libclang_rt.builtins.a`).
+   Fix: `qemu-x86_64 -0 <shadow>/bin/<name>` — the full path, not the basename.
+3. **`ndkVersion` vs `source.properties`.** `package:jni` pins NDK `28.2.13676358` while
+   only `30.0.16248370` is installed; AGP compares the requested version against the
+   directory's `Pkg.Revision` and fails with `CXX1104`. The shadow keeps the real 30 dir
+   and adds a `28.2.13676358` dir whose `source.properties` is the real stub, every other
+   entry symlinked back to 30.
+
+```sh
+NDK=$ANDROID_HOME/ndk
+sh tooling/make-ndk-shadow.sh "$NDK/30.0.16248370" /root/ndk-shadow/30.0.16248370
+S30=/root/ndk-shadow/30.0.16248370 S28=/root/ndk-shadow/28.2.13676358
+mkdir -p "$S28" && cp "$NDK/28.2.13676358/source.properties" "$S28/"
+for e in "$S30"/*; do n=$(basename "$e"); [ "$n" = source.properties ] || ln -s "$e" "$S28/$n"; done
+# app/android/local.properties: ndk.dir=/root/ndk-shadow/28.2.13676358
+flutter build apk --debug --flavor arm64 --target-platform android-arm64
+```
+
+Measured result on PKX110 (SM8750, Android 16):
+`build/app/outputs/flutter-apk/app-arm64-debug.apk`, 165 MB, 15 `lib/arm64-v8a/*.so`,
+`aapt2 dump badging` and `apksigner verify` both clean, debug-signed. Wall clock ≈ 20 min
+under qemu — usable for a one-off, not for iteration.
+
+## What still cannot be verified here
+
+The APK links and is well-formed, but nothing in this environment proves runtime
+behaviour: whether `su` authorization is granted on a real rooted device, whether the
+Go backend starts, or whether the runtime UI drives it. Those need an install + device
+run.
