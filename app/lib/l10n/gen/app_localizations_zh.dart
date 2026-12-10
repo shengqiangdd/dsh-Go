@@ -15063,8 +15063,7 @@ class L10nZh extends L10n {
   String get phoneRootEngine => '以 root 运行引擎';
 
   @override
-  String get phoneRootHint =>
-      '下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。';
+  String get phoneRootHint => '下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。';
 
   @override
   String get phoneRootUnavailable => '未检测到可用的 su（设备未 root 或管理器不可用）';

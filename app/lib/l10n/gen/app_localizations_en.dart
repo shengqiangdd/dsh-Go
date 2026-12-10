@@ -15873,16 +15873,14 @@ class L10nEn extends L10n {
       'Applies on next start: the engine launches through su and the container runs as real uid 0 with system-wide access. Requires a rooted device; the first enable asks the manager for permission.';
 
   @override
-  String get phoneRootUnavailable =>
-      'No usable su found (the device isn’t rooted, or the manager is unavailable)';
+  String get phoneRootUnavailable => 'No usable su found (the device isn’t rooted, or the manager is unavailable)';
 
   @override
   String get phoneRootPermissionLost =>
       'The root grant is gone; the next start uses the app identity. Turn the switch off and on to ask again.';
 
   @override
-  String get phoneRootSafeHint =>
-      'Safe mode always starts with the app identity. This choice applies in normal mode.';
+  String get phoneRootSafeHint => 'Safe mode always starts with the app identity. This choice applies in normal mode.';
 
   @override
   String get phoneRootChangeFailed => 'Could not enable root (permission denied or timed out).';

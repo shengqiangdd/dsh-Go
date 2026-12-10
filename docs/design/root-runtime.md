@@ -56,3 +56,14 @@ root 进程的 uid 是 0，应用 UID 的 `/proc` 扫描和 `Os.kill` 都不再�
 ## 5. 风险
 
 容器内所有进程都是系统最高权限：`dsh`、插件、模型生成的命令都包括在内。只应在自己完全信任的 root 设备上开启；关闭开关后新启动恢复应用身份，但 root 运行期间写下的 root 属主文件不会被自动改回。
+
+## 6. 验证
+
+本机（arm64 设备内的 Debian chroot）已通过的检查：
+
+- `flutter analyze`：0 error；46 条 `exists` 弃用提示均为既有代码。
+- `app/test/runtime/runtime_status_root_test.dart`：4 passed，覆盖旧宿主缺字段、诊断字段往返、回退原因保留、非 `true` 一律为假。
+- `:app:compileArm64DebugKotlin`：BUILD SUCCESSFUL，用 AGP 9.1.0 / Kotlin 2.4.0 真实工具链编译 `RuntimeController`、`RuntimePlugin`、`DshProcess`、`RootAccess`、`RootLaunch`。
+- `:app:testArm64DebugUnitTest --tests "*RootLaunchTest*"`：7 passed（JUnit 报表确认），含 POSIX `sh -n` 语法检查。
+
+本机无法完成 `assembleDebug`：NDK 只带 `linux-x86_64` 宿主工具，设备是 arm64 且没有 x86_64 模拟层，`package:jni` 的 CMake 步骤无法执行。完整 APK 需要在 x86_64 主机或 CI 构建；真实设备的 `su` 授权与进程清理仍需真机冒烟。环境细节见 `docs/testing/on-device-build.md`。
