@@ -8,7 +8,7 @@
 ///   board, plus historical rosters) and team messages in member inboxes.
 ///
 /// A subagent Session is owned by subagent routing: `session/follow`,
-/// `session/page`, `session/prompt` and `session/cancel` reject it under a
+/// `session/events`, `session/prompt` and `session/cancel` reject it under a
 /// plain `{kind: session}` address (`session/agent-busy`). [SubagentsApi]
 /// keeps a per-client route table so [DshClient.watch], [DshClient.history],
 /// [DshClient.prompt] and [DshClient.cancel] address a routed child through
@@ -23,6 +23,7 @@ import 'endpoint_compat.dart';
 import 'errors.dart';
 import 'json.dart';
 import 'models.dart';
+import 'plugins_api.dart' show compareSemver;
 import 'session_api.dart';
 
 // -----------------------------------------------------------------------------
@@ -231,7 +232,15 @@ extension SubagentsApi on DshClient {
   /// The parent route of [sessionId], when it is a routed subagent child.
   SubagentAddress? subagentRoute(String sessionId) => _table[sessionId];
 
-  /// The durable `address` for `session/follow` and `session/page`.
+  /// Child selection has no parent-scoped or ordinary-session equivalent.
+  /// HTTP Hosts do not advertise a version, so let the Gateway decide there.
+  bool get supportsSubagentModelSelection {
+    final version = carrier.hostVersion;
+    return supportsEndpoint('subagents/selectModelByUser') &&
+        (version == null || compareSemver(version, '0.2.3-alpha.3') >= 0);
+  }
+
+  /// The durable `address` for `session/follow` and `session/events`.
   Map<String, Object?> sessionAddressOf(String sessionId) =>
       _table[sessionId]?.toJson() ?? {'kind': 'session', 'sessionId': sessionId};
 

@@ -166,7 +166,7 @@ void main() {
     host.handlers['pluginManager/listBundles'] = (_) => [
       bundleJson(
         connectorsBundle,
-        version: '0.3.0-rc.2',
+        version: '0.4.0-rc.1',
         installed: false,
         enabled: host.enabled,
         official: true,
@@ -344,6 +344,37 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('offers every scanned app and distinguishes held servers from an empty file', (tester) async {
+    host.handlers['connectors/scanImports'] = (_) => [
+      for (final kind in ['codex', 'claude-code', 'kimi-code', 'zcode'])
+        {'kind': kind, 'path': '/$kind', 'state': 'read', 'held': 2, 'servers': []},
+      {
+        'kind': 'antigravity',
+        'path': '/antigravity',
+        'state': 'read',
+        'held': 0,
+        'servers': [
+          {'id': 'docs-id', 'digest': 'd1', 'name': 'bookmarks', 'disabled': false},
+        ],
+      },
+    ];
+    await show(tester);
+    await tester.tap(find.text('从其他应用导入'));
+    await pumpFrames(tester);
+    expect(find.text('bookmarks'), findsOneWidget);
+    for (final label in ['Kimi Code', 'ZCode']) {
+      await tester.tap(find.text(label));
+      await pumpFrames(tester);
+      expect(find.text('这个文件中的 MCP 服务器都已添加'), findsOneWidget);
+    }
+    await tester.tap(find.text('Antigravity'));
+    await pumpFrames(tester);
+    expect(find.text('bookmarks'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester);
+    await close(tester);
+  });
+
   testWidgets('import opens on the file with servers and sends each pick with its digest', (tester) async {
     host.handlers['connectors/scanImports'] = (_) => [
       {'kind': 'codex', 'path': '/home/me/.codex/config.toml', 'state': 'missing'},
@@ -375,7 +406,7 @@ void main() {
       for (final pick in (args['picks']! as List).cast<Map<String, Object?>>()) {'id': pick['id'], 'status': 'imported'},
     ];
     await show(tester);
-    await tester.tap(find.text('从 Codex / Claude Code 导入'));
+    await tester.tap(find.text('从其他应用导入'));
     await pumpFrames(tester);
     // Local-scope servers start unpicked; blocked ones say why.
     expect(find.text('导入 1 个'), findsOneWidget);
@@ -421,7 +452,7 @@ void main() {
 
   testWidgets('official connectors install at the Host version and switch as bundles', (tester) async {
     host.bundles = [
-      bundleJson('@deepseek-ai/dsh-feishu', version: '0.3.0-rc.2', official: true, title: {'zh': '飞书'}),
+      bundleJson('@deepseek-ai/dsh-feishu', version: '0.4.0-rc.1', official: true, title: {'zh': '飞书'}),
     ];
     host.handlers['pluginManager/installBundle'] = (_) => installResult(target: '@deepseek-ai/dsh-dingtalk');
     await show(tester);
@@ -435,12 +466,12 @@ void main() {
 
     await tapShown(tester, find.descendant(of: dingtalk, matching: find.text('安装')));
     await pumpFrames(tester, 4);
-    expect(host.argsOf('pluginManager/installBundle').single['spec'], '@deepseek-ai/dsh-dingtalk@0.3.0-rc.2');
+    expect(host.argsOf('pluginManager/installBundle').single['spec'], '@deepseek-ai/dsh-dingtalk@0.4.0-rc.1');
     await close(tester);
   });
 
   testWidgets("a connector's account signs in on its sheet, not under 账号", (tester) async {
-    host.bundles = [bundleJson('@deepseek-ai/dsh-feishu', version: '0.3.0-rc.2', title: {'zh': '飞书'})];
+    host.bundles = [bundleJson('@deepseek-ai/dsh-feishu', version: '0.4.0-rc.1', title: {'zh': '飞书'})];
     host.accounts = [
       _account('@deepseek-ai/dsh-feishu', package: '@deepseek-ai/dsh-feishu'),
       _account('mcp:docs', title: 'docs'),
@@ -467,7 +498,7 @@ void main() {
 
   testWidgets("switched on, a connector offers its account's own prompt", (tester) async {
     host.handlers['pluginManager/installBundle'] = (_) {
-      host.bundles = [bundleJson('@deepseek-ai/dsh-dingtalk', version: '0.3.0-rc.2', title: {'zh': '钉钉'})];
+      host.bundles = [bundleJson('@deepseek-ai/dsh-dingtalk', version: '0.4.0-rc.1', title: {'zh': '钉钉'})];
       host.accounts = [_account('dingtalk', package: '@deepseek-ai/dsh-dingtalk', title: '钉钉账号')];
       scheduleMicrotask(host.streams.pushAccounts);
       return installResult(target: '@deepseek-ai/dsh-dingtalk');

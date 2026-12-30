@@ -66,7 +66,8 @@ import 'app_localizations_zh.dart';
 /// be consistent with the languages listed in the L10n.supportedLocales
 /// property.
 abstract class L10n {
-  L10n(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  L10n(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,12 +87,13 @@ abstract class L10n {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -2783,7 +2785,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{title} {detail}，用时 {duration}'**
-  String activityTraceSpanSemantics(String title, String detail, String duration);
+  String activityTraceSpanSemantics(
+    String title,
+    String detail,
+    String duration,
+  );
 
   /// No description provided for @activityTraceGroupSemantics.
   ///
@@ -8017,6 +8023,48 @@ abstract class L10n {
   /// **'未能确认操作结果。先核实结果；已派发的命令不要自动重试。'**
   String get androidShellErrorUnknown;
 
+  /// No description provided for @auxiliaryModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'辅助模型'**
+  String get auxiliaryModels;
+
+  /// No description provided for @auxiliaryAutomatic.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get auxiliaryAutomatic;
+
+  /// No description provided for @auxiliaryPrimary.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随对话模型'**
+  String get auxiliaryPrimary;
+
+  /// No description provided for @auxiliaryShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用默认辅助模型'**
+  String get auxiliaryShared;
+
+  /// No description provided for @auxiliaryHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话历史可能会发送给其他提供商。'**
+  String get auxiliaryHistory;
+
+  /// No description provided for @auxiliaryAccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'此模型可以批准具有完全访问权限的工具调用。'**
+  String get auxiliaryAccess;
+
+  /// No description provided for @auxiliarySessionLog.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题请求可能会发送给其他提供商。开启会话日志上传后，DeepSeek 也可能收到会话事件和环境信息。'**
+  String get auxiliarySessionLog;
+
   /// No description provided for @androidBackgroundProtectionTitle.
   ///
   /// In zh, this message translates to:
@@ -10861,6 +10909,30 @@ abstract class L10n {
   /// **'这条连接还切换不了团队模式'**
   String get botsTeamModeUnsupported;
 
+  /// No description provided for @botsTeamModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'团队模式'**
+  String get botsTeamModeTitle;
+
+  /// No description provided for @botsTeamModeDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'让多个智能体通过共享任务板协作，可能增加 Token 用量。此开关也会更新新对话的默认设置。'**
+  String get botsTeamModeDetail;
+
+  /// No description provided for @botsTeamModeDisableWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后，当前对话将停用共享任务工具和团队协调指令。已有队友和任务会保留，但可能降低缓存复用率并增加后续 Token 用量。'**
+  String get botsTeamModeDisableWarning;
+
+  /// No description provided for @botsTeamModeDefaultFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前对话已切换，无法确认新对话的默认设置是否已保存。'**
+  String get botsTeamModeDefaultFailed;
+
   /// No description provided for @brandXiaomi.
   ///
   /// In zh, this message translates to:
@@ -13037,7 +13109,13 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{title}\n{objective}\n{status} · 第 {rounds}/{max} 轮'**
-  String chatCommandGoalSummary(String title, String objective, String status, int rounds, int max);
+  String chatCommandGoalSummary(
+    String title,
+    String objective,
+    String status,
+    int rounds,
+    int max,
+  );
 
   /// No description provided for @chatCommandFailed.
   ///
@@ -14322,6 +14400,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'跟随全局'**
   String get sendConversationGlobal;
+
+  /// No description provided for @chatResumeQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续发送队列'**
+  String get chatResumeQueue;
+
+  /// No description provided for @chatQuestionRejectCountdown.
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒后自动拒绝'**
+  String chatQuestionRejectCountdown(int seconds);
+
+  /// No description provided for @chatQuestionHoldTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停倒计时'**
+  String get chatQuestionHoldTimeout;
 
   /// No description provided for @commonCancel.
   ///
@@ -18344,7 +18440,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'查看了 {entries} 项，其中 {supported} 份是所选格式，找到 {matches} 份符合日期的稿件。'**
-  String companionFindCoverage(String entries, String supported, String matches);
+  String companionFindCoverage(
+    String entries,
+    String supported,
+    String matches,
+  );
 
   /// No description provided for @companionFindEnumerationComplete.
   ///
@@ -18758,7 +18858,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'修改这次对稿：{deadline}；{exit}；{queue}；{inputs}。两个原文件都别动。'**
-  String companionCompareAmendSource(String deadline, String exit, String queue, String inputs);
+  String companionCompareAmendSource(
+    String deadline,
+    String exit,
+    String queue,
+    String inputs,
+  );
 
   /// No description provided for @companionCompareChooseAgain.
   ///
@@ -25803,13 +25908,21 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'每月 {days} 日且{weekdays}{months}'**
-  String featuresCronMonthDaysAndWeekdays(String days, String weekdays, String months);
+  String featuresCronMonthDaysAndWeekdays(
+    String days,
+    String weekdays,
+    String months,
+  );
 
   /// No description provided for @featuresCronMonthDaysOrWeekdays.
   ///
   /// In zh, this message translates to:
   /// **'每月 {days} 日或{weekdays}{months}'**
-  String featuresCronMonthDaysOrWeekdays(String days, String weekdays, String months);
+  String featuresCronMonthDaysOrWeekdays(
+    String days,
+    String weekdays,
+    String months,
+  );
 
   /// No description provided for @featuresCronHourRange.
   ///
@@ -27027,7 +27140,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'更新 Agent 预设「{name}」（{id}）：在工作区写下这两个文件（内容原样），用 plugin_manager 先移除组合包 `{replacing}`，再用 install_bundle 安装 `{directory}` 目录。只做这些。\n\n'**
-  String featuresPresetUpdateRequest(String name, String id, String replacing, String directory);
+  String featuresPresetUpdateRequest(
+    String name,
+    String id,
+    String replacing,
+    String directory,
+  );
 
   /// No description provided for @featuresZoneThisPhone.
   ///
@@ -33662,7 +33780,7 @@ abstract class L10n {
   /// No description provided for @mcpImport.
   ///
   /// In zh, this message translates to:
-  /// **'从 Codex / Claude Code 导入'**
+  /// **'从其他应用导入'**
   String get mcpImport;
 
   /// No description provided for @mcpOff.
@@ -34000,6 +34118,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'读不了这个文件：{path}'**
   String mcpImportUnreadable(String path);
+
+  /// No description provided for @mcpImportHeld.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个文件中的 MCP 服务器都已添加'**
+  String get mcpImportHeld;
 
   /// No description provided for @mcpImportEmpty.
   ///
@@ -35631,7 +35755,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'「{plugin}」想在 {cwd} 执行：\n{command}'**
-  String plugslotsTerminalRunConfirmBody(String plugin, String cwd, String command);
+  String plugslotsTerminalRunConfirmBody(
+    String plugin,
+    String cwd,
+    String command,
+  );
 
   /// No description provided for @plugslotsTerminalRunAction.
   ///
@@ -42801,7 +42929,10 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'需要 DSH {requiredVersion}，当前 {currentVersion}，未加载'**
-  String pluginsRequiresDshVersion(String requiredVersion, String currentVersion);
+  String pluginsRequiresDshVersion(
+    String requiredVersion,
+    String currentVersion,
+  );
 
   /// No description provided for @pluginsLoadFailure.
   ///
@@ -45051,7 +45182,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{mode}：{before} 已校正为 {after}，对比度至少 {minimum}:1'**
-  String plugViewContrastAdjusted(String mode, String before, String after, String minimum);
+  String plugViewContrastAdjusted(
+    String mode,
+    String before,
+    String after,
+    String minimum,
+  );
 
   /// No description provided for @plugViewRichLimit.
   ///
@@ -47847,7 +47983,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'确认主机重装或更换后，可在主机设置中重置指纹。\n已记住：{saved}\n这次收到：{received}（{type}）'**
-  String remoteHostKeyMismatchDetail(String saved, String received, String type);
+  String remoteHostKeyMismatchDetail(
+    String saved,
+    String received,
+    String type,
+  );
 
   /// No description provided for @remoteForumCompactReplies.
   ///
@@ -49822,6 +49962,48 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'调试用：填写自定义 update.json 地址；留空保存即恢复官方 feed。'**
   String get containerUpdateFeedHint;
+
+  /// No description provided for @scheduleEachNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次都新建对话'**
+  String get scheduleEachNew;
+
+  /// No description provided for @scheduleSpacing.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次新建对话至少间隔 {seconds} 秒'**
+  String scheduleSpacing(int seconds);
+
+  /// No description provided for @schedulePause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停任务'**
+  String get schedulePause;
+
+  /// No description provided for @scheduleResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续任务'**
+  String get scheduleResume;
+
+  /// No description provided for @scheduleClearEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除已结束的任务'**
+  String get scheduleClearEnded;
+
+  /// No description provided for @scheduleClearEndedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将永久删除此主机上所有已结束的任务及其运行记录。暂停的任务会保留。'**
+  String get scheduleClearEndedHint;
+
+  /// No description provided for @scheduleCreating.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在创建任务'**
+  String get scheduleCreating;
 
   /// No description provided for @schemaDocumentationTitle.
   ///
@@ -57777,7 +57959,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'改用「{registry}」下载（第 {attempt}/{attempts} 个源）'**
-  String statePluginRegistryProgress(String registry, int attempt, int attempts);
+  String statePluginRegistryProgress(
+    String registry,
+    int attempt,
+    int attempts,
+  );
 
   /// No description provided for @stateProviderServiceUnavailable.
   ///
@@ -68613,7 +68799,13 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{count} 个点，x 从 {xLow} 到 {xHigh}，y 从 {yLow} 到 {yHigh}'**
-  String viewChartPointsSemantics(int count, String xLow, String xHigh, String yLow, String yHigh);
+  String viewChartPointsSemantics(
+    int count,
+    String xLow,
+    String xHigh,
+    String yLow,
+    String yHigh,
+  );
 
   /// No description provided for @viewChartTrendSemantics.
   ///
@@ -68643,7 +68835,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'热力图 {rows}×{columns}，最高 {where}={value}'**
-  String viewChartSummaryHeat(int rows, int columns, String where, String value);
+  String viewChartSummaryHeat(
+    int rows,
+    int columns,
+    String where,
+    String value,
+  );
 
   /// No description provided for @viewChartUnknownKind.
   ///
@@ -68703,7 +68900,13 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'热力图最多 {maxRows} 行、{maxColumns} 列、共 {max} 格，只画前 {rows} 行、{columns} 列'**
-  String viewChartHeatLimit(int max, int maxRows, int maxColumns, int rows, int columns);
+  String viewChartHeatLimit(
+    int max,
+    int maxRows,
+    int maxColumns,
+    int rows,
+    int columns,
+  );
 
   /// No description provided for @viewChartFirstCells.
   ///
@@ -68883,7 +69086,14 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{label}：最小 {min}，下四分位 {q1}，中位数 {median}，上四分位 {q3}，最大 {max}'**
-  String viewChartBoxSemantics(String label, String min, String q1, String median, String q3, String max);
+  String viewChartBoxSemantics(
+    String label,
+    String min,
+    String q1,
+    String median,
+    String q3,
+    String max,
+  );
 
   /// No description provided for @viewChartMedianOf.
   ///
@@ -72697,6 +72907,60 @@ abstract class L10n {
   /// **'这个版本没法在这里放下记录。'**
   String get workshopPublishLetGoUnsupported;
 
+  /// No description provided for @workspaceDirectories.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区文件夹'**
+  String get workspaceDirectories;
+
+  /// No description provided for @workspaceDirectoriesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主文件夹是默认工作目录。更改会在使用此环境的对话下一轮生效，移除文件夹不会删除文件。'**
+  String get workspaceDirectoriesHint;
+
+  /// No description provided for @workspaceMainDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'主文件夹'**
+  String get workspaceMainDirectory;
+
+  /// No description provided for @workspaceMakeMain.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为主文件夹'**
+  String get workspaceMakeMain;
+
+  /// No description provided for @workspaceAddDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加文件夹'**
+  String get workspaceAddDirectory;
+
+  /// No description provided for @workspaceDirectoriesInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查文件夹是否可用，且没有重复。'**
+  String get workspaceDirectoriesInvalid;
+
+  /// No description provided for @workspaceDirectoriesChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件夹列表已在其他地方更改，请重新打开。'**
+  String get workspaceDirectoriesChanged;
+
+  /// No description provided for @workspaceExecHosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程执行主机'**
+  String get workspaceExecHosts;
+
+  /// No description provided for @workspaceExecHostHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在这台主机上运行新对话的命令并读写文件'**
+  String get workspaceExecHostHint;
+
   /// No description provided for @workspaceRecoveryTitle.
   ///
   /// In zh, this message translates to:
@@ -72780,6 +73044,120 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
+
+  /// No description provided for @worktreeBase.
+  ///
+  /// In zh, this message translates to:
+  /// **'起始分支'**
+  String get worktreeBase;
+
+  /// No description provided for @worktreeName.
+  ///
+  /// In zh, this message translates to:
+  /// **'新分支名（留空自动生成）'**
+  String get worktreeName;
+
+  /// No description provided for @worktreeUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'在工作树中开始'**
+  String get worktreeUse;
+
+  /// No description provided for @worktreeCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消工作树请求，继续在原项目中运行'**
+  String get worktreeCancel;
+
+  /// No description provided for @worktreeLeave.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到原项目继续'**
+  String get worktreeLeave;
+
+  /// No description provided for @worktreeRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复工作树'**
+  String get worktreeRestore;
+
+  /// No description provided for @worktreeStop.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止创建'**
+  String get worktreeStop;
+
+  /// No description provided for @worktreeMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作树已丢失'**
+  String get worktreeMissing;
+
+  /// No description provided for @worktreeCreating.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备工作树'**
+  String get worktreeCreating;
+
+  /// No description provided for @worktreePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一轮使用工作树'**
+  String get worktreePending;
+
+  /// No description provided for @worktreeWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息正在等待工作树'**
+  String get worktreeWaiting;
+
+  /// No description provided for @worktreeUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前目录没有可用的 Git 工作树'**
+  String get worktreeUnavailable;
+
+  /// No description provided for @worktreeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作树操作失败'**
+  String get worktreeFailed;
+
+  /// No description provided for @worktreeFetched.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用已获取的分支'**
+  String get worktreeFetched;
+
+  /// No description provided for @worktreeBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前权限不允许在这里创建工作树'**
+  String get worktreeBlocked;
+
+  /// No description provided for @worktreeCleanupFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话已归档，工作树清理失败'**
+  String get worktreeCleanupFailed;
+
+  /// No description provided for @worktreeNameTaken.
+  ///
+  /// In zh, this message translates to:
+  /// **'分支名已存在'**
+  String get worktreeNameTaken;
+
+  /// No description provided for @worktreeInvalidName.
+  ///
+  /// In zh, this message translates to:
+  /// **'分支名无效'**
+  String get worktreeInvalidName;
+
+  /// No description provided for @worktreeSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索分支'**
+  String get worktreeSearch;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
@@ -72791,7 +73169,14 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'es', 'ja', 'ko', 'ru', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'en',
+    'es',
+    'ja',
+    'ko',
+    'ru',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_L10nDelegate old) => false;

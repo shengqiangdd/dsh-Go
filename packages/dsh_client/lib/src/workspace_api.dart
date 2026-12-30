@@ -13,8 +13,7 @@
 ///   watches the target, then `{kind: change, change}` for each invalidation
 ///   (a file's new version or `absent`; a directory's direct children);
 ///
-/// Searching the workspace by name goes through `fileReferences/list`
-/// (references_api.dart), as the `@` completion does.
+/// `workspaceFiles/search` matches names and relative paths under the Session root.
 ///
 /// Paths are absolute or relative to the Session's workspace root.
 library;
@@ -23,9 +22,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'endpoint_compat.dart';
 import 'errors.dart';
+import 'references_api.dart';
 import 'json.dart';
 import 'session_api.dart';
+import 'workspace_location.dart';
 
 /// One direct child of a listed directory.
 class DshWorkspaceEntry {
@@ -190,11 +192,65 @@ final class DshWorkspaceWatchChange extends DshWorkspaceWatchFrame {
 /// default `maxLines`).
 const int workspaceMaxPageLines = 5000;
 
+typedef WorkspaceSearchResult = ({List<FileReferenceCandidate> matches, bool truncated, bool incomplete});
+
 extension DshWorkspaceApi on DshClient {
+  /// Search the execution directory. Before 0.4, search inferred the root and
+  /// accepted neither a path nor a location.
+  Future<WorkspaceSearchResult> searchWorkspace(
+    String sessionId,
+    String query, {
+    List<String> excludedPaths = const [],
+    bool includeHidden = false,
+    bool respectGitignore = true,
+  }) async {
+    const endpoint = 'workspaceFiles/search';
+    final request = {
+      'query': query,
+      'excludedPaths': excludedPaths,
+      'includeHidden': includeHidden,
+      'respectGitignore': respectGitignore,
+    };
+    Future<Object?> search() async {
+      if (!usesWorkspaceLocations) {
+        try {
+          return await rpc.call(endpoint, {'workspaceFileScopeId': sessionId, 'request': request});
+        } catch (error) {
+          if (!needsWorkspaceLocation(endpoint, error)) rethrow;
+        }
+      }
+      return rpc.call(endpoint, {...await workspaceLocation(sessionId, '.'), 'request': request});
+    }
+
+    final result = asMapOrEmpty(await search());
+    return (
+      matches: [
+        for (final row in asListOrEmpty(result['matches']))
+          if (row case {'path': final String path, 'type': final String type})
+            FileReferenceCandidate(path: path, isDirectory: type == 'directory'),
+      ],
+      truncated: result['truncated'] == true,
+      incomplete: result['incomplete'] == true,
+    );
+  }
+
+  /// Keep older file panels usable when their Host has only @ completions.
+  Future<List<FileReferenceCandidate>> workspaceFileCandidates(String sessionId, String query) async {
+    const endpoint = 'workspaceFiles/search';
+    if (supportsEndpoint(endpoint)) {
+      try {
+        return (await searchWorkspace(sessionId, query)).matches;
+      } catch (error) {
+        if (!isOptionalEndpointAbsent(error, endpoint)) rethrow;
+      }
+    }
+    return fileReferences(sessionId, query);
+  }
+
   /// `workspaceFiles/list`; [path] '' means the workspace root.
   Future<DshWorkspaceListing> listWorkspace(String sessionId, String path) async {
     final wire = path.isEmpty ? '.' : path;
-    final value = await rpc.call('workspaceFiles/list', {'workspaceFileScopeId': sessionId, 'path': wire});
+    final (:value, target: _) = await workspaceRead('workspaceFiles/list', sessionId, wire);
     return DshWorkspaceListing.fromJson(value, fallbackPath: path);
   }
 
@@ -204,9 +260,7 @@ extension DshWorkspaceApi on DshClient {
   /// `workspace-file/too-large` when the page would pass 2 MiB (one very long
   /// line is enough).
   Future<DshWorkspaceText> readWorkspaceText(String sessionId, String path, {int offset = 1, int limit = 500}) async {
-    final value = await rpc.call('workspaceFiles/read', {
-      'workspaceFileScopeId': sessionId,
-      'path': path,
+    final (:value, target: _) = await workspaceRead('workspaceFiles/read', sessionId, path, {
       'range': {'offset': offset, 'limit': limit.clamp(1, workspaceMaxPageLines)},
     });
     return DshWorkspaceText.fromJson(value, offset: offset);
@@ -220,15 +274,12 @@ extension DshWorkspaceApi on DshClient {
     int offset = 0,
     required int length,
   }) async {
-    final map = asMapOrEmpty(
-      await rpc.call('workspaceFiles/readBytes', {
-        'workspaceFileScopeId': sessionId,
-        'path': path,
-        'options': {
-          'range': {'offset': offset, 'length': length},
-        },
-      }),
-    );
+    final (:value, target: _) = await workspaceRead('workspaceFiles/readBytes', sessionId, path, {
+      'options': {
+        'range': {'offset': offset, 'length': length},
+      },
+    });
+    final map = asMapOrEmpty(value);
     return DshWorkspaceBytes(
       data: _bytes(map['data']),
       eof: map['eof'] == true,
@@ -254,10 +305,31 @@ extension DshWorkspaceApi on DshClient {
     StreamSubscription<Object?>? items;
     var stopped = false;
 
-    void open() {
+    const endpoint = 'workspaceFiles/changes';
+
+    void fail(Object error) {
+      // A lost link reopens with the next generation.
+      if (error is DshCarrierLostException || error is DshClosedException || stopped) return;
+      stopped = true;
+      out.addError(error);
+      unawaited(generations?.cancel());
+      unawaited(out.close());
+    }
+
+    Future<void> open() async {
       if (stopped) return;
       unawaited(items?.cancel());
-      final stream = mux.open('workspaceFiles/changes', {'workspaceFileScopeId': sessionId, 'path': wire});
+      final generation = mux.generation;
+      final located = usesWorkspaceLocations;
+      final Map<String, Object?> target;
+      try {
+        target = located ? await workspaceLocation(sessionId, wire) : {'workspaceFileScopeId': sessionId, 'path': wire};
+      } catch (error) {
+        if (identical(generation, mux.generation)) fail(error);
+        return;
+      }
+      if (stopped || !identical(generation, mux.generation)) return;
+      final stream = mux.open(endpoint, target);
       var hadError = false;
       items = stream.items.listen(
         (item) {
@@ -266,13 +338,11 @@ extension DshWorkspaceApi on DshClient {
         },
         onError: (Object error) {
           hadError = true;
-          // A lost link reopens with the next generation; anything else is
-          // the Host's answer for this target.
-          if (error is DshCarrierLostException || error is DshClosedException || stopped) return;
-          stopped = true;
-          out.addError(error);
-          unawaited(generations?.cancel());
-          unawaited(out.close());
+          if (!located && needsWorkspaceLocation(endpoint, error)) {
+            unawaited(open());
+            return;
+          }
+          fail(error);
         },
         onDone: () {
           // A service can unload while the link stays live. Loss/close already
@@ -288,7 +358,7 @@ extension DshWorkspaceApi on DshClient {
     out = StreamController<DshWorkspaceWatchFrame>(
       onListen: () {
         generations = mux.generations.listen((_) => open());
-        if (mux.generation != null) open();
+        if (mux.generation != null) unawaited(open());
       },
       onCancel: () async {
         stopped = true;
