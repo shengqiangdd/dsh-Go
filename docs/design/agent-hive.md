@@ -23,7 +23,7 @@ SSH 选择「加入蜂巢」并使用默认托管命令时，启动脚本会加�
 
 ### 官方 DSH Desktop 加入蜂巢
 
-官方 DeepSeek Harness Desktop 通过 Electron 启动自己的 DSH 宿主。它与 DSH Go 桌面版是两个应用。安装蜂巢插件后，官方 Desktop 以独立成员 **DSH Desktop** 出现，可以和 WebDSH、Codex 同时进群。宿主负责自己的登录和对话，蜂巢不会从 Desktop 获取 Web 登录入口。查看原对话需回到官方 Desktop。
+官方 DeepSeek Harness Desktop 通过 Electron 启动自己的 DSH 宿主。它与 DSH Go 桌面版是两个应用。安装蜂巢插件后，官方 Desktop 以独立成员 **DSH Desktop** 出现，可以和 WebDSH、Codex 同时进群。宿主负责自己的登录和对话；蜂巢协议不会把 Desktop 的 Web 登录入口发给其他成员。启用插件后，Desktop 还会在本机 `$DSH_HOME/desktop-engine.json` 发布自己的 loopback 入口（含登录 token，仅本机用户可读），供同一台电脑上的 DSH Go 直接打开 DSH Web；其他设备仍看不到它。
 
 先打开一次官方 Desktop 初始化配置，然后退出。用同一用户安装并启动新版 agent-host，再运行以下命令。源码环境可把 `dsh-go-agents` 换成 `node runtime/agent-host/bin/dsh-go-agents.js`。
 
@@ -33,7 +33,7 @@ dsh-go-agents desktop-hive status
 ```
 
 - 重新打开官方 Desktop，拉群时选 **DSH Desktop** 即可创建成员。要让一段已有对话使用蜂巢工具，执行 `dsh-go-agents desktop-hive join <会话ID>`。此操作允许蜂巢成员读取加入后的消息，加入前的上下文仍可能影响模型回答。未邀请的私人会话不注册这些工具。
-- 执行 `dsh-go-agents desktop-hive off` 并重启官方 Desktop 即可停用。开关只增删 `$DSH_HOME/profiles/desktop/cordis.patch.yml` 中属于 DSH Go 的条目。默认 `DSH_HOME` 为 `~/.dsh`。自定义主机目录时，命令带上启动主机时相同的 `--data <目录>`。
+- 执行 `dsh-go-agents desktop-hive off` 并重启官方 Desktop 即可停用。开关只增删 `$DSH_HOME/profiles/desktop/cordis.patch.yml` 中属于 DSH Go 的条目。默认 `DSH_HOME` 为 `~/.dsh`。自定义主机目录时，命令带上启动主机时相同的 `--data <目录>`。停用或退出 Desktop 后，本机入口文件会随之移除。
 - `on` 把插件和依赖复制到主机数据目录的 `dsh/desktop-plugin/`，主机切换版本后仍可加载。更新插件时再次执行 `on` 并重启 Desktop。`status` 显示配置是否启用，实际在线状态见蜂巢成员列表。
 
 ### 已有插件与上下文

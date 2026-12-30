@@ -75,9 +75,25 @@ Pi 暂不支持 ask_dsh：pi-acp 0.0.36 不转发 mcpServers。
 
 同一台主机上的 Agent 可以互相提问，也可以进群一起做事；DSH 会话是其中一员。会话日志本身也作为流给 App 读。见 [蜂巢](agent-hive.md)。
 
+## DSH 模型透传与委派
+
+DSH 引擎已配置的 `llm-pi-ai` 提供商可以经 Agent 通道交给外部 Agent。桥只读提供商配置，用 DSH 凭据服务解析 `apiKeyEnv`，再以 `transport:'gateway'` 写入或刷新同名渠道；`openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai` 分别映射到网关的 `openai`、`responses`、`anthropic`、`gemini`，外部 Agent 无需改协议。渠道模型合并提供商配置与目录中的全部模型；同一提供商重复调用更新原渠道，不产生副本，并保留原显示名、其他模型槽位与渠道用户设置（`authHeader`、`extraEnv`、`fallbackIds`、`piProvider`）；传入 `model` 时只更新 `default` 槽位。App 把 `dsh-provider-key-missing`、`dsh-provider-unsupported`、`dsh-provider-not-found`、`dsh-provider-models-missing`、`dsh-provider-unavailable` 映射为本地化提示（列表加载与使用失败共用同一映射），其他错误保留 Host 消息。使用成功后刷新 Agent 后端与 API Key 状态，使页面立即反映新渠道；使用期间切换主机时丢弃结果，不刷新新主机，也不显示旧主机的成功或失败提示。
+
+DSH 会话侧由 `delegate_agent` 工具选择外部后端，并通过 `ctx.subagents` 注册的外部 provider 启动 AgentHub 会话；每个后端对应一个 provider，结果取最后一条助手消息，取消或释放时关闭外部会话，启动期间取消也会关闭刚创建的会话。工具只在有外部 Agent 安装且不是子代理的 DSH 会话注册，包括桥加载时已经打开的会话；外部 Agent 安装、更新、自定义 Agent 添加、可执行路径设置或手动刷新列表完成后，会补注册到已经打开的 DSH 会话；自定义 Agent 移除后若不再有已安装 Agent，会撤下已注册的工具并清理外部子代理 provider，无已安装 Agent 时新建会话也会清理残留注册，DSH 会话销毁时也会清理注册记录。选择的 Agent 未安装时，工具错误会列出本机已安装的 Agent id，已安装但启动失败时保留原始错误。
+
+自定义 Agent 的列表、添加和移除失败时，App 把 `bad-request`、`custom-agents-invalid`、`unknown-custom-agent` 映射为本地化提示，其他错误沿用 Agent 检测错误的统一映射。
+
+Agent 安装成功、路径设置成功、API Key 切换/保存或自定义 Agent 添加/移除后都会刷新模型渠道缓存，避免渠道目标列表仍显示已移除或缺少新 Agent。
+
+Agent 页面、渠道切换、指令文件保存、路径设置和 WSL 切换失败时也复用同一 Agent 错误映射；`unknown-backend` 与 `not-installed` 显示为未安装。
+
+外部 Agent 的工具版本更新走 Agent 通道的 `update`：Hub 先探测已安装版本，再查上游最新版；已是最新就不下载，较旧才按最新版本调用同一安装器。设置页打开时用 `update-check` 显示当前版本和最新版本，并显示本次检查的相对时间，更新结束后重新检查，已是最新时显示刷新图标可手动重查，并显示最近一次成功更新（旧版本 → 新版本与相对时间，按主机保存，重启后保留）；Agent 列表和切换面板在检查发现新版本时显示“有更新”提示，列表徽标的提示显示最新/当前版本与检查时间。手动重扫在探测 CLI 版本的同时让更新检查失效并重查。列表页有可更新项时显示“更新全部（N）”，按钮带数量徽标，先列出各 Agent 的当前/最新版本，支持逐项勾选与全选/取消全选，确认按钮显示所选数量，确认后再按顺序更新并汇总成功/失败数量，未开始的更新单独提示并纳入重试，失败时列出失败 Agent 名称并可重试失败项。Host 在 `list` 顶层带 `updates:true` 表示支持；旧 Host 省略时，App 的“更新”入口回退到固定版本安装。Agent 设置页、Agent 列表和首次启动页都走这条路径，失败、未开始和“已是最新”都有独立反馈，不改变登录、渠道或权限选择。安装请求未开始时同样会给出“安装没有开始”的提示，不再误报已安装。安装、更新、批量更新、重扫/自动刷新、更新检查缓存、Agent 检测结果/known agents、主机运行限制设置、结束 Agent 会话、子代理停止、上下文压缩、指令文件读取/保存、MCP 重连/启停、路径读取/设置、WSL 切换、API Key 切换/保存/删除/返回账号、自定义 Agent 添加/移除、登录方式检查/连接/断开、账号登录、新会话默认模型/模式选择、渠道切换、Agent 选择/使用后返回或会话打开/attach 进行中切换主机时，结果只属于原主机，不会继续更新新主机或误报新主机。API Key 表单在打开时记录原主机；同主机重连使用当前连接，切换主机后保存仍发往原主机，不会写到新主机。
+
 ## 实现与验证入口
 
 - [hub.js](../../runtime/agent-host/lib/agents/hub.js)：所有权、历史接缝、输入登记与取消；回归集中在 `runtime/tests/agent-host-{history,submission,cancel,stale-events}.test.mjs`。
 - [routes.js](../../runtime/agent-host/lib/agents/routes.js)：通道附件和快照屏障；回归见 `runtime/tests/agent-host-{snapshot,channel-lifecycle}.test.mjs`。
 - [dsh-ask.js](../../runtime/bridge/dsh-go-bridge/lib/agents/dsh-ask.js)：调用预算、续等和撤回；回归见 `runtime/tests/agent-host-dsh-ask.test.mjs`。字段与结果约定维护在[桥契约](bridge-contract.md)。
+- [dsh-providers.js](../../runtime/bridge/dsh-go-bridge/lib/agents/dsh-providers.js)：读取 DSH 模型提供商、解析凭据并写入 AgentHub 渠道；回归见 `runtime/tests/agent-host-dsh-providers.test.mjs`。
+- [dsh-delegate.js](../../runtime/bridge/dsh-go-bridge/lib/agents/dsh-delegate.js)：`delegate_agent` 工具与外部子代理 provider；回归见 `runtime/tests/agent-host-dsh-delegate.test.mjs`。
 - [phone-mcp.js](../../runtime/bridge/dsh-go-bridge/lib/agents/phone-mcp.js) 与 [phone-mcp-shim.js](../../runtime/bridge/dsh-go-bridge/lib/agents/phone-mcp-shim.js)：Android 本机 `phone` MCP 共享代理与零 `env` stdio shim；[remote.js](../../runtime/bridge/dsh-go-bridge/lib/agents/remote.js) 装配 `phone` 与插件动态 MCP 借出；回归见 `runtime/tests/bridge-agent-phone-mcp.test.mjs`、`runtime/tests/bridge-agent-plugin-mcp.test.mjs` 与 `runtime/tests/agent-permissions-hive.test.mjs`。

@@ -13,6 +13,7 @@
   "chatQueuedAfterTurn": "En cola · Siguiente turno",
   "chatSteering": "Redirigiendo",
   "chatQueued": "En cola",
+  "chatQueuedCount": "{count, plural, one{1 mensaje en cola} other{{count} mensajes en cola}}",
   "chatStoppingTurn": "Deteniendo este turno",
   "chatSending": "Enviando",
   "chatSendNow": "Enviar ahora",
@@ -447,5 +448,13 @@
   "chatRetrying": "Reintentando…",
   "chatContinuing": "Continuando…",
   "chatHtmlPage": "Página web",
-  "chatHtmlFixMessage": "La página «{title}» tuvo errores:\n{errors}\nCorrígelos y devuelve el HTML completo de nuevo."
+  "chatHtmlFixMessage": "La página «{title}» tuvo errores:\n{errors}\nCorrígelos y devuelve el HTML completo de nuevo.",
+  "chatSendDefaultTitle": "Enviar mientras genera",
+  "chatSendDefaultQueue": "Siguiente turno",
+  "chatSendDefaultSteer": "Interrumpir",
+  "chatSendDefaultHint": "Un envío normal mientras se genera una respuesta se encola para el siguiente turno por defecto; elige Interrumpir para aplicarlo en el siguiente paso o Preguntar cada vez para elegirlo siempre. Mantener pulsado el botón de enviar permite elegirlo para un mensaje.",
+  "chatSendDefaultAsk": "Preguntar cada vez",
+  "agentRunningHintAsk": "Elige el modo de envío",
+  "sendConversationTitle": "Modo de envío para este chat",
+  "sendConversationGlobal": "Seguir global"
 }

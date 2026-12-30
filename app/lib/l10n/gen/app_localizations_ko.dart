@@ -3184,6 +3184,15 @@ class L10nKo extends L10n {
   String get agentCustomLoadFailed => '사용자 지정 에이전트를 불러오지 못했어요';
 
   @override
+  String get agentCustomBadRequest => '이름과 명령어를 입력하세요';
+
+  @override
+  String get agentCustomSettingsInvalid => '사용자 지정 에이전트 설정을 읽을 수 없어요';
+
+  @override
+  String get agentCustomUnknown => '이 사용자 지정 에이전트는 더 이상 존재하지 않아요';
+
+  @override
   String get agentCustomPresets => '자주 쓰는 항목';
 
   @override
@@ -3550,6 +3559,58 @@ class L10nKo extends L10n {
   String get agentSettingsUpdating => '업데이트하는 중…';
 
   @override
+  String get agentSettingsUpdateLatest => '최신 버전으로 업데이트';
+
+  @override
+  String get agentSettingsUpdateLatestHint => '이 에이전트의 최신 도구 버전을 원본 저장소에서 가져와요';
+
+  @override
+  String get agentSettingsUpdateNotStarted => '업데이트가 시작되지 않았어요(이미 업데이트 중이거나 호스트가 연결되지 않았어요)';
+
+  @override
+  String get agentSettingsInstallNotStarted => '설치가 시작되지 않았어요(이미 설치 중이거나 호스트가 연결되지 않았어요)';
+
+  @override
+  String get agentSettingsUpToDate => '이미 최신 버전이에요';
+
+  @override
+  String get agentSettingsLastUpdate => '마지막 업데이트';
+
+  @override
+  String get agentSettingsCheckAgain => '다시 확인';
+
+  @override
+  String get agentBackendUpdateAvailable => '업데이트 있음';
+
+  @override
+  String get agentSettingsCheckingUpdate => '업데이트 확인 중…';
+
+  @override
+  String agentSettingsUpdateAvailable(String version) {
+    return '새 버전 $version이(가) 있어요';
+  }
+
+  @override
+  String agentSettingsUpdateCurrent(String version) {
+    return '현재 $version';
+  }
+
+  @override
+  String agentSettingsCheckUpdateFailed(String detail) {
+    return '업데이트 확인 실패: $detail';
+  }
+
+  @override
+  String agentSettingsUpdated(String version) {
+    return '$version(으)로 업데이트했어요';
+  }
+
+  @override
+  String agentSettingsUpdateFailed(String detail) {
+    return '업데이트하지 못했어요: $detail';
+  }
+
+  @override
   String get agentSettingsInstall => '설치';
 
   @override
@@ -3673,6 +3734,45 @@ class L10nKo extends L10n {
   String agentsReady(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count개 사용 가능');
     return '$_temp0';
+  }
+
+  @override
+  String get agentsUpdateAll => '모두 업데이트';
+
+  @override
+  String agentsUpdateAllCount(int count) {
+    return '모두 업데이트 ($count)';
+  }
+
+  @override
+  String agentsUpdateSelectedCount(int count) {
+    return '업데이트 ($count)';
+  }
+
+  @override
+  String get agentsUpdateSelectAll => '모두 선택';
+
+  @override
+  String get agentsUpdateClearAll => '선택 해제';
+
+  @override
+  String agentsUpdateAllDone(int count) {
+    return '$count개 에이전트를 업데이트했어요';
+  }
+
+  @override
+  String agentsUpdateAllFailed(int count, int failed) {
+    return '$count개 에이전트를 업데이트했고 $failed개가 실패했어요';
+  }
+
+  @override
+  String agentsUpdateAllFailedNames(String names) {
+    return '실패: $names';
+  }
+
+  @override
+  String agentsUpdateAllSkipped(int count) {
+    return '$count개 업데이트가 시작되지 않았어요(이미 업데이트 중이거나 호스트가 연결되지 않았어요)';
   }
 
   @override
@@ -3820,6 +3920,43 @@ class L10nKo extends L10n {
   @override
   String agentLimitsFailed(String detail) {
     return '변경하지 못했어요: $detail';
+  }
+
+  @override
+  String get agentSettingsDshModel => 'DSH 모델 사용';
+
+  @override
+  String get agentSettingsDshModelHint => 'DSH에 설정된 모델 공급자를 이 에이전트에 넘깁니다. 프로토콜은 호스트가 자동으로 변환합니다';
+
+  @override
+  String get agentSettingsDshModelEmpty => 'DSH에 넘길 수 있는 모델 공급자가 아직 없습니다';
+
+  @override
+  String get agentSettingsDshModelKeyMissing => '이 DSH 공급자에는 사용 가능한 API 키가 없습니다';
+
+  @override
+  String get agentSettingsDshModelUnsupported => '이 DSH 공급자의 프로토콜은 아직 지원되지 않습니다';
+
+  @override
+  String get agentSettingsDshModelNotFound => '이 DSH 공급자를 찾을 수 없습니다';
+
+  @override
+  String get agentSettingsDshModelModelsMissing => '이 DSH 공급자에는 사용 가능한 모델이 없습니다';
+
+  @override
+  String get agentSettingsDshModelUnavailable => 'DSH 공급자 설정을 지금 사용할 수 없습니다';
+
+  @override
+  String agentSettingsDshModelNoKey(String name) {
+    return '$name에 넘길 API 키가 없습니다';
+  }
+
+  @override
+  String get agentSettingsDshModelPickModel => '모델 선택';
+
+  @override
+  String agentSettingsDshModelUpdated(String name) {
+    return '$name을(를) 이 에이전트에 넘겼습니다';
   }
 
   @override
@@ -6240,6 +6377,11 @@ class L10nKo extends L10n {
   String get chatQueued => '대기 중';
 
   @override
+  String chatQueuedCount(int count) {
+    return '대기 메시지 $count개';
+  }
+
+  @override
   String get chatStoppingTurn => '이번 턴 중지 중';
 
   @override
@@ -7708,6 +7850,31 @@ class L10nKo extends L10n {
   String chatHtmlFixMessage(String title, String errors) {
     return '웹페이지 \'$title\' 실행 중 오류가 발생했어요:\n$errors\n오류를 수정한 뒤 전체 HTML을 다시 보내 주세요.';
   }
+
+  @override
+  String get chatSendDefaultTitle => '생성 중 보내기';
+
+  @override
+  String get chatSendDefaultQueue => '다음 턴';
+
+  @override
+  String get chatSendDefaultSteer => '중간 개입';
+
+  @override
+  String get chatSendDefaultHint =>
+      '답변을 생성하는 중에 그냥 보내면 기본적으로 다음 턴에 대기합니다. ‘중간 개입’을 고르면 다음 단계에서 반영되고, ‘매번 묻기’를 고르면 보낼 때마다 선택합니다. 전송 버튼을 길게 눌러 매번 선택할 수도 있습니다.';
+
+  @override
+  String get chatSendDefaultAsk => '매번 묻기';
+
+  @override
+  String get agentRunningHintAsk => '전송 방식 선택';
+
+  @override
+  String get sendConversationTitle => '이 대화의 전송 방식';
+
+  @override
+  String get sendConversationGlobal => '전역 설정 따르기';
 
   @override
   String get commonCancel => '취소';
@@ -18093,6 +18260,21 @@ class L10nKo extends L10n {
   String get marketSourceDshfind => 'dshfind';
 
   @override
+  String get marketSourceOpen => 'Open Plugin Market';
+
+  @override
+  String get marketSourceAwesome => 'Awesome DSH Plugin';
+
+  @override
+  String get marketSourceDshMarket => 'DSH Market';
+
+  @override
+  String get marketSourceHub => 'DSH Plugin Hub';
+
+  @override
+  String get marketSourceGithub => 'GitHub 탐색';
+
+  @override
   String get marketSwitchSource => '소스 전환';
 
   @override
@@ -18101,6 +18283,26 @@ class L10nKo extends L10n {
 
   @override
   String get marketSourceNoteDshfind => 'dshfind에서 제공하는 서드파티 커뮤니티 목록이에요. DSH Go 공식 서비스가 아니며, 등록이 보안 검사를 의미하지는 않아요.';
+
+  @override
+  String get marketSourceNoteOpen =>
+      'dshopen.org(Open Plugin Market)에서 제공하는 서드파티 커뮤니티 목록이에요. DSH Go 공식 서비스가 아니며, 등록이 보안 검사를 의미하지는 않아요.';
+
+  @override
+  String get marketSourceNoteAwesome =>
+      'Awesome DSH Plugin / dshmarket.com에서 제공하는 서드파티 커뮤니티 목록이에요. DSH Go 공식 서비스가 아니며, 등록이 보안 검사를 의미하지는 않아요.';
+
+  @override
+  String get marketSourceNoteDshMarket =>
+      'DSH Market(dsh-market/dsh-market)에서 제공하는 서드파티 커뮤니티 목록이에요. Awesome DSH Plugin과 같은 카탈로그를 공유해요. DSH Go 공식 서비스가 아니며, 등록이 보안 검사를 의미하지는 않아요.';
+
+  @override
+  String get marketSourceNoteHub =>
+      'DSH Plugin Hub(dsh-plugin.org)에서 제공하는 서드파티 커뮤니티 목록이에요. DSH Go 공식 서비스가 아니며, 등록이 보안 검사를 의미하지는 않아요.';
+
+  @override
+  String get marketSourceNoteGithub =>
+      'GitHub에서 dsh-plugin 토픽이 있고 이름에 dsh가 포함된 저장소를 실시간 검색합니다. Git 설치에는 고정 커밋이 아닌 기본 브랜치가 사용되며, 서드파티 저장소는 검토되지 않았습니다. 설치 전에 소스와 권한을 확인하세요.';
 
   @override
   String get marketOfficialEmpty => '공식 마켓에 등록된 플러그인이 아직 없어요';
@@ -19470,6 +19672,12 @@ class L10nKo extends L10n {
 
   @override
   String get performanceEffects => '인터페이스 효과';
+
+  @override
+  String get performanceSimplify => '인터페이스 효과 간소화';
+
+  @override
+  String get performanceSimplifyHint => '소리, 진동, 블러, 모든 모션 효과를 끕니다. 아래에서 항목별로 다시 켤 수 있어요';
 
   @override
   String get performanceBlur => '글래스 블러';
@@ -21059,6 +21267,25 @@ class L10nKo extends L10n {
   String get phoneTawcUnavailable => '현재 설치 패키지에 tawcroot가 포함되어 있지 않거나 Android 10 미만이에요';
 
   @override
+  String get phoneRootEngine => '엔진을 root로 실행';
+
+  @override
+  String get phoneRootHint =>
+      '다음 시작부터 적용: 엔진이 su를 통해 시작되고 컨테이너는 실제 uid 0으로 시스템 전체에 접근합니다. 루팅된 기기가 필요하며, 처음 켤 때 관리자 권한을 요청합니다.';
+
+  @override
+  String get phoneRootUnavailable => '사용할 수 있는 su를 찾지 못했습니다(기기가 루팅되지 않았거나 관리자를 사용할 수 없음)';
+
+  @override
+  String get phoneRootPermissionLost => 'root 권한이 사라졌습니다. 다음 시작은 앱 권한으로 실행됩니다. 스위치를 껐다 켜면 다시 요청합니다.';
+
+  @override
+  String get phoneRootSafeHint => '안전 모드는 항상 앱 권한으로 시작합니다. 이 선택은 일반 모드에서 적용됩니다.';
+
+  @override
+  String get phoneRootChangeFailed => 'root를 켜지 못했습니다(권한 거부 또는 시간 초과).';
+
+  @override
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
@@ -21548,6 +21775,39 @@ class L10nKo extends L10n {
 
   @override
   String get phoneIosNeedsSetup => '러너가 준비되지 않았어요. 로컬 엔진과 개발자 환경 설정을 확인해 주세요.';
+
+  @override
+  String get phoneRootLaunchTitle => 'Root 실행 방식';
+
+  @override
+  String get phoneRootLaunchHint =>
+      '엔진을 중지한 뒤 전환하세요. chroot는 root로 컨테이너에 직접 들어가 PRoot 계층을 하나 줄입니다. 기기나 커널이 지원하지 않으면 root PRoot로 자동 폴백합니다.';
+
+  @override
+  String get phoneRootLaunchFallback => 'chroot를 사용할 수 없어 root PRoot를 사용 중입니다. chroot를 다시 선택하면 재시도합니다.';
+
+  @override
+  String get phoneLaunchChroot => 'chroot 실행';
+
+  @override
+  String get phoneChrootCheck => 'chroot 호환성 확인';
+
+  @override
+  String get phoneChrootChecking => '확인 중(root 권한이 필요할 수 있음)…';
+
+  @override
+  String get phoneChrootCheckHint => 'su, toybox unshare/chroot/mount 및 chroot 사전 확인을 실행합니다. 엔진은 재시작하지 않습니다.';
+
+  @override
+  String get phoneChrootCheckOk => 'chroot 사용 가능';
+
+  @override
+  String phoneChrootCheckFailed(String reason) {
+    return 'chroot 사용 불가: $reason';
+  }
+
+  @override
+  String get phoneLastStartup => '마지막 시작';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -22789,6 +23049,67 @@ class L10nKo extends L10n {
   String get pluginsImportLocalOnly => '이 기기로만 가져올 수 있어요';
 
   @override
+  String get pluginsInstallByLink => '링크로 설치';
+
+  @override
+  String get pluginsLinkHint => 'npm 패키지 이름, Git 저장소 링크 또는 .tgz 다운로드 링크를 붙여넣으세요';
+
+  @override
+  String get pluginsLinkInvalid => 'npm 패키지 이름, Git 저장소 링크 또는 .tgz 다운로드 링크를 입력하세요.';
+
+  @override
+  String get pluginsLinkCheck => '확인';
+
+  @override
+  String get pluginsLinkChecking => '확인 중…';
+
+  @override
+  String pluginsLinkConfirm(String host) {
+    return '$host에 설치합니다. 플러그인 코드는 해당 엔진에서 실행됩니다. 신뢰할 수 있는 출처의 패키지만 설치하세요.';
+  }
+
+  @override
+  String get pluginsLinkUnsupported => '이 호스트는 플러그인 확인을 지원하지 않습니다. 먼저 호스트의 DSH를 업데이트하세요.';
+
+  @override
+  String pluginsLinkInspectFailed(String message) {
+    return '확인 실패: $message';
+  }
+
+  @override
+  String get pluginsLinkRefusedInvalid => '주소 형식이 올바르지 않습니다';
+
+  @override
+  String get pluginsLinkRefusedAlready => '이미 설치되어 있습니다';
+
+  @override
+  String get pluginsLinkRefusedNotFound => '플러그인 패키지를 찾을 수 없습니다';
+
+  @override
+  String get pluginsLinkRefusedNotPackage => 'npm 패키지가 아닙니다';
+
+  @override
+  String get pluginsLinkRefusedNotBundle => 'DSH 플러그인 패키지가 아닙니다';
+
+  @override
+  String get pluginsLinkRefusedNetwork => '네트워크를 사용할 수 없습니다';
+
+  @override
+  String get pluginsLinkRefusedUnknown => '이 패키지를 읽을 수 없습니다';
+
+  @override
+  String get pluginsLinkKindNpm => 'npm 패키지';
+
+  @override
+  String get pluginsLinkKindGit => 'Git 저장소';
+
+  @override
+  String get pluginsLinkKindTarball => '압축 파일';
+
+  @override
+  String get pluginsLinkKindOther => '플러그인 패키지';
+
+  @override
   String get pluginsReplaceSkill => '같은 이름의 스킬 덮어쓰기';
 
   @override
@@ -23957,6 +24278,25 @@ class L10nKo extends L10n {
 
   @override
   String get connectorsStateCredentials => '자격 증명 누락';
+
+  @override
+  String get pluginsInstallFromClipboard => '클립보드에서 설치';
+
+  @override
+  String get pluginsRollback => '이전 버전으로 롤백';
+
+  @override
+  String pluginsRollbackTitle(String name) {
+    return '$name을(를) 이전 버전으로 롤백할까요?';
+  }
+
+  @override
+  String pluginsRollbackBody(String spec) {
+    return '다시 설치합니다: $spec. 현재 버전이 대체되며 플러그인 설정이 바뀔 수 있습니다.';
+  }
+
+  @override
+  String get pluginsRollbackAction => '롤백';
 
   @override
   String get plugslotsSurfaceComposerTools => '플러스 패널 도구';
@@ -26987,6 +27327,89 @@ class L10nKo extends L10n {
       '이전 엔진이나 백그라운드 프로세스가 아직 완전히 종료되지 않아 업데이트를 시작하지 않았어요. 로컬 엔진을 중지하고 정리가 끝난 뒤 다시 시도해 주세요. 환경을 초기화할 필요는 없어요.';
 
   @override
+  String get containerUpdateCurrent => '컨테이너 버전';
+
+  @override
+  String get containerUpdateCheck => '컨테이너 업데이트 확인';
+
+  @override
+  String containerUpdateHint(String version) {
+    return '현재 Ubuntu $version. 업데이트하면 기본 시스템이 교체되고 /root는 유지되지만, /root 밖의 apt/pip 패키지와 시스템 변경 사항은 유지되지 않습니다.';
+  }
+
+  @override
+  String get containerUpdateChecking => '컨테이너 업데이트 확인 중…';
+
+  @override
+  String containerUpdateAvailable(String version) {
+    return '컨테이너를 $version(으)로 업데이트';
+  }
+
+  @override
+  String get containerUpdateUpToDate => '컨테이너가 최신 상태입니다';
+
+  @override
+  String get containerUpdateDownloading => '컨테이너 다운로드 중…';
+
+  @override
+  String get containerUpdateInstalling => '컨테이너 업데이트 중…';
+
+  @override
+  String containerUpdateConfirmTitle(String version) {
+    return '컨테이너를 $version(으)로 업데이트할까요?';
+  }
+
+  @override
+  String get containerUpdateConfirmBody =>
+      '컨테이너가 새 Ubuntu 기본 시스템으로 교체되며 /root(대화, 작업 공간, 설정, 플러그인)는 유지됩니다. /root 밖의 apt/pip 패키지와 시스템 변경 사항은 삭제됩니다. 업데이트 중에는 로컬 엔진이 중지되므로 진행 중인 대화를 먼저 끝내세요.';
+
+  @override
+  String get containerUpdateBusy => '진행 중인 대화나 백그라운드 작업을 끝낸 뒤 컨테이너를 업데이트하세요.';
+
+  @override
+  String containerUpdateFailed(String error) {
+    return '컨테이너 업데이트 실패: $error';
+  }
+
+  @override
+  String get containerUpdateRetry => '컨테이너 업데이트 다시 시도';
+
+  @override
+  String get containerUpdateAction => '업데이트';
+
+  @override
+  String get containerUpdateVersionTitle => '컨테이너 버전 선택';
+
+  @override
+  String get containerUpdateChannelTitle => '컨테이너 업데이트 채널';
+
+  @override
+  String get containerUpdateChannelStable => '안정';
+
+  @override
+  String get containerUpdateChannelBeta => '베타';
+
+  @override
+  String get containerUpdateBackupHint =>
+      '업데이트 전에 apt/pip 패키지 목록을 /root/.dsh/container-backup/에 저장해 나중에 다시 설치할 수 있습니다.';
+
+  @override
+  String get containerRollbackTitle => '이전 컨테이너로 롤백';
+
+  @override
+  String get containerRollbackBody =>
+      '이전 base와 엔진을 복원하고 현재 /root는 유지합니다. 업데이트 후 설치한 시스템 소프트웨어는 다시 설치해야 합니다. 롤백하는 동안 엔진이 중지됩니다.';
+
+  @override
+  String get containerRollbackAction => '롤백';
+
+  @override
+  String get containerUpdateFeedTitle => '로컬 컨테이너 업데이트 피드';
+
+  @override
+  String get containerUpdateFeedHint => '디버그용: 사용자 지정 update.json URL을 입력하세요. 비워 두고 저장하면 공식 피드로 돌아갑니다.';
+
+  @override
   String get schemaDocumentationTitle => '필드 설명';
 
   @override
@@ -29217,6 +29640,19 @@ class L10nKo extends L10n {
   String get slimPickConfirm => '선택 항목 숨기기';
 
   @override
+  String get slimPowerTitle => '슬림 절전 모드';
+
+  @override
+  String get slimPowerHint =>
+      '컴패니언, 선술집, 펫 등 비핵심 입구를 숨기고 효과음·진동·모션 효과를 끄며 주사율을 시스템에 맡깁니다. 핵심 대화, 플러그인, 엔진 기능은 그대로 유지됩니다. 끄면 기본 표시와 효과로 돌아갑니다.';
+
+  @override
+  String get slimPowerAutoTitle => '배터리 부족/고온 시 자동 절전';
+
+  @override
+  String get slimPowerAutoHint => '켜면 시스템 배터리 부족/절전 모드나 기기 고온 시 자동으로 간소화 절전을 켜고 조건이 풀리면 되돌립니다. 수동 선택은 덮어쓰지 않습니다.';
+
+  @override
   String get porchTab => '현관';
 
   @override
@@ -29582,6 +30018,9 @@ class L10nKo extends L10n {
 
   @override
   String get porchHiddenHint => '명함을 내리고 하트비트를 멈춰요. 다이어리는 그대로 남아요';
+
+  @override
+  String get porchMailPaused => '우편함이 일시 중지되어 연결과 방문을 할 수 없습니다. 명함은 계속 사용할 수 있습니다.';
 
   @override
   String get porchFailOffline => '수면에 연결할 수 없어요. 잠시 후 다시 시도해 주세요';
@@ -35497,6 +35936,12 @@ class L10nKo extends L10n {
   String get updateTileUpToDate => '최신 버전';
 
   @override
+  String get updateTileForkBuild => '사용자 빌드 — 공식 업데이트 꺼짐';
+
+  @override
+  String get updateForkBuildNotice => '사용자 빌드이므로 공식 앱 업데이트가 꺼져 있습니다. 새 빌드는 직접 설치하세요.';
+
+  @override
   String get updateTileUnavailable => '지금 확인할 수 없음';
 
   @override
@@ -38534,6 +38979,9 @@ class L10nKo extends L10n {
 
   @override
   String get webTargetTabMissing => '이 탭을 찾지 못했어요. 관련 플러그인이 꺼져 있을 수 있어요';
+
+  @override
+  String get browserTitle => '브라우저';
 
   @override
   String get workshopTitle => '워크숍';

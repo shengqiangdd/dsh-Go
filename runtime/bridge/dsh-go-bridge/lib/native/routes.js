@@ -156,21 +156,37 @@ function readJsonBody(req, limit) {
     if (req.aborted || req.destroyed) return reject(new HttpError(400, "bad-request", "request body was interrupted"));
     const chunks = [];
     let size = 0;
-    let over = false;
-    req.on("data", (c) => {
+    let settled = false;
+    const settle = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      req.off("data", onData);
+      req.off("end", onEnd);
+      req.off("error", onError);
+      if (error) {
+        // Stop reading at once: an oversized or stalled body must not hold the connection.
+        req.pause();
+        reject(error);
+      } else resolve(value);
+    };
+    const onData = (c) => {
       size += c.length;
-      if (size > limit) over = true;
-      else if (!over) chunks.push(c);
-    });
-    req.on("end", () => {
-      if (over) return reject(new HttpError(413, "too-large", `body exceeds ${limit} bytes`));
+      if (size > limit) settle(new HttpError(413, "too-large", `body exceeds ${limit} bytes`));
+      else chunks.push(c);
+    };
+    const onEnd = () => {
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+        settle(null, JSON.parse(Buffer.concat(chunks).toString("utf8")));
       } catch {
-        reject(new HttpError(400, "bad-request", "body is not JSON"));
+        settle(new HttpError(400, "bad-request", "body is not JSON"));
       }
-    });
-    req.on("error", reject);
+    };
+    const onError = (error) => settle(error);
+    const timer = setTimeout(() => settle(new HttpError(408, "bad-request", "request body timed out")), 30_000);
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", onError);
   });
 }
 

@@ -11,11 +11,23 @@ import '../runtime/runtime_state.dart';
 import 'android_features.dart';
 import 'connection_state.dart';
 import 'engine_control.dart';
+import 'features_state.dart' show permissionStateProvider;
 import 'hosts_state.dart';
+import 'sessions_state.dart' show currentSessionProvider;
 
 export '../phone/phone_channel.dart';
 
 final phoneChannelProvider = Provider<PhoneChannel>((ref) => PhoneChannel());
+
+/// Tells the native phone side the selected conversation's DSH permission preset so the
+/// Android Shell card can follow 完全权限: ordinary commands run, risky ones still ask.
+final phoneSessionPermissionSyncProvider = Provider<void>((ref) {
+  final sessionId = ref.watch(currentSessionProvider);
+  if (sessionId == null) return;
+  final preset = ref.watch(permissionStateProvider(sessionId)).value?.current;
+  if (preset == null) return;
+  unawaited(ref.read(phoneChannelProvider).setSessionPermission(sessionId, preset));
+});
 
 /// What the phone-control page shows: native status, the app list, the log.
 class PhoneState {

@@ -34,6 +34,8 @@ interface PhoneEnv {
     fun backgroundUnavailable(): String
     fun system(): SystemApi
     fun androidShell(): PhoneShellExecutor? = null
+    /** The conversation's DSH permission preset when the app knows it (danger-full-access = 完全权限). */
+    fun sessionPermission(): String? = null
     fun uiText(): PhoneUiText = PhoneUiText.DEFAULT
     fun zone(): ZoneId
     /** Tells the person what to fix (accessibility off, …); at most once per task and kind. */
@@ -75,6 +77,7 @@ class PhoneCore(
     private val onExecution: (PhoneTasks.Owner) -> (((() -> Unit) -> Boolean)?) = { owner ->
         { update -> tasks.runIfCurrent(owner, update) }
     },
+    private val onExecutionFinished: ((guard: ((() -> Unit) -> Boolean)?) -> Unit) = {},
 ) {
     /** Enabled only on a private, receiver-owned Core, never on a transport-shared legacy task. */
     @Volatile internal var debugProbeDiagnostics = false
@@ -722,7 +725,9 @@ class PhoneCore(
                 else -> Out("没有这个手机工具：$name", error = true)
             }
         } finally {
+            val statusGuard = executionStatus.get()
             executionStatus.remove()
+            onExecutionFinished(statusGuard)
         }
     }
 
@@ -751,7 +756,7 @@ class PhoneCore(
         }
         val parameter = literalParameter(name)
         val allowed = when (name) {
-            PhoneToolCatalog.TAP -> arrayOf("screen", "id", "text", "long")
+            PhoneToolCatalog.TAP -> arrayOf("screen", "id", "text", "long", "wait_screen", "reuse_screen")
             PhoneToolCatalog.TYPE -> arrayOf("screen", "id", "text", "target_text", "submit")
             else -> arrayOf("screen", "id", "text", "direction")
         }
@@ -783,7 +788,8 @@ class PhoneCore(
             else PhoneScreen.ofScreenId(sid ?: return null) ?: return null
         val id = a.int("id")
         val action = when (name) {
-            PhoneToolCatalog.TAP -> PlanAction.Tap(PlanSelector.Id(sid!!, id ?: return null), a.bool("long") == true)
+            PhoneToolCatalog.TAP -> PlanAction.Tap(PlanSelector.Id(sid!!, id ?: return null), a.bool("long") == true,
+                a.bool("wait_screen") != false, a.bool("reuse_screen") == true)
             PhoneToolCatalog.TYPE -> PlanAction.Type(a.text("text") ?: return null,
                 PlanSelector.Id(sid!!, id ?: return null), a.bool("submit") == true)
             PhoneToolCatalog.SCROLL -> {
@@ -1485,7 +1491,12 @@ class PhoneCore(
                             }
                             out
                         }
-                        is PlanAction.Tap -> { args["long"] = action.long; actOnTarget(PhoneToolCatalog.TAP, call.operatorWriteRetry) }
+                        is PlanAction.Tap -> {
+                            args["long"] = action.long
+                            args["wait_screen"] = action.waitScreen
+                            args["reuse_screen"] = action.reuseScreen
+                            actOnTarget(PhoneToolCatalog.TAP, call.operatorWriteRetry)
+                        }
                         is PlanAction.Type -> { args["text"] = action.text; args["submit"] = action.submit; type(Args(args)) }
                         is PlanAction.Scroll -> { args["direction"] = action.direction.name.lowercase(); actOnTarget(PhoneToolCatalog.SCROLL, call.operatorWriteRetry) }
                         is PlanAction.Key -> { args["key"] = action.key.name.lowercase(); key(Args(args), owner, deadline = deadline, selectedDriver = { driver }) }
@@ -1503,6 +1514,9 @@ class PhoneCore(
                 if (!legacy && action is PlanAction.Collect)
                     lastOut?.let { rememberReceipt(it, input = it.inputPackage != null) }
                 val out = observed.value.also { lastOut = it }
+                // A fast background tap deliberately has no post-action screen. Do not let the
+                // previous step's snapshot masquerade as the state after this tap.
+                if (action is PlanAction.Tap && !action.waitScreen && !out.error && out.screen == null) latestShown = null
                 if (out.candidates.isNotEmpty()) candidateSources.set(out.readSources)
                 // MAIN open returns success only after the system has returned its launch receipt.
                 val mainOpenReceipt = action is PlanAction.Open && plan.screen == PhoneScreen.MAIN && !out.error
@@ -1702,7 +1716,8 @@ class PhoneCore(
         // Arbitrary system effects cannot become an implicitly verified UI replay route.
         skillTrace.markIncomplete(owner, PhoneTaskTrace.Gap.UNCERTAIN_RESULT)
         val result = PhoneAndroidShell.run(request, owner, tasks, scope, env.androidShell(),
-            env::enabled, env::isLocked, env::gate, ui)
+            env::enabled, env::isLocked, env::gate, ui, env::policies,
+            { env.sessionPermission() == "danger-full-access" })
         val successfulExit = when (val code = result["exitCode"]) {
             is Int -> code == 0
             is Long -> code == 0L
@@ -2629,7 +2644,15 @@ class PhoneCore(
                 // l10n:keep agent tool result
                 id ?: return Out("tap 需要 id（元素编号）。", error = true)
                 val long = a.bool("long") == true
-                requestedAction = PhoneAction.Tap(sid, id, long)
+                val waitScreen = a.bool("wait_screen") != false
+                if (!waitScreen && which != PhoneScreen.BACKGROUND)
+                    return Out("wait_screen:false 仅支持后台屏；主屏 tap 请使用默认等待。", error = true, decision = "refused:arguments") // l10n:keep agent tool result
+                val reuseScreen = a.bool("reuse_screen") == true
+                if (reuseScreen && waitScreen)
+                    return Out("reuse_screen 需要同时设置 wait_screen:false。", error = true, decision = "refused:arguments") // l10n:keep agent tool result
+                if (reuseScreen && which != PhoneScreen.BACKGROUND)
+                    return Out("reuse_screen 仅支持后台屏；主屏 tap 请使用默认等待。", error = true, decision = "refused:arguments") // l10n:keep agent tool result
+                requestedAction = PhoneAction.Tap(sid, id, long, waitScreen, reuseScreen)
                 requestedKind = if (long) WriteKind.LONG_TAP else WriteKind.TAP
                 summary = if (long) ui.get("phone_log_long_tap", "长按 %1\$s#%2\$d", sid.toString(), id) else ui.get("phone_log_tap", "点 %1\$s#%2\$d", sid.toString(), id) // l10n:keep test default
             }
@@ -2691,6 +2714,10 @@ class PhoneCore(
             val resolution = when {
                 initialTargetRefusal != null -> Either.Left(initialTargetRefusal.first)
                 requestedAction is PhoneAction.Scroll -> driver.resolveTarget(sid, id, requestedAction.direction)
+                requestedAction is PhoneAction.Tap && requestedAction.reuseScreen ->
+                    driver.reuseTarget(sid, id)?.let { Either.Right(it) }
+                        ?: Either.Left(ActionResult(false,
+                            "上一张屏幕的这个元素没有可复用的原生位置，或属于敏感 / 输入控件；未执行，请重新 screen 后再点。")) // l10n:keep agent tool result
                 else -> driver.resolveTarget(sid, id)
             }
             when (resolution) {
@@ -2930,8 +2957,13 @@ class PhoneCore(
         if (targetRefusedBeforeDispatch) operatorWriteRetry?.noWrite()
         if (!res.ok && res.staleSnapshot) return stale(driver, sid, summary, owner, res.message)
         val matchingFailure = res.takeIf { it.targetMatchRefused }?.let { targetMatchRefusal(driver, it, summary, owner) }
+        val fastTap = action is PhoneAction.Tap && !action.waitScreen
+        val resultText = matchingFailure?.text ?: res.message
+        val text = if (matchingFailure == null && fastTap && res.ok && res.screen == null)
+            resultText + "\n未等待动作后的新屏幕；请用 screen 查看当前屏幕。" // l10n:keep agent tool result
+        else resultText
         return Out(
-            matchingFailure?.text ?: res.message,
+            text,
             error = !res.ok,
             screen = if (matchingFailure != null) matchingFailure.screen else res.screen?.let { returnedScreen(driver, it, owner) },
             app = app,

@@ -105,6 +105,39 @@
   "pluginsImportLocalTooLarge": "插件包过大：压缩包上限 32 MB，解压后上限 128 MB。",
   "pluginsImportLocalReadFailed": "读写插件包失败，请重新选择文件。",
   "pluginsImportLocalOnly": "只能导入到本机",
+  "pluginsInstallByLink": "从链接安装",
+  "pluginsLinkHint": "粘贴 npm 包名、Git 仓库链接或 .tgz 下载链接",
+  "pluginsLinkInvalid": "请输入 npm 包名、Git 仓库链接或 .tgz 下载链接。",
+  "pluginsLinkCheck": "检查",
+  "pluginsLinkChecking": "正在检查…",
+  "pluginsLinkConfirm": "将安装到 {host}。插件代码会在该引擎中运行，请只安装可信来源的包。",
+  "@pluginsLinkConfirm": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLinkUnsupported": "当前主机不支持检查插件，请先更新主机端 DSH。",
+  "pluginsLinkInspectFailed": "检查失败：{message}",
+  "@pluginsLinkInspectFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLinkRefusedInvalid": "地址格式不对",
+  "pluginsLinkRefusedAlready": "已经安装过了",
+  "pluginsLinkRefusedNotFound": "找不到这个插件包",
+  "pluginsLinkRefusedNotPackage": "不是 npm 包",
+  "pluginsLinkRefusedNotBundle": "不是 DSH 插件包",
+  "pluginsLinkRefusedNetwork": "网络不可用",
+  "pluginsLinkRefusedUnknown": "无法读取这个包",
+  "pluginsLinkKindNpm": "npm 包",
+  "pluginsLinkKindGit": "Git 仓库",
+  "pluginsLinkKindTarball": "压缩包",
+  "pluginsLinkKindOther": "插件包",
   "pluginsReplaceSkill": "替换同名技能",
   "pluginsReplaceContent": "替换现有内容",
   "pluginsSafeModeInstallBlocked": "安全模式下不能安装插件",
@@ -926,6 +959,25 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "pluginsInstallFromClipboard": "从剪贴板安装",
+  "pluginsRollback": "回滚到上一版本",
+  "pluginsRollbackTitle": "把 {name} 回滚到上一版本？",
+  "pluginsRollbackBody": "将重新安装：{spec}。当前版本会被替换，插件设置可能变化。",
+  "pluginsRollbackAction": "回滚",
+  "@pluginsRollbackTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginsRollbackBody": {
+    "placeholders": {
+      "spec": {
+        "type": "String"
       }
     }
   }

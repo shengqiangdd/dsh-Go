@@ -366,7 +366,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
               },
               subtitleMaxLines: 5,
             ),
-            for (final limit in const [1, 2, 3])
+            for (final limit in [for (var limit = 1; limit <= capacity.maxLimit; limit++) limit])
               Semantics(
                 selected: capacity.configuredLimit == limit,
                 inMutuallyExclusiveGroup: true,

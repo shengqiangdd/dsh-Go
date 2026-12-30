@@ -6,6 +6,15 @@
 
 part of 'chat_list.dart';
 
+int _pendingRowCount(Iterable<ChatRow> rows) => rows.fold(
+  0,
+  (count, row) => count + switch (row) {
+    PendingRow() => 1,
+    PendingQueueRow(:final prompts) => prompts.length,
+    _ => 0,
+  },
+);
+
 /// Rows drawn, scrolled and animated the way [ChatList] does it, for a
 /// conversation that is not a DSH session (an external agent's).
 ///
@@ -155,7 +164,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
     final previousKeys = _index;
     final previousTurns = _turns;
     final hadSplit = _splitChosen;
-    final hadPending = previousRows.any((row) => row is PendingRow);
+    final hadPending = _pendingRowCount(previousRows) > 0;
     _rows = rows;
     _turns = turns;
     _index = {for (var i = 0; i < rows.length; i++) rows[i].key: i};
@@ -166,7 +175,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
       _splitKey = null;
       _fresh.clear();
       _settling.clear();
-      _lastPendingCount = rows.whereType<PendingRow>().length;
+      _lastPendingCount = _pendingRowCount(rows);
       _stopGlide();
       _pinned = true;
       _goingUp = false;
@@ -185,7 +194,7 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
     _fresh.removeWhere((key, _) => !_index.containsKey(key));
     if (_splitChosen) _ChatListState._markFreshRows(_fresh, _rows, _split, previousKeys, hadPending: hadPending);
 
-    final pending = rows.whereType<PendingRow>().length;
+    final pending = _pendingRowCount(rows);
     if (pending > _lastPendingCount) {
       // 自己刚发了消息:无论之前翻到哪,都回到底部。
       _pinned = true;

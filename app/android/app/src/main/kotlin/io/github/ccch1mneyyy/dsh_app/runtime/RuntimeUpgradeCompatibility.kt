@@ -78,7 +78,7 @@ private fun parseBaseCompatibility(raw: JSONObject): BaseCompatibility = try {
     throw RuntimeUpgradeBlocked("manifest")
 }
 
-private fun readRuntimeInfo(tree: File): JSONObject = try {
+internal fun readRuntimeInfo(tree: File): JSONObject = try {
     // An existing image may still hold a tawc backup token before any new launch.
     val file = File(tree, "etc/dsh-app/runtime.json").takeIf { it.isFile }
         ?: GuestFiles.resolve(tree, "/etc/dsh-app/runtime.json", PhoneStorage.GUEST_PATH)
@@ -132,4 +132,3 @@ private fun samePython(old: File, next: File): Boolean = try {
 private fun matchesPython(tree: File, expected: String?): Boolean = try {
     expected != null && pythonDigest(tree).joinToString("") { "%02x".format(it) } == expected
 } catch (_: Exception) { false }
-

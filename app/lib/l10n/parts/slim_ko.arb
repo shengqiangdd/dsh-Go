@@ -16,5 +16,9 @@
   "slimStepSlimDetail": "안 쓰는 기능 숨기기",
   "slimPickTitle": "어떤 기능을 숨길까요?",
   "slimPickMessage": "선택한 기능은 데이터는 유지한 채 숨겨지며, 설정 › 인터페이스에서 언제든 다시 켤 수 있어요.",
-  "slimPickConfirm": "선택 항목 숨기기"
+  "slimPickConfirm": "선택 항목 숨기기",
+  "slimPowerTitle": "슬림 절전 모드",
+  "slimPowerHint": "컴패니언, 선술집, 펫 등 비핵심 입구를 숨기고 효과음·진동·모션 효과를 끄며 주사율을 시스템에 맡깁니다. 핵심 대화, 플러그인, 엔진 기능은 그대로 유지됩니다. 끄면 기본 표시와 효과로 돌아갑니다.",
+  "slimPowerAutoTitle": "배터리 부족/고온 시 자동 절전",
+  "slimPowerAutoHint": "켜면 시스템 배터리 부족/절전 모드나 기기 고온 시 자동으로 간소화 절전을 켜고 조건이 풀리면 되돌립니다. 수동 선택은 덮어쓰지 않습니다."
 }

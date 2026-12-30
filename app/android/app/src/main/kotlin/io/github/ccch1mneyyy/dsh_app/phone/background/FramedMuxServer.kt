@@ -15,9 +15,10 @@ internal class FramedMuxServer<Q, R>(
     private val abort: () -> Unit,
 ) {
     data class Request<Q>(val id: Long, val body: Q, val global: Boolean)
-    private val gate = PrivilegedCalls(3)
+    private val gate = PrivilegedCalls(BackgroundPolicy.MAX_PARALLEL_LIMIT)
     private val failed = AtomicBoolean(false)
-    private val workers = ThreadPoolExecutor(3, 3, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(3),
+    private val workers = ThreadPoolExecutor(BackgroundPolicy.MAX_PARALLEL_LIMIT, BackgroundPolicy.MAX_PARALLEL_LIMIT,
+        0, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(BackgroundPolicy.MAX_PARALLEL_LIMIT),
         { job -> Thread(job, "dsh-mux-body").apply { isDaemon = true } })
 
     fun run() {

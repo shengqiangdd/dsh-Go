@@ -67,11 +67,18 @@ class PhoneCorePolicyRevocationTest {
         var capturedAllowed: (() -> Boolean)? = null
         var capturedAdmission: ((() -> Boolean) -> Boolean)? = null
         var returnedScreen: ScreenSnapshot? = null
+        var lastAction: PhoneAction? = null
+        var targets = 0
+        var reuse: TargetInfo? = null
         override fun availability() = Availability(true)
         override fun foregroundPackage() = packageName
         override fun observe(detail: Boolean, image: Boolean) = ScreenSnapshot("${screen.prefix}1", "screen", "Example", packageName)
-        override fun target(screenId: String, elementId: Int) = TargetInfo(screenId, elementId,
-            "button", "ordinary", packageName, "Example", secret, secret, secret)
+        override fun target(screenId: String, elementId: Int): TargetInfo {
+            targets++
+            return TargetInfo(screenId, elementId,
+                "button", "ordinary", packageName, "Example", secret, secret, secret)
+        }
+        override fun reuseTarget(screenId: String, elementId: Int) = reuse
         override fun visualScope(screenId: String) = scope
         override fun coordinateTarget(action: PhoneAction.TapXY) = scope?.let {
             VisualTarget(it, target(action.screenId, 1))
@@ -84,7 +91,12 @@ class PhoneCorePolicyRevocationTest {
             opens++
             return ActionResult(true, "opened")
         }
-        override fun perform(action: PhoneAction): ActionResult { writes++; return ActionResult(true, "done", returnedScreen) }
+        override fun perform(action: PhoneAction): ActionResult {
+            writes++
+            lastAction = action
+            return ActionResult(true, "done",
+                if (action is PhoneAction.Tap && !action.waitScreen) null else returnedScreen)
+        }
         override fun perform(action: PhoneAction, allowed: () -> Boolean,
                              coordinateAdmission: ((() -> Boolean) -> Boolean)?): ActionResult {
             capturedAllowed = allowed
@@ -100,8 +112,13 @@ class PhoneCorePolicyRevocationTest {
     private fun observe(background: Boolean = false) {
         assertFalse(core.call(PhoneToolCatalog.SCREEN, mapOf("background" to background)).isError)
     }
-    private fun tap(background: Boolean = false) = core.call(PhoneToolCatalog.TAP,
-        mapOf("screen" to if (background) "b1" else "s1", "id" to 1))
+    private fun tap(background: Boolean = false, waitScreen: Boolean? = null, reuse: Boolean? = null) =
+        core.call(PhoneToolCatalog.TAP, buildMap {
+            put("screen", if (background) "b1" else "s1")
+            put("id", 1)
+            waitScreen?.let { put("wait_screen", it) }
+            reuse?.let { put("reuse_screen", it) }
+        })
     private fun coordinate() = core.call(PhoneToolCatalog.TAP_XY, mapOf("observation" to "s1", "x" to 2, "y" to 3))
     @After fun close() = core.worker.shutdown()
 
@@ -173,6 +190,64 @@ class PhoneCorePolicyRevocationTest {
         confirm = { policies = policies.copy(confirmEveryWritePackages = listOf("example.app")); Decision.ALLOW_ONCE }
         assertFalse(tap().isError)
         assertEquals(1, main.writes); assertEquals(1, asked)
+    }
+
+    @Test fun aFastBackgroundTapReturnsTheInputAckWithoutAPostActionScreen() {
+        observe(background = true)
+        background.returnedScreen = ScreenSnapshot("b2", "after", "Example", "example.app")
+        val result = tap(background = true, waitScreen = false)
+        assertFalse(result.isError)
+        assertEquals(1, background.writes)
+        assertEquals(false, (background.lastAction as PhoneAction.Tap).waitScreen)
+        assertFalse("old or new screen must not be attached", result.text.contains("after"))
+        assertTrue(result.text.contains("未等待动作后的新屏幕"))
+    }
+
+    @Test fun aFastMainTapIsRefusedBeforeDispatch() {
+        observe()
+        val result = tap(waitScreen = false)
+        assertTrue(result.isError)
+        assertEquals(0, main.writes)
+        assertTrue(result.text.contains("仅支持后台屏"))
+    }
+
+    @Test fun aReuseScreenTapNeedsWaitScreenFalse() {
+        observe(background = true)
+        val result = tap(background = true, reuse = true)
+        assertTrue(result.isError)
+        assertEquals(0, background.writes)
+        assertTrue(result.text.contains("wait_screen:false"))
+    }
+
+    @Test fun aReuseScreenTapIsRefusedOnTheMainScreen() {
+        observe()
+        val result = tap(waitScreen = false, reuse = true)
+        assertTrue(result.isError)
+        assertEquals(0, main.writes)
+        assertTrue(result.text.contains("仅支持后台屏"))
+    }
+
+    @Test fun aReuseScreenTapUsesThePreviousNativeTargetWithoutAReread() {
+        observe(background = true)
+        background.targets = 0
+        background.reuse = TargetInfo("b1", 1, "button", "ordinary", "example.app", "Example", false, false, false)
+        val result = tap(background = true, waitScreen = false, reuse = true)
+        assertFalse(result.isError)
+        assertEquals(1, background.writes)
+        assertEquals(0, background.targets)
+        val action = background.lastAction as PhoneAction.Tap
+        assertEquals(false, action.waitScreen)
+        assertEquals(true, action.reuseScreen)
+        assertTrue(result.text.contains("未等待动作后的新屏幕"))
+    }
+
+    @Test fun aReuseScreenTapRefusesAMissingOrUnsafeNativeTarget() {
+        observe(background = true)
+        background.reuse = null
+        val result = tap(background = true, waitScreen = false, reuse = true)
+        assertTrue(result.isError)
+        assertEquals(0, background.writes)
+        assertTrue(result.text.contains("没有可复用的原生位置"))
     }
 
     @Test fun anUnrelatedPolicyChangeDoesNotDiscardAnExplicitCurrentAction() {

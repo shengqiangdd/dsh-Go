@@ -11,12 +11,14 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { installClaudeSdk } from './claude-sdk.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
-import { installPackages, runManager } from './package-install.js';
+import { installPackages, managerCommand, runManager } from './package-install.js';
 
 const CODEX_VERSION = '0.177.4';
 const PI_VERSION = '1.10.0';
 const PI_ACP_VERSION = '0.0.36';
 const MB = 1 << 20;
+const NPMJS = 'https://registry.npmjs.org/';
+const MIRROR = 'https://registry.npmmirror.com/';
 
 /** install.sh's Linux platform names. Its musl probes, with the musl loader standing in for `ldd /bin/ls`. */
 function agyPlatform() {
@@ -44,6 +46,69 @@ export function installationOf(id, module) {
   }
   // The release manifest names the version, so there is none to pin.
   if (id === 'acp:agy' && agyRelease.platform) return { kind: 'agy-release', version: 'latest' };
+  return undefined;
+}
+
+/** Numeric version order; unknown parts compare as zero so `latest` never wins by string luck. */
+export function compareVersions(left, right) {
+  const parts = value => String(value ?? '').replace(/^v/i, '').split(/[.+-]/)
+    .map(part => (/^\d+/.test(part) ? Number(part.match(/^\d+/)[0]) : 0));
+  const a = parts(left), b = parts(right);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) < (b[i] ?? 0) ? -1 : 1;
+  }
+  return 0;
+}
+
+async function npmLatestVersion(name, { signal, env } = {}) {
+  const manager = managerCommand('npm', { env });
+  if (!manager) throw new Error('npm was not found on this host.');
+  const args = ['view', name, 'version', '--json'];
+  let result = await runManager(manager, args, { signal, env });
+  if (result.code !== 0 && !signal?.aborted) {
+    // A failed public-registry read gets the same one mirror fallback as installs.
+    const configured = await runManager(manager, ['config', 'get', 'registry'], { signal, env });
+    if (configured.code === 0 && configured.stdout.replace(/\/?$/, '/') === NPMJS) {
+      result = await runManager(manager, [...args, `--registry=${MIRROR}`], { signal, env });
+    }
+  }
+  if (result.code !== 0) throw new Error(result.tail.at(-1) ?? `could not read the latest version of ${name}`);
+  const parsed = JSON.parse(result.stdout);
+  const version = Array.isArray(parsed) ? parsed.at(-1) : parsed;
+  if (typeof version !== 'string' || !version.trim()) throw new Error(`${name} did not report a latest version`);
+  return version.trim();
+}
+
+/** The newest upstream version this host can install, resolved at update time. */
+export async function latestInstallationOf(id, module, { signal, env } = {}) {
+  if (id === 'claude') {
+    return { kind: 'claude-sdk', version: await npmLatestVersion('@anthropic-ai/claude-agent-sdk', { signal, env }) };
+  }
+  if (id === 'codex') {
+    const version = await npmLatestVersion('@openai/codex', { signal, env });
+    return { kind: 'npm-global', version, packages: [{ name: '@openai/codex', version }] };
+  }
+  if (id === 'acp:pi') {
+    const [pi, acp] = await Promise.all([
+      npmLatestVersion('@earendil-works/pi-coding-agent', { signal, env }),
+      npmLatestVersion('pi-acp', { signal, env }),
+    ]);
+    return {
+      kind: 'npm-global',
+      version: pi,
+      packages: [
+        { name: '@earendil-works/pi-coding-agent', version: pi },
+        { name: 'pi-acp', version: acp },
+      ],
+    };
+  }
+  if (id === 'acp:agy' && agyRelease.platform) {
+    const manifest = await (await download(`${agyRelease.manifests}/${agyRelease.platform}.json`, signal)).json();
+    if (typeof manifest?.version !== 'string' || !manifest.version.trim()) {
+      throw new Error('The agy release manifest has no version.');
+    }
+    return { kind: 'agy-release', version: manifest.version.trim() };
+  }
   return undefined;
 }
 
@@ -121,11 +186,11 @@ async function verifyUntilStopped(verify, signal) {
 }
 
 /** `verify()` detects the backend again; an install only counts once detection finds it. */
-export async function installAgent(id, module, dataRoot, { signal: shutdown, installTimeoutMs = 10 * 60_000, onProgress, verify, env } = {}) {
+export async function installAgent(id, module, dataRoot, { signal: shutdown, installTimeoutMs = 10 * 60_000, onProgress, verify, env, spec: providedSpec } = {}) {
   // Registry checks, retries, downloads and verification share one deadline per job.
   const deadline = AbortSignal.timeout(installTimeoutMs);
   const signal = shutdown ? AbortSignal.any([shutdown, deadline]) : deadline;
-  const spec = installationOf(id, module);
+  const spec = providedSpec ?? installationOf(id, module);
   if (id === 'claude') {
     const result = await installClaudeSdk(dataRoot, spec.version, { signal, onProgress, env });
     // The SDK reports every abort as cancellation in the final diagnostic.

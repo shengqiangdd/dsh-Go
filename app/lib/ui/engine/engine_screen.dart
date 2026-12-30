@@ -27,12 +27,14 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/local_web_screen.dart';
+import 'container_update_tile.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
 import 'file_sharing_settings.dart';
 import 'linux_section.dart';
 import 'local_uninstall.dart';
 import 'reset_outcome.dart';
+import 'root_engine_settings.dart';
 import 'root_maintenance_banner.dart';
 import 'log_view.dart';
 import 'workspace_recovery_settings.dart';
@@ -178,6 +180,7 @@ class EngineScreen extends ConsumerWidget {
                   },
               ],
             ),
+            const RootEngineSettings(),
             if (!missing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -219,8 +222,19 @@ class EngineScreen extends ConsumerWidget {
                   value: shortRuntimeVersion(status.installedVersion ?? status.bundledVersion),
                   mono: true,
                 ),
+                InfoRow(label: l10n.containerUpdateCurrent, value: status.ubuntuVersion ?? '—', mono: true),
                 InfoRow(label: l10n.phoneEngineArchitecture, value: status.abi ?? '—', mono: true),
+                if (status.lastStartupMs != null)
+                  InfoRow(
+                    label: l10n.phoneLastStartup,
+                    value: '${status.lastStartupMs} ms · ${status.lastLaunchMethod ?? '—'}',
+                    mono: true,
+                  ),
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
+                const ContainerUpdateTile(),
+                const ContainerUpdateVersionTile(),
+                const ContainerUpdateChannelTile(),
+                const ContainerRollbackTile(),
               ],
             ),
             // Host-side SAF directory sharing & rootfs maintenance mode (works even if rootfs won't boot).

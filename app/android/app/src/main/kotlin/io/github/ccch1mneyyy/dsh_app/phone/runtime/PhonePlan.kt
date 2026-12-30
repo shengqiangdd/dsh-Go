@@ -30,7 +30,11 @@ data class PlanStep(
 
 sealed interface PlanAction {
     data class Open(val target: OpenTarget) : PlanAction
-    data class Tap(val on: PlanSelector, val long: Boolean = false) : PlanAction
+    data class Tap(val on: PlanSelector, val long: Boolean = false,
+                   /** Background only: false returns after the input ACK without a post-action screen. */
+                   val waitScreen: Boolean = true,
+                   /** Background only: tap the previous screen's native bounds without a fresh tree read. */
+                   val reuseScreen: Boolean = false) : PlanAction
     data class Type(val text: String, val on: PlanSelector? = null, val submit: Boolean = false) : PlanAction
     data class Scroll(val direction: PhoneAction.Direction, val on: PlanSelector? = null) : PlanAction
     data class Key(val key: PhoneAction.GlobalKey) : PlanAction

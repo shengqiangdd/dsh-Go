@@ -9,6 +9,8 @@
   "performanceChoiceHint": "手动选择的宠物和引擎设置优先",
   "performanceCooling": "正在减少效果，降温后恢复",
   "performanceEffects": "界面效果",
+  "performanceSimplify": "一键精简界面效果",
+  "performanceSimplifyHint": "关闭音效、触感、模糊和全部动效；之后仍可在下方逐项打开",
   "performanceBlur": "玻璃模糊",
   "performanceAnimations": "界面动效",
   "performanceSystemMotion": "同时遵循系统的移除动画设置",

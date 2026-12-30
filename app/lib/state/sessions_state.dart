@@ -15,6 +15,7 @@ import '../runtime/local_paths.dart';
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
 import 'reply_versions_state.dart';
+import 'session_list_cache.dart';
 import 'settings_state.dart';
 import 'workspaces_state.dart';
 
@@ -222,14 +223,21 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     // queued isn't read; a rebuild on the same connection carries them on.
     if (conn == null || !conn.hasDsh || !identical(_titleReads?.client, conn.client)) _retireTitleReads();
     _titleReads?.ref = r;
+    final startupCache = await SessionListCache.read(host, null);
+    if (r.mounted && seq == _loadSeq && startupCache != null) {
+      _all = startupCache;
+      _origin = null;
+      // The engine may still be starting; paint the last list instead of
+      // an empty drawer while the live read waits for it.
+      state = AsyncData(_visible());
+    }
     if (conn == null || !conn.hasDsh) {
       _buildRead = null;
       if (conn != null) {
-        _all = const [];
         _archived = const {};
         _origin = null;
       }
-      return r.read(readListCacheProvider).stamp(<SessionSummary>[], null, Object());
+      return r.read(readListCacheProvider).stamp(startupCache ?? <SessionSummary>[], null, Object());
     }
     final identity = r.watch(readListIdentityProvider);
     if (_origin != null && _origin!.identity != identity) {
@@ -290,6 +298,13 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       _titlesLanded = null;
       unawaited(sub.cancel());
     });
+    final cached = await SessionListCache.read(host, identity?.digest);
+    if (r.mounted && seq == _loadSeq && cached != null) {
+      _all = cached;
+      _origin = null;
+      // Paint the last list now; the live read below replaces it.
+      state = AsyncData(_visible());
+    }
     return _buildRead = _load(r, conn.client, seq, identity);
   }
 
@@ -332,6 +347,10 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
         final cache = r.read(readListCacheProvider);
         cache.stamp(_all, identity, client);
         _origin = cache.origin(_all);
+        final host = _host;
+        if (host != null) {
+          unawaited(SessionListCache.write(host, identity?.digest, _all));
+        }
         _readTitles(r, client);
       }
     }

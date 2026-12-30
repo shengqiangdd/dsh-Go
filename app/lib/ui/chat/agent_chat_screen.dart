@@ -19,7 +19,6 @@ import '../../plugins/native/native_surface.dart';
 import '../../speech/read_aloud.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_settings_state.dart' show agentChatControlsProvider, agentChatDefaultsProvider;
-import '../../state/engine_settings_state.dart' show FieldRef, engineSettingsProvider;
 import '../../state/android_features.dart';
 import '../../state/attachments.dart';
 import '../../state/chat_error_text.dart';
@@ -33,6 +32,7 @@ import '../../state/hosts_state.dart' show activeHostProvider, hostLabel;
 import '../../state/mention_state.dart';
 import '../../state/plugins_state.dart';
 import '../../state/run_activity.dart';
+import '../../state/send_behavior_state.dart';
 import '../../state/session_search.dart' show folderLabel;
 import '../../state/settings_state.dart';
 import '../../state/voice_state.dart';
@@ -93,17 +93,6 @@ import 'widgets/notice_row.dart' show ErrorBanner;
 import 'widgets/plus_panel.dart' show AttachChoice, ContextChoice, NativeToolChoice, showPlusPanel;
 import 'widgets/quote_chip.dart';
 import 'widgets/send_mode.dart';
-
-/// What a plain send does while the agent works, as the Host's DSH has it for
-/// its web chat (`queue` or `steer`); null on a Host without DSH's settings.
-final _busySendProvider = Provider.autoDispose<String?>((ref) {
-  final conn = ref.watch(passiveActiveConnectionProvider);
-  if (conn == null || !conn.hasDsh) return null;
-  final value = ref.watch(
-    engineSettingsProvider.select((s) => s.value?.valueOf(const FieldRef('ui-conversation', ['busyEnter']))),
-  );
-  return value is String ? value : null;
-});
 
 /// The chat when the Host's agent engine is an external one (Claude Agent,
 /// Codex, an ACP agent): DSH's own page ([ChatChrome]: the glass header and
@@ -425,7 +414,15 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     if (typed.isEmpty && drafts.isEmpty) return;
     // A plain answer to the one open question, as DSH's composer gives it.
     final question = drafts.isEmpty && quote == null && mode == SendMode.now ? _composerQuestion(view) : null;
-    if (view.running && question == null && mode == SendMode.now) mode = _busyMode(view);
+    if (view.running && question == null && mode == SendMode.now) {
+      if (_effectiveSendDefault(view) == RunningSendDefault.ask) {
+        final picked = await showSendModeSheet(context, modes: _sendModes(view), onDictate: _dictateMore);
+        if (picked == null || !mounted) return;
+        mode = picked;
+      } else {
+        mode = _busyMode(view);
+      }
+    }
     if (view.running && question == null && mode == SendMode.queue && !view.queuesWhileRunning) {
       showBriefNotice(context, context.l10n.agentBackendBusy);
       return;
@@ -550,10 +547,15 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
 
   /// Where a plain send goes while a turn runs: what the Host's
   /// 「AI 工作时发送」 says, queued without one. An agent that cannot be told
-  /// mid-turn is stopped for it instead.
-  SendMode _busyMode(AgentChatView view) => switch (ref.read(_busySendProvider)) {
-    'steer' => view.steersWhileRunning ? SendMode.steer : SendMode.interrupt,
-    _ => SendMode.queue,
+  /// mid-turn keeps the turn going and takes the message after it: sending
+  /// must never stop a running turn on its own.
+  RunningSendDefault _effectiveSendDefault(AgentChatView view) =>
+      ref.read(runningSendOverrideProvider)[view.conversationKey] ?? ref.read(runningSendDefaultProvider);
+
+  SendMode _busyMode(AgentChatView view) => switch (_effectiveSendDefault(view)) {
+    RunningSendDefault.steer => view.steersWhileRunning ? SendMode.steer : SendMode.queue,
+    RunningSendDefault.queue => SendMode.queue,
+    RunningSendDefault.ask => SendMode.queue,
   };
 
   static Set<SendMode> _sendModes(AgentChatView view) => {
@@ -1071,7 +1073,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     // waits for it, as DSH's list does while a session loads.
     final awaited = empty && (view.loading || view.saved != null);
     ref.watch(agentChatDefaultsProvider(view.backendId).select((defaults) => defaults.commands));
-    ref.watch(_busySendProvider);
+    ref.watch(runningSendDefaultProvider);
+    ref.watch(runningSendOverrideProvider);
     final extSessionId = _extSessionIdOf(view);
     final hasBridge = ref.watch(nativeBridgeProvider) != null;
     if (hasBridge) {
@@ -1341,12 +1344,14 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                         : question != null
                         ? l10n.commonWaitingAnswer
                         : null,
-                    runningHint: switch (_busyMode(view)) {
-                      SendMode.steer => null,
-                      SendMode.interrupt => l10n.agentRunningHintInterrupt,
-                      _ when view.queuesWhileRunning => l10n.agentRunningHintQueue,
-                      _ => isDesktop ? l10n.desktopAgentRunningHintBusy : l10n.agentRunningHintBusy,
-                    },
+                    runningHint: _effectiveSendDefault(view) == RunningSendDefault.ask
+                        ? l10n.agentRunningHintAsk
+                        : switch (_busyMode(view)) {
+                            SendMode.steer => null,
+                            SendMode.interrupt => l10n.agentRunningHintInterrupt,
+                            _ when view.queuesWhileRunning => l10n.agentRunningHintQueue,
+                            _ => isDesktop ? l10n.desktopAgentRunningHintBusy : l10n.agentRunningHintBusy,
+                          },
                     placeholder: l10n.agentBackendPlaceholder(label),
                     // The page's context: Scaffold drops the keyboard inset below.
                     maxLines: Composer.linesFor(context),

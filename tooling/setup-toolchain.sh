@@ -69,6 +69,29 @@ install_cmdline_tools() {
   mv "$DL/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
 }
 
+# `sdkmanager cmake;3.22.1` is a host-x86_64 build: on an arm64 host it cannot even
+# exec ("Exec format error"), which kills any plugin with native code (package:jni).
+# When a native cmake/ninja is already installed, point the SDK entry at it and keep
+# the original binaries next to the wrappers.
+install_cmake_shim() {
+  local dir="$SDK_DIR/cmake/3.22.1/bin"
+  local native_cmake native_ninja
+  [ -d "$dir" ] || return 0
+  if "$dir/cmake" --version >/dev/null 2>&1; then log "cmake runs natively"; return 0; fi
+  native_cmake=$(command -v cmake || true)
+  native_ninja=$(command -v ninja || true)
+  if [ -z "$native_cmake" ] || [ -z "$native_ninja" ]; then
+    log "cmake;3.22.1 cannot run on $(uname -m); install cmake and ninja-build, then re-run"
+    return 0
+  fi
+  log "cmake;3.22.1 cannot run on $(uname -m); using $native_cmake and $native_ninja"
+  [ -f "$dir/cmake.x86_64" ] || mv "$dir/cmake" "$dir/cmake.x86_64"
+  [ -f "$dir/ninja.x86_64" ] || mv "$dir/ninja" "$dir/ninja.x86_64"
+  printf '#!/bin/sh\nexec %s "$@"\n' "$native_cmake" > "$dir/cmake"
+  printf '#!/bin/sh\nexec %s "$@"\n' "$native_ninja" > "$dir/ninja"
+  chmod +x "$dir/cmake" "$dir/ninja"
+}
+
 install_jdk & p1=$!
 install_flutter & p2=$!
 install_cmdline_tools & p3=$!
@@ -94,6 +117,8 @@ yes | sdkmanager --sdk_root="$SDK_DIR" --licenses >/dev/null || true
 sdkmanager --sdk_root="$SDK_DIR" \
   "platform-tools" "platforms;android-${COMPILE_SDK:-36}" "build-tools;${COMPILE_SDK:-36}.0.0" \
   "ndk;${NDK_VERSION}" "cmake;3.22.1" "emulator" "$SYSTEM_IMAGE"
+
+install_cmake_shim
 
 flutter config --no-analytics --android-sdk "$SDK_DIR" --jdk-dir "$JDK_DIR" >/dev/null
 flutter precache --android

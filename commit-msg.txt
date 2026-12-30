@@ -1,0 +1,15 @@
+build: verifiable on-device toolchain, root status tests
+
+Install and verify the arm64 build environment, and close the gaps it exposed:
+
+- tooling/setup-toolchain.sh: `sdkmanager cmake;3.22.1` ships host x86_64
+  binaries that die with "Exec format error" on arm64, taking package:jni's
+  configure step with them. Add install_cmake_shim: keep the original binaries
+  and point the SDK entry at a native cmake/ninja when one is installed.
+- docs/testing/on-device-build.md: what runs here (analyze, Dart tests,
+  :app:compileArm64DebugKotlin, unit tests), what cannot (assembleDebug: the
+  NDK only ships linux-x86_64 host tools and there is no x86_64 emulation).
+- app/test/runtime/runtime_status_root_test.dart: root status fields survive the
+  launch-diagnostics round trip; a host that predates them parses as root off.
+- Regenerate the l10n output and the embedded guide assets, which the previous
+  commit left stale (guide_sync --check failed).

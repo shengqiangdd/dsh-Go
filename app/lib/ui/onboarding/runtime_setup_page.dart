@@ -112,7 +112,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
 
   _SetupView _viewFor(LocalRuntimeState state, {required bool launchFailed}) {
     final status = state.status;
-    final installedCurrent = status.installedVersion != null && status.installedVersion == status.bundledVersion;
+    final installedCurrent = status.installedCurrent;
     return switch (status.phase) {
       RuntimePhase.installing => _SetupView.installing,
       RuntimePhase.installed ||

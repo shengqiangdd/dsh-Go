@@ -243,8 +243,15 @@ enum PhoneBackgroundViewport {
 
 /// Native admission capacity, independent of the legacy global parallelLimit field.
 class BackgroundParallelism {
-  const BackgroundParallelism._(this.configuredLimit, this.effectiveLimit, this.heldSlots, this.reason);
+  const BackgroundParallelism._(
+    this.maxLimit,
+    this.configuredLimit,
+    this.effectiveLimit,
+    this.heldSlots,
+    this.reason,
+  );
 
+  final int maxLimit;
   final int configuredLimit;
   final int effectiveLimit;
   final int heldSlots;
@@ -252,13 +259,15 @@ class BackgroundParallelism {
 
   static BackgroundParallelism? parse(Object? value) {
     if (value is! Map || value['v'] is! int || value['v'] != 1) return null;
+    final maxLimit = value['maxLimit'] ?? 3;
     final configured = value['configuredLimit'];
     final effective = value['effectiveLimit'];
     final held = value['heldSlots'];
     final reason = value['reason'];
-    if (configured is! int || configured < 1 || configured > 3 ||
+    if (maxLimit is! int || maxLimit < 1 || maxLimit > 5 ||
+        configured is! int || configured < 1 || configured > maxLimit ||
         effective is! int || effective < 0 || effective > configured ||
-        held is! int || held < 0 || held > 3) {
+        held is! int || held < 0 || held > maxLimit) {
       return null;
     }
     if (reason != null &&
@@ -266,7 +275,7 @@ class BackgroundParallelism {
       return null;
     }
     if (effective == 0 && reason == null) return null;
-    return BackgroundParallelism._(configured, effective, held, reason as String?);
+    return BackgroundParallelism._(maxLimit, configured, effective, held, reason as String?);
   }
 }
 
@@ -1761,6 +1770,18 @@ class PhoneChannel {
       return (vendor: false, shows: false);
     } on PlatformException {
       return (vendor: false, shows: false);
+    }
+  }
+
+  /// The selected conversation's DSH permission preset (`danger-full-access` = 完全权限),
+  /// so the Android Shell card can follow it. Best effort: an older native side ignores it.
+  Future<void> setSessionPermission(String sessionId, String? preset) async {
+    try {
+      await _methods.invokeMethod<bool>('setSessionPermission', {'sessionId': sessionId, 'preset': preset});
+    } on MissingPluginException {
+      // An older native module has no shell waiver to follow.
+    } on PlatformException {
+      // Nothing to follow then.
     }
   }
 

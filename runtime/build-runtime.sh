@@ -7,6 +7,8 @@
 #   runtime/build-runtime.sh x86_64          # one ABI
 #   COMPRESS=gz runtime/build-runtime.sh     # .tar.gz instead of .tar.xz
 #   RUNTIME_LAYERS=1 runtime/build-runtime.sh # opt in to base + engine assets
+#   python3 tooling/engine_assets.py --manifest runtime/out/<abi>/assets/runtime/manifest.json \
+#       --out engine/<abi>/update.json       # then publish the engine-layer feed
 #   RUNTIME_OUT=/path runtime/build-runtime.sh   # stage outputs outside runtime/out (not packaged)
 #
 # The DSH tree is patched with runtime/patches/*.diff (pinned per DSH version in
@@ -42,7 +44,7 @@ PY=(python3 -I "$HERE/lib/rtbuild.py")
 
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
 RUNTIME_REVISION="${RUNTIME_REVISION:-r17}"  # DSH 0.3.0-rc.2 and Node 24.22.3
-DSH_VERSION="${DSH_VERSION:-0.3.0-rc.2}"
+DSH_VERSION="${DSH_VERSION:-0.3.0-rc.5}"
 NODE_VERSION="${NODE_VERSION:-24.22.3}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
 PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
@@ -59,6 +61,7 @@ COMPRESS="${COMPRESS:-xz}"          # xz | gz
 XZ_PRESET="${XZ_PRESET:-6}"         # 8 MiB dictionary: modest memory for xz-java on phones
 XZ_THREADS="${XZ_THREADS:-4}"       # xz 5.8.1 -6, 136704-byte sample: -T1=408 B, -T2/-T4=416 B; threads can change bytes
 PRUNE_DEV_METADATA="${PRUNE_DEV_METADATA:-1}"   # drop *.map / *.d.ts from node_modules
+RUNTIME_KEEP_OFFICE="${RUNTIME_KEEP_OFFICE:-0}" # 1: keep the optional ~62 MB LibreOffice engine for document conversion
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1767225600}"  # 2026-01-01T00:00:00Z, fixed tar mtimes
 
 UBUNTU_MIRROR="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release"
@@ -95,6 +98,7 @@ die() { printf '\033[1;31m[runtime] error:\033[0m %s\n' "$*" >&2; exit 1; }
 sha256() { sha256sum "$1" | cut -d' ' -f1; }
 
 case "$RUNTIME_LAYERS" in 0|1) ;; *) die "RUNTIME_LAYERS must be 0 or 1" ;; esac
+case "$RUNTIME_KEEP_OFFICE" in 0|1) ;; *) die "RUNTIME_KEEP_OFFICE must be 0 or 1" ;; esac
 
 for tool in curl sha256sum python3 tar xz; do
   command -v "$tool" >/dev/null || die "missing host tool: $tool"
@@ -475,7 +479,7 @@ PYEOF
   local pnpm_lockfile="$LOCKS/pnpm-$PNPM_VERSION/package-lock.json"
   local inputs_sha
   inputs_sha="$( {
-      echo "$RUNTIME_REVISION $abi $DSH_VERSION $NODE_VERSION $PNPM_VERSION $UBUNTU_VERSION $COMPRESS $XZ_PRESET $XZ_THREADS $PRUNE_DEV_METADATA $SOURCE_DATE_EPOCH $RUNTIME_LAYERS"
+      echo "$RUNTIME_REVISION $abi $DSH_VERSION $NODE_VERSION $PNPM_VERSION $UBUNTU_VERSION $COMPRESS $XZ_PRESET $XZ_THREADS $PRUNE_DEV_METADATA $RUNTIME_KEEP_OFFICE $SOURCE_DATE_EPOCH $RUNTIME_LAYERS"
       sha256 "$base"; sha256 "$node"; sha256 "$python"; sha256sum "${extra_debs[@]}" | cut -d' ' -f1
       sha256 "$proot_deb"; sha256 "$talloc_deb"; sha256 "$shmem_deb"
       sha256 "$lockfile"; sha256 "$pnpm_lockfile"; sha256 "$HERE/lib/bridge_dependencies.py"
@@ -495,7 +499,8 @@ PYEOF
     archives=("$assets/base-$abi.tar.$COMPRESS" "$assets/engine-$abi.tar.$COMPRESS")
     archive_args=(--base-out "${archives[0]}" --engine-out "${archives[1]}" --base-cache "$BASE_LAYER_CACHE")
   fi
-  local -a prune=(); [[ "$PRUNE_DEV_METADATA" == 1 ]] && prune=(--prune-dev-metadata)
+  local -a prune=(); [[ "$PRUNE_DEV_METADATA" == 1 ]] && prune+=(--prune-dev-metadata)
+  [[ "$RUNTIME_KEEP_OFFICE" == 1 ]] || prune+=(--prune-office)
   log "assembling rootfs ($COMPRESS)"
   "${PY[@]}" assemble --abi "$abi" --base "$base" --node "$node" --dsh-prefix "$prefix" --pnpm-prefix "$pnpm_prefix" \
     "${archive_args[@]}" --report "$out/build-report.json" --runtime-info "$runtime_info" \

@@ -5911,6 +5911,24 @@ abstract class L10n {
   /// **'没能读取自定义 Agent'**
   String get agentCustomLoadFailed;
 
+  /// No description provided for @agentCustomBadRequest.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写名称和可执行命令'**
+  String get agentCustomBadRequest;
+
+  /// No description provided for @agentCustomSettingsInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义 Agent 配置无法读取'**
+  String get agentCustomSettingsInvalid;
+
+  /// No description provided for @agentCustomUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个自定义 Agent 已经不存在'**
+  String get agentCustomUnknown;
+
   /// No description provided for @agentCustomPresets.
   ///
   /// In zh, this message translates to:
@@ -6541,6 +6559,90 @@ abstract class L10n {
   /// **'正在更新…'**
   String get agentSettingsUpdating;
 
+  /// No description provided for @agentSettingsUpdateLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新到最新版'**
+  String get agentSettingsUpdateLatest;
+
+  /// No description provided for @agentSettingsUpdateLatestHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从上游获取这个 Agent 的最新工具版本'**
+  String get agentSettingsUpdateLatestHint;
+
+  /// No description provided for @agentSettingsUpdateNotStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新没有开始（正在更新或主机未连接）'**
+  String get agentSettingsUpdateNotStarted;
+
+  /// No description provided for @agentSettingsInstallNotStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装没有开始（正在安装或主机未连接）'**
+  String get agentSettingsInstallNotStarted;
+
+  /// No description provided for @agentSettingsUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'已是最新版本'**
+  String get agentSettingsUpToDate;
+
+  /// No description provided for @agentSettingsLastUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次更新'**
+  String get agentSettingsLastUpdate;
+
+  /// No description provided for @agentSettingsCheckAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查'**
+  String get agentSettingsCheckAgain;
+
+  /// No description provided for @agentBackendUpdateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'有更新'**
+  String get agentBackendUpdateAvailable;
+
+  /// No description provided for @agentSettingsCheckingUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查更新…'**
+  String get agentSettingsCheckingUpdate;
+
+  /// No description provided for @agentSettingsUpdateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本 {version}'**
+  String agentSettingsUpdateAvailable(String version);
+
+  /// No description provided for @agentSettingsUpdateCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {version}'**
+  String agentSettingsUpdateCurrent(String version);
+
+  /// No description provided for @agentSettingsCheckUpdateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新失败：{detail}'**
+  String agentSettingsCheckUpdateFailed(String detail);
+
+  /// No description provided for @agentSettingsUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新到 {version}'**
+  String agentSettingsUpdated(String version);
+
+  /// No description provided for @agentSettingsUpdateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新失败：{detail}'**
+  String agentSettingsUpdateFailed(String detail);
+
   /// No description provided for @agentSettingsInstall.
   ///
   /// In zh, this message translates to:
@@ -6762,6 +6864,60 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{count, plural, other{{count} 个可用}}'**
   String agentsReady(int count);
+
+  /// No description provided for @agentsUpdateAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新全部'**
+  String get agentsUpdateAll;
+
+  /// No description provided for @agentsUpdateAllCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新全部（{count}）'**
+  String agentsUpdateAllCount(int count);
+
+  /// No description provided for @agentsUpdateSelectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新（{count}）'**
+  String agentsUpdateSelectedCount(int count);
+
+  /// No description provided for @agentsUpdateSelectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get agentsUpdateSelectAll;
+
+  /// No description provided for @agentsUpdateClearAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消全选'**
+  String get agentsUpdateClearAll;
+
+  /// No description provided for @agentsUpdateAllDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 {count} 个 Agent'**
+  String agentsUpdateAllDone(int count);
+
+  /// No description provided for @agentsUpdateAllFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 {count} 个 Agent，{failed} 个失败'**
+  String agentsUpdateAllFailed(int count, int failed);
+
+  /// No description provided for @agentsUpdateAllFailedNames.
+  ///
+  /// In zh, this message translates to:
+  /// **'失败：{names}'**
+  String agentsUpdateAllFailedNames(String names);
+
+  /// No description provided for @agentsUpdateAllSkipped.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个更新没有开始（正在更新或主机未连接）'**
+  String agentsUpdateAllSkipped(int count);
 
   /// No description provided for @agentsInUse.
   ///
@@ -7014,6 +7170,72 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没能改：{detail}'**
   String agentLimitsFailed(String detail);
+
+  /// No description provided for @agentSettingsDshModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 DSH 更新模型'**
+  String get agentSettingsDshModel;
+
+  /// No description provided for @agentSettingsDshModelHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把 DSH 已配置的模型提供商交给这个 Agent，由本机自动转换协议'**
+  String get agentSettingsDshModelHint;
+
+  /// No description provided for @agentSettingsDshModelEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 还没有可用的模型提供商'**
+  String get agentSettingsDshModelEmpty;
+
+  /// No description provided for @agentSettingsDshModelKeyMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 DSH 提供商没有可用的 API Key'**
+  String get agentSettingsDshModelKeyMissing;
+
+  /// No description provided for @agentSettingsDshModelUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 DSH 提供商的协议暂不支持'**
+  String get agentSettingsDshModelUnsupported;
+
+  /// No description provided for @agentSettingsDshModelNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到这个 DSH 提供商'**
+  String get agentSettingsDshModelNotFound;
+
+  /// No description provided for @agentSettingsDshModelModelsMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 DSH 提供商没有可用模型'**
+  String get agentSettingsDshModelModelsMissing;
+
+  /// No description provided for @agentSettingsDshModelUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 提供商设置当前不可用'**
+  String get agentSettingsDshModelUnavailable;
+
+  /// No description provided for @agentSettingsDshModelNoKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 没有可透传的 API Key'**
+  String agentSettingsDshModelNoKey(String name);
+
+  /// No description provided for @agentSettingsDshModelPickModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择模型'**
+  String get agentSettingsDshModelPickModel;
+
+  /// No description provided for @agentSettingsDshModelUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已把 {name} 交给这个 Agent'**
+  String agentSettingsDshModelUpdated(String name);
 
   /// No description provided for @agentSlashGroupApp.
   ///
@@ -11437,6 +11659,12 @@ abstract class L10n {
   /// **'排队中'**
   String get chatQueued;
 
+  /// No description provided for @chatQueuedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 条排队消息'**
+  String chatQueuedCount(int count);
+
   /// No description provided for @chatStoppingTurn.
   ///
   /// In zh, this message translates to:
@@ -14046,6 +14274,54 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页「{title}」运行出错：\n{errors}\n请修复后重新给出完整的 HTML。'**
   String chatHtmlFixMessage(String title, String errors);
+
+  /// No description provided for @chatSendDefaultTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成中直接发送'**
+  String get chatSendDefaultTitle;
+
+  /// No description provided for @chatSendDefaultQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一轮'**
+  String get chatSendDefaultQueue;
+
+  /// No description provided for @chatSendDefaultSteer.
+  ///
+  /// In zh, this message translates to:
+  /// **'插话'**
+  String get chatSendDefaultSteer;
+
+  /// No description provided for @chatSendDefaultHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成中直接发送时默认排队到下一轮；选「插话」则在下一步生效，选「每次询问」则每次先选。长按发送键仍可临时选择。'**
+  String get chatSendDefaultHint;
+
+  /// No description provided for @chatSendDefaultAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次询问'**
+  String get chatSendDefaultAsk;
+
+  /// No description provided for @agentRunningHintAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送时选择方式'**
+  String get agentRunningHintAsk;
+
+  /// No description provided for @sendConversationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本对话发送方式'**
+  String get sendConversationTitle;
+
+  /// No description provided for @sendConversationGlobal.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随全局'**
+  String get sendConversationGlobal;
 
   /// No description provided for @commonCancel.
   ///
@@ -33119,6 +33395,36 @@ abstract class L10n {
   /// **'dshfind'**
   String get marketSourceDshfind;
 
+  /// No description provided for @marketSourceOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'开放插件市场'**
+  String get marketSourceOpen;
+
+  /// No description provided for @marketSourceAwesome.
+  ///
+  /// In zh, this message translates to:
+  /// **'Awesome DSH Plugin'**
+  String get marketSourceAwesome;
+
+  /// No description provided for @marketSourceDshMarket.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH Market'**
+  String get marketSourceDshMarket;
+
+  /// No description provided for @marketSourceHub.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH Plugin Hub'**
+  String get marketSourceHub;
+
+  /// No description provided for @marketSourceGithub.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 探测'**
+  String get marketSourceGithub;
+
   /// No description provided for @marketSwitchSource.
   ///
   /// In zh, this message translates to:
@@ -33136,6 +33442,36 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'第三方社区目录来自 dshfind，非 DSH Go 官方服务，收录不代表安全审查。'**
   String get marketSourceNoteDshfind;
+
+  /// No description provided for @marketSourceNoteOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方社区目录来自 dshopen.org（Open Plugin Market），非 DSH Go 官方服务，收录不代表安全审查。'**
+  String get marketSourceNoteOpen;
+
+  /// No description provided for @marketSourceNoteAwesome.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方社区目录来自 Awesome DSH Plugin / dshmarket.com，非 DSH Go 官方服务，收录不代表安全审查。'**
+  String get marketSourceNoteAwesome;
+
+  /// No description provided for @marketSourceNoteDshMarket.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方社区目录来自 DSH Market（dsh-market/dsh-market），与 Awesome DSH Plugin 同源，非 DSH Go 官方服务，收录不代表安全审查。'**
+  String get marketSourceNoteDshMarket;
+
+  /// No description provided for @marketSourceNoteHub.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方社区目录来自 DSH Plugin Hub（dsh-plugin.org），非 DSH Go 官方服务，收录不代表安全审查。'**
+  String get marketSourceNoteHub;
+
+  /// No description provided for @marketSourceNoteGithub.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时搜索 GitHub 上带 dsh-plugin 主题且仓库名含 dsh 的项目；Git 源安装默认分支，未固定提交，第三方仓库未经审查，安装前请核对源码与权限。'**
+  String get marketSourceNoteGithub;
 
   /// No description provided for @marketOfficialEmpty.
   ///
@@ -35686,6 +36022,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'界面效果'**
   String get performanceEffects;
+
+  /// No description provided for @performanceSimplify.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键精简界面效果'**
+  String get performanceSimplify;
+
+  /// No description provided for @performanceSimplifyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭音效、触感、模糊和全部动效；之后仍可在下方逐项打开'**
+  String get performanceSimplifyHint;
 
   /// No description provided for @performanceBlur.
   ///
@@ -38681,6 +39029,42 @@ abstract class L10n {
   /// **'当前安装包不含 tawcroot，或系统低于 Android 10'**
   String get phoneTawcUnavailable;
 
+  /// No description provided for @phoneRootEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'以 root 运行引擎'**
+  String get phoneRootEngine;
+
+  /// No description provided for @phoneRootHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。'**
+  String get phoneRootHint;
+
+  /// No description provided for @phoneRootUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检测到可用的 su（设备未 root 或管理器不可用）'**
+  String get phoneRootUnavailable;
+
+  /// No description provided for @phoneRootPermissionLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'root 授权已失效，下次启动会退回应用身份；关掉再打开可重新授权。'**
+  String get phoneRootPermissionLost;
+
+  /// No description provided for @phoneRootSafeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全模式始终以应用身份启动；恢复正常模式后应用此选项。'**
+  String get phoneRootSafeHint;
+
+  /// No description provided for @phoneRootChangeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能开启 root（授权被拒绝或超时）。'**
+  String get phoneRootChangeFailed;
+
   /// No description provided for @phoneLaunchTawcroot.
   ///
   /// In zh, this message translates to:
@@ -39400,6 +39784,66 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'运行器未就绪，请检查本机引擎和开发者环境配置。'**
   String get phoneIosNeedsSetup;
+
+  /// No description provided for @phoneRootLaunchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Root 启动方式'**
+  String get phoneRootLaunchTitle;
+
+  /// No description provided for @phoneRootLaunchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需停止引擎后切换。chroot 直接以 root 进入容器，少一层 PRoot 转换；设备或内核不支持时会自动回退到 root PRoot。'**
+  String get phoneRootLaunchHint;
+
+  /// No description provided for @phoneRootLaunchFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'chroot 暂不可用，已回退 root PRoot；重新选择 chroot 可再试。'**
+  String get phoneRootLaunchFallback;
+
+  /// No description provided for @phoneLaunchChroot.
+  ///
+  /// In zh, this message translates to:
+  /// **'chroot 启动'**
+  String get phoneLaunchChroot;
+
+  /// No description provided for @phoneChrootCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测 chroot 兼容性'**
+  String get phoneChrootCheck;
+
+  /// No description provided for @phoneChrootChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测（可能需要 root 授权）…'**
+  String get phoneChrootChecking;
+
+  /// No description provided for @phoneChrootCheckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查 su、toybox unshare/chroot/mount 与 chroot 预检；不会重启引擎。'**
+  String get phoneChrootCheckHint;
+
+  /// No description provided for @phoneChrootCheckOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'chroot 可用'**
+  String get phoneChrootCheckOk;
+
+  /// No description provided for @phoneChrootCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'chroot 不可用：{reason}'**
+  String phoneChrootCheckFailed(String reason);
+
+  /// No description provided for @phoneLastStartup.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次启动'**
+  String get phoneLastStartup;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -41645,6 +42089,120 @@ abstract class L10n {
   /// **'只能导入到本机'**
   String get pluginsImportLocalOnly;
 
+  /// No description provided for @pluginsInstallByLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'从链接安装'**
+  String get pluginsInstallByLink;
+
+  /// No description provided for @pluginsLinkHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴 npm 包名、Git 仓库链接或 .tgz 下载链接'**
+  String get pluginsLinkHint;
+
+  /// No description provided for @pluginsLinkInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 npm 包名、Git 仓库链接或 .tgz 下载链接。'**
+  String get pluginsLinkInvalid;
+
+  /// No description provided for @pluginsLinkCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查'**
+  String get pluginsLinkCheck;
+
+  /// No description provided for @pluginsLinkChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查…'**
+  String get pluginsLinkChecking;
+
+  /// No description provided for @pluginsLinkConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将安装到 {host}。插件代码会在该引擎中运行，请只安装可信来源的包。'**
+  String pluginsLinkConfirm(String host);
+
+  /// No description provided for @pluginsLinkUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机不支持检查插件，请先更新主机端 DSH。'**
+  String get pluginsLinkUnsupported;
+
+  /// No description provided for @pluginsLinkInspectFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查失败：{message}'**
+  String pluginsLinkInspectFailed(String message);
+
+  /// No description provided for @pluginsLinkRefusedInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'地址格式不对'**
+  String get pluginsLinkRefusedInvalid;
+
+  /// No description provided for @pluginsLinkRefusedAlready.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经安装过了'**
+  String get pluginsLinkRefusedAlready;
+
+  /// No description provided for @pluginsLinkRefusedNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到这个插件包'**
+  String get pluginsLinkRefusedNotFound;
+
+  /// No description provided for @pluginsLinkRefusedNotPackage.
+  ///
+  /// In zh, this message translates to:
+  /// **'不是 npm 包'**
+  String get pluginsLinkRefusedNotPackage;
+
+  /// No description provided for @pluginsLinkRefusedNotBundle.
+  ///
+  /// In zh, this message translates to:
+  /// **'不是 DSH 插件包'**
+  String get pluginsLinkRefusedNotBundle;
+
+  /// No description provided for @pluginsLinkRefusedNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络不可用'**
+  String get pluginsLinkRefusedNetwork;
+
+  /// No description provided for @pluginsLinkRefusedUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取这个包'**
+  String get pluginsLinkRefusedUnknown;
+
+  /// No description provided for @pluginsLinkKindNpm.
+  ///
+  /// In zh, this message translates to:
+  /// **'npm 包'**
+  String get pluginsLinkKindNpm;
+
+  /// No description provided for @pluginsLinkKindGit.
+  ///
+  /// In zh, this message translates to:
+  /// **'Git 仓库'**
+  String get pluginsLinkKindGit;
+
+  /// No description provided for @pluginsLinkKindTarball.
+  ///
+  /// In zh, this message translates to:
+  /// **'压缩包'**
+  String get pluginsLinkKindTarball;
+
+  /// No description provided for @pluginsLinkKindOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件包'**
+  String get pluginsLinkKindOther;
+
   /// No description provided for @pluginsReplaceSkill.
   ///
   /// In zh, this message translates to:
@@ -43720,6 +44278,36 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'缺少凭据'**
   String get connectorsStateCredentials;
+
+  /// No description provided for @pluginsInstallFromClipboard.
+  ///
+  /// In zh, this message translates to:
+  /// **'从剪贴板安装'**
+  String get pluginsInstallFromClipboard;
+
+  /// No description provided for @pluginsRollback.
+  ///
+  /// In zh, this message translates to:
+  /// **'回滚到上一版本'**
+  String get pluginsRollback;
+
+  /// No description provided for @pluginsRollbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'把 {name} 回滚到上一版本？'**
+  String pluginsRollbackTitle(String name);
+
+  /// No description provided for @pluginsRollbackBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'将重新安装：{spec}。当前版本会被替换，插件设置可能变化。'**
+  String pluginsRollbackBody(String spec);
+
+  /// No description provided for @pluginsRollbackAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'回滚'**
+  String get pluginsRollbackAction;
 
   /// No description provided for @plugslotsSurfaceComposerTools.
   ///
@@ -49091,6 +49679,150 @@ abstract class L10n {
   /// **'旧引擎或后台进程还没完全停下，更新未开始。先停掉本机引擎等它清完再试，不用重置环境。'**
   String get phoneRuntimeUpgradeRunning;
 
+  /// No description provided for @containerUpdateCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器版本'**
+  String get containerUpdateCurrent;
+
+  /// No description provided for @containerUpdateCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查容器更新'**
+  String get containerUpdateCheck;
+
+  /// No description provided for @containerUpdateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 Ubuntu {version}。更新会替换基础系统并保留 /root，系统级 apt/pip 包和 /root 以外的修改不会保留。'**
+  String containerUpdateHint(String version);
+
+  /// No description provided for @containerUpdateChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查容器更新…'**
+  String get containerUpdateChecking;
+
+  /// No description provided for @containerUpdateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新容器到 {version}'**
+  String containerUpdateAvailable(String version);
+
+  /// No description provided for @containerUpdateUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器已是最新版本'**
+  String get containerUpdateUpToDate;
+
+  /// No description provided for @containerUpdateDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载容器…'**
+  String get containerUpdateDownloading;
+
+  /// No description provided for @containerUpdateInstalling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在更新容器…'**
+  String get containerUpdateInstalling;
+
+  /// No description provided for @containerUpdateConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新容器到 {version}？'**
+  String containerUpdateConfirmTitle(String version);
+
+  /// No description provided for @containerUpdateConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器会替换为新的 Ubuntu 基础系统并保留 /root（对话、工作区、设置与插件）；/root 以外的 apt/pip 包和系统修改会被清除。更新前会停止本机引擎，请先结束正在进行的对话。'**
+  String get containerUpdateConfirmBody;
+
+  /// No description provided for @containerUpdateBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先结束正在进行的对话或后台任务，再更新容器。'**
+  String get containerUpdateBusy;
+
+  /// No description provided for @containerUpdateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器更新失败：{error}'**
+  String containerUpdateFailed(String error);
+
+  /// No description provided for @containerUpdateRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试容器更新'**
+  String get containerUpdateRetry;
+
+  /// No description provided for @containerUpdateAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get containerUpdateAction;
+
+  /// No description provided for @containerUpdateVersionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择容器版本'**
+  String get containerUpdateVersionTitle;
+
+  /// No description provided for @containerUpdateChannelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器更新通道'**
+  String get containerUpdateChannelTitle;
+
+  /// No description provided for @containerUpdateChannelStable.
+  ///
+  /// In zh, this message translates to:
+  /// **'稳定'**
+  String get containerUpdateChannelStable;
+
+  /// No description provided for @containerUpdateChannelBeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试'**
+  String get containerUpdateChannelBeta;
+
+  /// No description provided for @containerUpdateBackupHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新前会把 apt/pip 包列表备份到 /root/.dsh/container-backup/，方便更新后重装。'**
+  String get containerUpdateBackupHint;
+
+  /// No description provided for @containerRollbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'回滚到上一个容器'**
+  String get containerRollbackTitle;
+
+  /// No description provided for @containerRollbackBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复更新前的 base 和引擎，并保留当前 /root；更新后新装的系统软件需要重装。回滚期间引擎会停止。'**
+  String get containerRollbackBody;
+
+  /// No description provided for @containerRollbackAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'回滚'**
+  String get containerRollbackAction;
+
+  /// No description provided for @containerUpdateFeedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地容器更新 feed'**
+  String get containerUpdateFeedTitle;
+
+  /// No description provided for @containerUpdateFeedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'调试用：填写自定义 update.json 地址；留空保存即恢复官方 feed。'**
+  String get containerUpdateFeedHint;
+
   /// No description provided for @schemaDocumentationTitle.
   ///
   /// In zh, this message translates to:
@@ -53195,6 +53927,30 @@ abstract class L10n {
   /// **'收起所选'**
   String get slimPickConfirm;
 
+  /// No description provided for @slimPowerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'精简省电模式'**
+  String get slimPowerTitle;
+
+  /// No description provided for @slimPowerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏伙伴、酒馆、桌宠等非核心入口，关闭音效、触感与动效，并跟随系统刷新率；核心对话、插件和引擎能力不受影响。关闭会恢复开启前的设置。'**
+  String get slimPowerHint;
+
+  /// No description provided for @slimPowerAutoTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'低电量或高温时自动精简'**
+  String get slimPowerAutoTitle;
+
+  /// No description provided for @slimPowerAutoHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后，系统低电量/省电模式或设备过热时自动启用精简省电，条件恢复后还原；手动切换不会被覆盖。'**
+  String get slimPowerAutoHint;
+
   /// No description provided for @porchTab.
   ///
   /// In zh, this message translates to:
@@ -53830,6 +54586,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'撤下名片、停掉心跳，手账本照旧留着'**
   String get porchHiddenHint;
+
+  /// No description provided for @porchMailPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'信箱暂时停用，结契和串门暂停，名片仍可使用。'**
+  String get porchMailPaused;
 
   /// No description provided for @porchFailOffline.
   ///
@@ -64589,6 +65351,18 @@ abstract class L10n {
   /// **'已是最新'**
   String get updateTileUpToDate;
 
+  /// No description provided for @updateTileForkBuild.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义构建，不检查官方更新'**
+  String get updateTileForkBuild;
+
+  /// No description provided for @updateForkBuildNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前是自定义构建，官方 App 更新已关闭；请手动安装新的测试包。'**
+  String get updateForkBuildNotice;
+
   /// No description provided for @updateTileUnavailable.
   ///
   /// In zh, this message translates to:
@@ -69738,6 +70512,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没找到这个标签页，可能它的插件没开'**
   String get webTargetTabMissing;
+
+  /// No description provided for @browserTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览器'**
+  String get browserTitle;
 
   /// No description provided for @workshopTitle.
   ///

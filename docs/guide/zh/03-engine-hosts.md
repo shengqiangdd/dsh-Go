@@ -58,7 +58,15 @@ python3 -m pip --version
 
 ## 更新与已安装工具
 
-普通引擎更新只替换 App 管理的引擎组件，不重建现有 Linux 系统：apt 工具（如 gh）、默认位置的 npm 全局包、Python/pip 包、配置和工作区都会保留。内置 DSH、Node、pnpm 与桥接目录由 App 管理，请勿把自定义软件装进这些目录；Node 大版本变化后，第三方原生扩展可能需要重新编译。
+普通引擎更新只替换 App 管理的引擎组件，不重建现有 Linux 系统：apt 工具（如 gh）、默认位置的 npm 全局包、Python/pip 包、配置和工作区都会保留。
+
+在 Android 上，只换引擎层（DSH、Node、桥接与 App 管理的引擎目录）的更新不需要更新 App：App 在前台且空闲（没有运行中的对话、长任务或手机操控任务）时会自动安装并重启引擎，下载在后台进行，失败不影响正在使用的引擎；基础系统（Ubuntu、Python 与 apt/pip 包）默认随 App 更新。也可以在本机引擎页的「运行时」手动点「检查容器更新」：下载新的 base + engine 后，保留 `/root`（对话、工作区、设置与插件），`/root` 以外的 apt/pip 包与系统修改不保留；更新前会停止引擎，请先结束正在进行的对话。更新前会把 apt/pip 包列表备份到 `/root/.dsh/container-backup/`；更新后可点「回滚到上一个容器」恢复旧 base/engine（当前 `/root` 保留，旧系统软件需重装）。「容器更新通道」可选稳定或测试，「选择容器版本」可在 feed 有多个版本时挑选。
+
+Android 的「以 root 运行引擎」、PRoot/chroot 启动方式和「检测 chroot 兼容性」都在**本机引擎**页，不再放在开发者选项里。普通权限用户继续使用 PRoot；chroot 需要设备支持，不可用或启动失败时会自动回退到 root PRoot，数据不受影响。引擎页「上次启动」会显示最近一次启动耗时和方式，方便对比。打开 App 时抽屉会先用上一次的对话列表缓存显示，等引擎连接后再刷新。
+
+Android 安装包为精简体积不带 LibreOffice 文档转换组件（Word / PowerPoint / Excel 的转换、渲染与重算会提示不可用）。需要时可在本机终端执行 `cd /opt/dsh && npm pack @deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4`，把生成的 `.tgz` 解压到 `/opt/dsh/node_modules/@deepseek-ai/libreoffice-kit-linux-arm64-glibc`（`tar -xzf <包> --strip-components=1 -C <目录>`）；引擎层更新会替换 `/opt/dsh`，更新后需要重装。
+
+内置 DSH、Node、pnpm 与桥接目录由 App 管理，请勿把自定义软件装进这些目录；Node 大版本变化后，第三方原生扩展可能需要重新编译。
 
 升级旧版本时会先核对架构、Ubuntu 版本和 Python；无法确认兼容、清单损坏或有残留进程未停时，更新会中止并说明原因，绝不自动清空环境。升级中断后直接重试，不要手动删除恢复目录。
 

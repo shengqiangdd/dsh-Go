@@ -13,6 +13,55 @@
   "agentSettingsUpdate": "업데이트",
   "agentSettingsUpdateHint": "현재 버전이 너무 오래됐어요. DSH Go가 지원하는 버전으로 업데이트하세요",
   "agentSettingsUpdating": "업데이트하는 중…",
+  "agentSettingsUpdateLatest": "최신 버전으로 업데이트",
+  "agentSettingsUpdateLatestHint": "이 에이전트의 최신 도구 버전을 원본 저장소에서 가져와요",
+  "agentSettingsUpdateNotStarted": "업데이트가 시작되지 않았어요(이미 업데이트 중이거나 호스트가 연결되지 않았어요)",
+  "agentSettingsInstallNotStarted": "설치가 시작되지 않았어요(이미 설치 중이거나 호스트가 연결되지 않았어요)",
+  "agentSettingsUpToDate": "이미 최신 버전이에요",
+  "agentSettingsLastUpdate": "마지막 업데이트",
+  "agentSettingsCheckAgain": "다시 확인",
+  "agentBackendUpdateAvailable": "업데이트 있음",
+  "agentSettingsCheckingUpdate": "업데이트 확인 중…",
+  "agentSettingsUpdateAvailable": "새 버전 {version}이(가) 있어요",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "현재 {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "업데이트 확인 실패: {detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "{version}(으)로 업데이트했어요",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "업데이트하지 못했어요: {detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "설치",
   "agentSettingsUpdateUnsupported": "이 호스트에서는 {name} 자동 업데이트를 지원하지 않아요",
   "agentSettingsGone": "이 호스트에 더 이상 이 에이전트가 없어요",
@@ -50,6 +99,46 @@
   "agentApiKeysUnsupported": "이 호스트는 아직 API 키를 지원하지 않아요. 호스트의 DSH Go를 업데이트한 뒤 다시 시도해 주세요.",
   "agentsTitle": "에이전트",
   "agentsReady": "{count, plural, other{{count}개 사용 가능}}",
+  "agentsUpdateAll": "모두 업데이트",
+  "agentsUpdateAllCount": "모두 업데이트 ({count})",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectedCount": "업데이트 ({count})",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectAll": "모두 선택",
+  "agentsUpdateClearAll": "선택 해제",
+  "agentsUpdateAllDone": "{count}개 에이전트를 업데이트했어요",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailed": "{count}개 에이전트를 업데이트했고 {failed}개가 실패했어요",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailedNames": "실패: {names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": { "type": "String" }
+    }
+  },
+  "agentsUpdateAllSkipped": "{count}개 업데이트가 시작되지 않았어요(이미 업데이트 중이거나 호스트가 연결되지 않았어요)",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "agentsInUse": "사용 중",
   "agentsUse": "채팅하기",
   "agentsNote": "코딩 에이전트는 이 호스트에서 실행되며 각자 자신의 계정 또는 API 키를 사용해요.",
@@ -91,5 +180,26 @@
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes}분}}",
   "agentLimitsMax": "최대 동시 실행 수",
   "agentLimitsNote": "유휴 상태이면서 어느 화면에도 열려 있지 않은 세션만 종료돼요. 작업 중이거나 확인을 기다리는 세션은 종료되지 않아요.",
-  "agentLimitsFailed": "변경하지 못했어요: {detail}"
+  "agentLimitsFailed": "변경하지 못했어요: {detail}",
+  "agentSettingsDshModel": "DSH 모델 사용",
+  "agentSettingsDshModelHint": "DSH에 설정된 모델 공급자를 이 에이전트에 넘깁니다. 프로토콜은 호스트가 자동으로 변환합니다",
+  "agentSettingsDshModelEmpty": "DSH에 넘길 수 있는 모델 공급자가 아직 없습니다",
+  "agentSettingsDshModelKeyMissing": "이 DSH 공급자에는 사용 가능한 API 키가 없습니다",
+  "agentSettingsDshModelUnsupported": "이 DSH 공급자의 프로토콜은 아직 지원되지 않습니다",
+  "agentSettingsDshModelNotFound": "이 DSH 공급자를 찾을 수 없습니다",
+  "agentSettingsDshModelModelsMissing": "이 DSH 공급자에는 사용 가능한 모델이 없습니다",
+  "agentSettingsDshModelUnavailable": "DSH 공급자 설정을 지금 사용할 수 없습니다",
+  "agentSettingsDshModelNoKey": "{name}에 넘길 API 키가 없습니다",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModelPickModel": "모델 선택",
+  "agentSettingsDshModelUpdated": "{name}을(를) 이 에이전트에 넘겼습니다",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  }
 }

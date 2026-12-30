@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dsh_remote/dsh_remote.dart' show RemoteHostSession, RemoteTunnelCarrier;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../desktop/dsh_presence.dart';
 import '../../l10n/l10n.dart';
 import '../../remote/ssh/ssh_link.dart';
 import '../../state/android_features.dart';
@@ -26,6 +31,14 @@ sealed class DshWebAccess {
 /// stopped engine itself).
 final class LocalDshWeb extends DshWebAccess {
   const LocalDshWeb();
+}
+
+/// This computer's own DSH Web (desktop): the host's loopback listener and
+/// launch token. The desktop app reaches it directly, without a pairing step.
+final class ComputerDshWeb extends DshWebAccess {
+  const ComputerDshWeb(this.url, this.hostName);
+  final Uri url;
+  final String hostName;
 }
 
 /// An SSH host: the remote `dsh web` through the app's local forward.
@@ -61,6 +74,14 @@ final dshWebAccessProvider = Provider.autoDispose<DshWebAccess>((ref) {
     case HostKind.local:
       return const LocalDshWeb();
     case HostKind.computer:
+      if (host.isThisComputer) {
+        final presence = ref.watch(dshPresenceProvider).value;
+        final name = ref.watch(hostNameProvider(host)) ?? appL10n.desktopThisComputer;
+        if (presence?.usable ?? false) {
+          return ComputerDshWeb(localWebUri('http://127.0.0.1:${presence!.port}', presence.token!), name);
+        }
+        return NoDshWeb(appL10n.webEngineNotRunning);
+      }
       return NoDshWeb(appL10n.webConnectHostFirst(ref.watch(hostNameProvider(host)) ?? appL10n.commonRemoteHost));
     case HostKind.relay:
       final os = ref.watch(operatingSystemProvider);
@@ -121,11 +142,60 @@ void openDshWeb(BuildContext context, WidgetRef ref, {DshWebTarget target = cons
     ref.read(webOpenProvider.notifier).request(target);
     return;
   }
+  final access = ref.read(dshWebAccessProvider);
+  if (access is NoDshWeb && ref.read(activeHostProvider).isThisComputer) {
+    // The presence poll may not have reached the host yet, or the engine may
+    // still be stopped. Starting it here also covers the first tap after launch.
+    unawaited(_openThisComputerDshWeb(context, ref, target));
+    return;
+  }
+  _openDshWebAccess(context, ref, access, target);
+}
+
+Future<void> _openThisComputerDshWeb(BuildContext context, WidgetRef ref, DshWebTarget target) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  messenger?.showSnackBar(SnackBar(content: Text(appL10n.webEngineStarting)));
+  try {
+    await ref.read(dshPresenceProvider.notifier).start();
+  } catch (_) {
+    // The access provider below reports the state that is actually reachable.
+  }
+  if (!context.mounted) return;
+  messenger?.hideCurrentSnackBar();
+  final access = ref.read(dshWebAccessProvider);
+  if (access is NoDshWeb) {
+    messenger?.showSnackBar(SnackBar(content: Text(access.reason)));
+    return;
+  }
+  _openDshWebAccess(context, ref, access, target);
+}
+
+void _openDshWebAccess(BuildContext context, WidgetRef ref, DshWebAccess access, DshWebTarget target) {
   final Widget page;
-  switch (ref.read(dshWebAccessProvider)) {
+  switch (access) {
     case LocalDshWeb():
       page = LocalWebScreen(target: target);
+    case ComputerDshWeb(:final url, :final hostName):
+      if (Platform.isLinux || Platform.isWindows) {
+        // No embedded WebView implementation for Windows or Linux; the system
+        // browser still reaches the host's loopback listener.
+        unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+        return;
+      }
+      page = WebViewPage(
+        url: url,
+        title: context.l10n.webTitle,
+        subtitle: hostName,
+        externalDisabledReason: context.l10n.webLocalAppOnly,
+        dshWeb: true,
+        phoneLayout: ref.read(settingsProvider).webPhoneLayout,
+        openTarget: target,
+      );
     case SshDshWeb(:final url, :final hostName):
+      if (Platform.isWindows) {
+        unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+        return;
+      }
       page = WebViewPage(
         url: url,
         title: context.l10n.webTitle,

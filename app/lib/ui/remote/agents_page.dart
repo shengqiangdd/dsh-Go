@@ -35,15 +35,18 @@ import '../../state/agent_host_state.dart';
 import '../../state/agent_install_state.dart';
 import '../../state/agent_known_state.dart';
 import '../../state/agent_live_state.dart';
+import '../../state/agent_settings_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/model_channels_state.dart';
 import '../bots/bots_page.dart' show BotTag;
 import '../chat/agent/agent_mark.dart';
+import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/status_chip.dart';
 import '../features/feature_widgets.dart';
+import '../forum/forum_widgets.dart';
 import '../hive/hive_entry.dart';
 import '../providers/provider_widgets.dart' show FormSmallButton, ProviderDot;
 import '../providers/providers_page.dart';
@@ -86,6 +89,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
     final connection = ref.watch(agentBackendsConnectionProvider);
     final snapshot = ref.watch(agentBackendsProvider);
     final backends = snapshot.value?.backends;
+    final canUpdateTools = snapshot.value?.updates == true;
     final host = ref.watch(activeHostProvider);
     final hostView = ref.watch(agentHostProvider(host));
     // A computer where agents are off, being set up, or could not be: the switch says it.
@@ -176,6 +180,12 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
     Widget row(AgentBackendInfo backend) {
       final progress = installs[backend.id];
       final installing = progress != null;
+      final updateCheck = canUpdateTools && backend.installed && !backend.stale && agentBackendCanInstall(backend) && !backend.isChecking
+          ? ref.watch(agentUpdateCheckProvider(backend.id))
+          : null;
+      final updateInfo = updateCheck?.value?.info;
+      final checkedAt = updateCheck?.value?.at;
+      final updateAvailable = updateInfo != null && updateInfo.ok && updateInfo.updateAvailable;
       final (tone, state) = agentBackendStatus(l10n, backend, installing: installing);
       final signIn = agentSignInSummary(l10n, backend);
       final source = agentSourceLabel(l10n, backend.source);
@@ -232,6 +242,20 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
       } else if (backend.hasWslMatches) {
         badge = AgentWslTag(backend.wslMatches);
       }
+      final updateBadge = updateAvailable
+          ? Tooltip(
+              message: [
+                updateInfo.latest == null
+                    ? l10n.agentBackendUpdateAvailable
+                    : l10n.agentSettingsUpdateAvailable(updateInfo.latest!),
+                if (updateInfo.current != null) l10n.agentSettingsUpdateCurrent(updateInfo.current!),
+                if (checkedAt != null) forumAgo(checkedAt),
+              ].join(' · '),
+              child: StatusChip(tone: StatusTone.warn, label: l10n.agentBackendUpdateAvailable),
+            )
+          : null;
+      final updateNote = updateAvailable && badge != null ? l10n.agentBackendUpdateAvailable : null;
+      badge ??= updateBadge;
 
       final showUpdatePill = !installing && !backend.isChecking && backend.stale && agentBackendCanInstall(backend);
       final showInstallPill =
@@ -240,6 +264,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
       final tile = ListPageRow(
         leading: AgentMark(id: backend.id, label: backend.label),
         title: backend.label,
+        titleNote: updateNote,
         subtitle: about,
         subtitleColor: showBroken ? colors.danger : null,
         subtitleMaxLines: about.contains('\n') || showBroken ? 2 : 1,
@@ -251,7 +276,11 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
                 key: ValueKey('agent-update-${backend.id}'),
                 label: l10n.agentSettingsUpdate,
                 primary: false,
-                onPressed: () => unawaited(installAgentWithNotice(context, ref, backend)),
+                onPressed: () => unawaited(
+                  canUpdateTools
+                      ? updateAgentWithNotice(context, ref, backend)
+                      : installAgentWithNotice(context, ref, backend),
+                ),
               )
             : showInstallPill
             ? actionPill(
@@ -288,7 +317,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      actions: const [AgentRescanAction(buttonKey: ValueKey('agents-rescan'))],
+      actions: const [AgentUpdateAllAction(), AgentRescanAction(buttonKey: ValueKey('agents-rescan'))],
       children: [
         // A computer's window has 蜂巢 beside this page already.
         if (!isDesktop) const HiveEntry(),
@@ -405,6 +434,192 @@ String _resolveStartupLabel(
   if (liveLabel != null) return liveLabel;
   final knownLabel = known.where((a) => a.id == startupId).firstOrNull?.label;
   return knownLabel ?? startupId;
+}
+
+String agentsUpdateAllSummary(
+  L10n l10n, {
+  required int updated,
+  required int failed,
+  required List<String> failedNames,
+  required int skipped,
+}) {
+  final lines = <String>[];
+  if (failed > 0) {
+    lines.add(l10n.agentsUpdateAllFailed(updated, failed));
+    if (failedNames.isNotEmpty) lines.add(l10n.agentsUpdateAllFailedNames(failedNames.join(' · ')));
+  } else if (updated > 0) {
+    lines.add(l10n.agentsUpdateAllDone(updated));
+  } else if (skipped == 0) {
+    lines.add(l10n.agentSettingsUpToDate);
+  }
+  if (skipped > 0) lines.add(l10n.agentsUpdateAllSkipped(skipped));
+  return lines.join('\n');
+}
+
+/// App-bar action that updates every installed agent whose check found a newer
+/// tool version. It appears only when at least one such agent exists.
+class AgentUpdateAllAction extends ConsumerWidget {
+  const AgentUpdateAllAction({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final snapshot = ref.watch(agentBackendsProvider);
+    final backends = snapshot.value?.backends ?? const <AgentBackendInfo>[];
+    final canUpdateTools = snapshot.value?.updates == true;
+    final targets = <({AgentBackendInfo backend, AgentUpdateInfo info})>[];
+    if (canUpdateTools) {
+      for (final backend in backends) {
+        if (!backend.installed || backend.isChecking || !agentBackendCanInstall(backend)) continue;
+        final check = ref.watch(agentUpdateCheckProvider(backend.id));
+        final info = check.value?.info;
+        if (info != null && info.ok && info.updateAvailable) targets.add((backend: backend, info: info));
+      }
+    }
+    if (targets.isEmpty) return const SizedBox.shrink();
+    final busy = ref.watch(agentInstallsProvider).isNotEmpty;
+    final button = GlassIconButton(
+      key: const ValueKey('agents-update-all'),
+      icon: AppIcons.download,
+      tooltip: l10n.agentsUpdateAllCount(targets.length),
+      glyph: busy
+          ? SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            )
+          : null,
+      onPressed: busy
+          ? null
+          : () {
+              Feel.tick();
+              unawaited(_updateAll(context, ref, targets));
+            },
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return Badge(
+      label: Text('${targets.length}'),
+      backgroundColor: scheme.primary,
+      textColor: scheme.onPrimary,
+      child: button,
+    );
+  }
+
+  Future<void> _updateAll(
+    BuildContext context,
+    WidgetRef ref,
+    List<({AgentBackendInfo backend, AgentUpdateInfo info})> targets,
+  ) async {
+    final l10n = context.l10n;
+    final host = ref.read(activeHostProvider);
+    final selected = {for (final target in targets) target.backend.id};
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (_, setState) => AlertDialog(
+          title: Text(l10n.agentsUpdateAllCount(targets.length)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const ValueKey('agents-update-all-toggle'),
+                    onPressed: () => setState(() {
+                      if (selected.length == targets.length) {
+                        selected.clear();
+                      } else {
+                        selected.addAll(targets.map((target) => target.backend.id));
+                      }
+                    }),
+                    child: Text(
+                      selected.length == targets.length
+                          ? l10n.agentsUpdateClearAll
+                          : l10n.agentsUpdateSelectAll,
+                    ),
+                  ),
+                ),
+                for (final target in targets)
+                  CheckboxListTile(
+                    value: selected.contains(target.backend.id),
+                    onChanged: (value) => setState(() {
+                      if (value == true) {
+                        selected.add(target.backend.id);
+                      } else {
+                        selected.remove(target.backend.id);
+                      }
+                    }),
+                    title: Text(
+                      '${target.backend.label}: ${target.info.current ?? '—'} → ${target.info.latest ?? '—'}',
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+            FilledButton(
+              key: const ValueKey('agents-update-all-confirm'),
+              onPressed: selected.isEmpty ? null : () => Navigator.pop(dialog, true),
+              child: Text(l10n.agentsUpdateSelectedCount(selected.length)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted || ref.read(activeHostProvider) != host) return;
+    final chosen = targets.where((target) => selected.contains(target.backend.id)).toList();
+    if (chosen.isEmpty) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final installs = ref.read(agentInstallsProvider.notifier);
+    var updated = 0, failed = 0, skipped = 0;
+    final failedNames = <String>[];
+    final failedTargets = <({AgentBackendInfo backend, AgentUpdateInfo info})>[];
+    final skippedTargets = <({AgentBackendInfo backend, AgentUpdateInfo info})>[];
+    for (final target in chosen) {
+      if (ref.read(activeHostProvider) != host) break;
+      final outcome = await installs.update(target.backend);
+      if (ref.read(activeHostProvider) != host) break;
+      if (!outcome.started) {
+        skipped++;
+        skippedTargets.add(target);
+        continue;
+      }
+      if (outcome.failure != null) {
+        failed++;
+        failedNames.add(target.backend.label);
+        failedTargets.add(target);
+      } else if (outcome.updated) {
+        updated++;
+      }
+    }
+    if (!context.mounted || ref.read(activeHostProvider) != host) return;
+    if (failed == 0 && skipped == 0) Feel.finished();
+    final message = agentsUpdateAllSummary(
+      l10n,
+      updated: updated,
+      failed: failed,
+      failedNames: failedNames,
+      skipped: skipped,
+    );
+    final retryTargets = [...failedTargets, ...skippedTargets];
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: retryTargets.isEmpty
+            ? null
+            : SnackBarAction(
+                label: l10n.commonRetry,
+                onPressed: () {
+                  if (context.mounted) unawaited(_updateAll(context, ref, retryTargets));
+                },
+              ),
+      ),
+    );
+  }
 }
 
 Widget _startupLeading(String? startupId, String label) {

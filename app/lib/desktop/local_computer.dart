@@ -749,7 +749,13 @@ class LocalDshPresence extends DshPresenceController {
   }
 
   static DshPresence _presence(DshOnComputer found) =>
-      DshPresence(installed: found.installed, version: found.version, running: found.running);
+      DshPresence(
+        installed: found.installed,
+        version: found.version,
+        running: found.running,
+        port: found.port,
+        token: found.token,
+      );
 
   @override
   Future<void> start() => _do((connection) => connection.startDshOnComputer());

@@ -327,7 +327,9 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     // A page or sheet over it (the model sheet) takes the focus and the keyboard for a
     // moment: they come back with it, and the composer waits as it is.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    if (_typing) {
+    // An active turn keeps the footer's model pill available: model selection
+    // is allowed while running and applies from the next step.
+    if (_typing || (widget.running && widget.footer != null)) {
       _applyOpen(true);
       return;
     }
@@ -479,6 +481,9 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     if (oldWidget.focusNode != widget.focusNode) {
       oldWidget.focusNode?.removeListener(_focusChanged);
       widget.focusNode?.addListener(_focusChanged);
+    }
+    if (oldWidget.running != widget.running) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncOpen(canMeasure: true));
     }
     if (oldWidget.keyboardInset != widget.keyboardInset) _keyboardMoved(oldWidget.keyboardInset);
     if (oldWidget.fullscreen != widget.fullscreen) {

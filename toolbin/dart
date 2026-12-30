@@ -1,0 +1,2 @@
+#!/bin/bash
+exec /usr/bin/qemu-x86_64 /root/dev/flutter/bin/cache/dart-sdk/bin/dart.real "$@"

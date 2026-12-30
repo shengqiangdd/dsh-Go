@@ -208,7 +208,7 @@ class _ModelChannelPageState extends ConsumerState<ModelChannelPage> with FieldP
           case DshRemoteException(code: 'agent-backends/api-key-invalid'):
             _keyError = l10n.agentApiKeyInvalid;
           default:
-            _error = l10n.agentApiKeySaveFailed(error.message);
+            _error = l10n.agentApiKeySaveFailed(agentDetectErrorReason(l10n, error));
         }
       });
     }
@@ -252,7 +252,7 @@ class _ModelChannelPageState extends ConsumerState<ModelChannelPage> with FieldP
       Feel.tick();
       ref.read(agentBackendsRefreshProvider.notifier).refresh();
     } on Object catch (error) {
-      if (mounted) _say(l10n.agentApiKeySwitchFailed(error is DshException ? error.message : '$error'));
+      if (mounted) _say(l10n.agentApiKeySwitchFailed(agentDetectErrorReason(l10n, error)));
     } finally {
       if (mounted) setState(() => _busy = null);
     }

@@ -6,6 +6,7 @@ import android.os.Process
 import android.system.Os
 import android.system.OsConstants
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillCatalogFrames
+import io.github.ccch1mneyyy.dsh_app.runtime.isEnginePeer
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
@@ -28,7 +29,8 @@ import kotlin.concurrent.thread
  * connects to. proot passes abstract addresses through untranslated (filesystem socket paths are
  * rewritten into the rootfs and may exceed sun_path), so a Node process inside proot reaches it.
  *
- * Every connection must come from this app's uid (SO_PEERCRED) and start with a hello line
+ * Every connection must come from this app's uid or kernel uid 0 (SO_PEERCRED; root mode
+ * starts the engine through su, so its sockets present uid 0) and start with a hello line
  * carrying this launch's token; then it is MCP over newline-delimited JSON-RPC, served by
  * [McpServer]. A per-launch random socket name keeps other apps from squatting it.
  *
@@ -161,7 +163,7 @@ class PhoneBridge(
             } catch (_: Exception) {
                 -1
             }
-            if (uid != Process.myUid()) {
+            if (!isEnginePeer(uid, Process.myUid())) {
                 log("[dsh-app] phone bridge: refused a connection from uid $uid")
                 runCatching { sock.close() }
                 continue
@@ -183,7 +185,7 @@ class PhoneBridge(
                 return
             }
             val uid = loopbackPeerUid(sock.port, s.localPort)
-            if (uid != null && uid != Process.myUid()) {
+            if (uid != null && !isEnginePeer(uid, Process.myUid())) {
                 log("[dsh-app] phone bridge: refused a tcp connection from uid $uid")
                 runCatching { sock.close() }
                 continue

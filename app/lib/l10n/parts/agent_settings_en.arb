@@ -34,6 +34,55 @@
   "agentSettingsUpdate": "Update",
   "agentSettingsUpdateHint": "This version is too old; update to the one DSH Go supports",
   "agentSettingsUpdating": "Updating…",
+  "agentSettingsUpdateLatest": "Update to latest",
+  "agentSettingsUpdateLatestHint": "Fetch this agent's newest tool version from upstream",
+  "agentSettingsUpdateNotStarted": "Update didn't start (already updating or host offline)",
+  "agentSettingsInstallNotStarted": "Install didn't start (already installing or host offline)",
+  "agentSettingsUpToDate": "Already on the latest version",
+  "agentSettingsLastUpdate": "Last update",
+  "agentSettingsCheckAgain": "Check again",
+  "agentBackendUpdateAvailable": "Update available",
+  "agentSettingsCheckingUpdate": "Checking for updates…",
+  "agentSettingsUpdateAvailable": "New version {version}",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "Current {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "Couldn't check for updates: {detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "Updated to {version}",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "Couldn't update: {detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "Install",
   "agentSettingsUpdateUnsupported": "{name} can't be updated automatically on this host",
   "@agentSettingsUpdateUnsupported": {
@@ -113,6 +162,46 @@
   "agentApiKeysUnsupported": "This host doesn't take API keys yet. Update DSH Go there and try again.",
   "agentsTitle": "Agents",
   "agentsReady": "{count, plural, one{1 ready} other{{count} ready}}",
+  "agentsUpdateAll": "Update all",
+  "agentsUpdateAllCount": "Update all ({count})",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectedCount": "Update ({count})",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectAll": "Select all",
+  "agentsUpdateClearAll": "Clear all",
+  "agentsUpdateAllDone": "Updated {count} agents",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailed": "Updated {count} agents; {failed} failed",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailedNames": "Failed: {names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": { "type": "String" }
+    }
+  },
+  "agentsUpdateAllSkipped": "Updates not started: {count} (already updating or host offline)",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "agentsInUse": "In use",
   "agentsUse": "Chat with it",
   "agentsNote": "Coding agents run on this host, each on its own account or API key.",
@@ -154,5 +243,26 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{1 minute} other{{minutes} minutes}}",
   "agentLimitsMax": "Running together, at most",
   "agentLimitsNote": "Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.",
-  "agentLimitsFailed": "Couldn't change it: {detail}"
+  "agentLimitsFailed": "Couldn't change it: {detail}",
+  "agentSettingsDshModel": "Use a DSH model",
+  "agentSettingsDshModelHint": "Hand one of DSH's configured model providers to this agent; the host converts protocols automatically",
+  "agentSettingsDshModelEmpty": "DSH has no model provider to pass on yet",
+  "agentSettingsDshModelKeyMissing": "This DSH provider has no usable API key",
+  "agentSettingsDshModelUnsupported": "This DSH provider uses a protocol that isn't supported",
+  "agentSettingsDshModelNotFound": "This DSH provider no longer exists",
+  "agentSettingsDshModelModelsMissing": "This DSH provider lists no models",
+  "agentSettingsDshModelUnavailable": "DSH provider settings are unavailable",
+  "agentSettingsDshModelNoKey": "{name} has no API key to pass on",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModelPickModel": "Choose a model",
+  "agentSettingsDshModelUpdated": "Handed {name} to this agent",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  }
 }

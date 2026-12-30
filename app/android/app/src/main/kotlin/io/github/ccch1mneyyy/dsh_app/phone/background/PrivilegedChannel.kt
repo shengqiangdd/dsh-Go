@@ -24,7 +24,7 @@ interface PrivilegedChannel {
 
 class ShizukuChannel(private val remote: IPrivilegedDisplay, private val peer: String?,
                      @Volatile private var supportedBackgroundLimit: Int) : PrivilegedChannel {
-    private val calls = PrivilegedCalls(if (peer == null) 1 else 3)
+    private val calls = PrivilegedCalls(if (peer == null) 1 else BackgroundPolicy.MAX_PARALLEL_LIMIT)
     override val backgroundLimit: Int get() = if (calls.alive()) supportedBackgroundLimit else 0
     private val ids = java.util.concurrent.atomic.AtomicLong(1)
     override fun execute(request: Bundle, beforeSend: () -> Unit): Bundle =
@@ -68,7 +68,7 @@ class AdbChannel(private val stream: AdbStream) : PrivilegedChannel {
         synchronized(setup) {
             check(!closed)
             if (expected != null) {
-                val admitted = PrivilegedCalls(3)
+                val admitted = PrivilegedCalls(BackgroundPolicy.MAX_PARALLEL_LIMIT)
                 calls = admitted
                 peer = expected
                 session.installMux(expected, admitted::retire)
@@ -99,9 +99,9 @@ class AdbChannel(private val stream: AdbStream) : PrivilegedChannel {
 }
 
 /**
- * Slots one connected link can carry: the multiplexed protocol carries three, a plain one one.
+ * Slots one connected link can carry: the multiplexed protocol carries the configured ceiling, a plain one one.
  * Optional PROBE fields never zero this: the service is this same APK (the starters refuse
  * another revision), and a device that cannot do something fails the real operation instead.
  */
 internal fun backgroundRequestLimit(ok: Any?, multiplexed: Boolean): Int =
-    if (ok != true) 0 else if (multiplexed) 3 else 1
+    if (ok != true) 0 else if (multiplexed) BackgroundPolicy.MAX_PARALLEL_LIMIT else 1

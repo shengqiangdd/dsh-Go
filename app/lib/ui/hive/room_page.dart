@@ -72,8 +72,16 @@ class _RoomPageState extends ConsumerState<RoomPage> {
   @override
   void initState() {
     super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 10), (_) => setState(() {}));
+    _clock = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (_clockVisible) setState(() {});
+    });
   }
+
+  bool get _clockVisible =>
+      mounted &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      TickerMode.valuesOf(context).enabled &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
 
   @override
   void dispose() {

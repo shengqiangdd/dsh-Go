@@ -99,6 +99,10 @@ class PhoneToolSchemaTest {
         val count = collect.properties["max_pages"] as Map<*, *>
         assertEquals("integer", count["type"])
         assertTrue((count["description"] as String).contains("1–30"))
+        val tapTool = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.TAP }
+        assertTrue(tapTool.properties.containsKey("wait_screen"))
+        assertTrue(tapTool.properties.containsKey("reuse_screen"))
+        assertTrue((tapTool.properties["reuse_screen"] as Map<*, *>)["description"].toString().contains("wait_screen:false"))
         val intent = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.INTENT }
         val days = intent.properties["days"] as Map<*, *>
         assertEquals(mapOf("type" to "integer"), days["items"])

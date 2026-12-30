@@ -50,6 +50,9 @@ void main() {
     // The selection the client restores at boot, and the rest for the next load.
     expect(jsonDecode(out['stored'] as String), {'sessionId': 's2'});
     expect(jsonDecode(out['pending'] as String), {'session': 's2', 'hopped': true});
+    expect(out['reports'], [
+      {'ok': true, 'step': null},
+    ]);
   }, skip: skip);
 
   test('back from the hop: the query leaves the address and the conversation is reported', () async {

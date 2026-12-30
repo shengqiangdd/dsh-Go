@@ -71,8 +71,11 @@ internal class Capture(
     val mayOmitTargetWindows: Boolean = !targetComplete,
     /** IDs from the unfiltered window enumeration, including windows currently outside the display. */
     val allWindowIds: IntArray? = null,
+    /** False when this read skipped the extra image-source window walk (no image was requested). */
+    val imageMetadataKnown: Boolean = true,
 ) {
-    val imagePackages: Set<String>? = if (imageWindows.any { it.packageName.isNullOrBlank() }) null
+    val imagePackages: Set<String>? = if (!imageMetadataKnown) null
+        else if (imageWindows.any { it.packageName.isNullOrBlank() }) null
         else imageWindows.mapNotNull { it.packageName }.toSet() + windows.mapNotNull { it.packageName }
 
     fun checkListSource(original: ScreenElement, complete: Boolean, onWindowGone: (() -> Unit)?): Boolean {
@@ -138,7 +141,8 @@ internal object TreeCapture {
     }
 
     fun capture(service: AccessibilityService, screen: Box, ownPackage: String, budgetMs: Long, typedTransitions: Long? = null,
-                typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null): Capture {
+                typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null,
+                captureImageMetadata: Boolean = true): Capture {
         val st = State(SystemClock.uptimeMillis() + budgetMs, typedTransitions, typedEvents, (service as? PhoneA11yService)?.eventTexts)
         val all = try { service.windows } catch (_: Throwable) { null }
         val allWindowIds = all?.let { windows -> IntArray(windows.size) { windows[it].id } }
@@ -187,7 +191,8 @@ internal object TreeCapture {
         try {
             // Do not let the content loop's MAX_WINDOWS/opaque-front exits erase
             // known display-image sources. Only package metadata is read here.
-            imageWindows += imageWindowMetadata(all.orEmpty(), screen, st)
+            if (captureImageMetadata) imageWindows += imageWindowMetadata(all.orEmpty(), screen, st)
+            else st.contentWindows = countContentWindows(all.orEmpty(), screen, st)
             for (w in sorted) {
                 when (w.type) {
                     AccessibilityWindowInfo.TYPE_INPUT_METHOD -> continue
@@ -267,7 +272,23 @@ internal object TreeCapture {
                 !st.truncated && !st.partial && hidden == null && unreadable == null,
             mayOmitTargetWindows = !allTargetWindowsRead,
             allWindowIds = allWindowIds,
+            imageMetadataKnown = captureImageMetadata,
         )
+    }
+
+    /** Same content-window count as [imageWindowMetadata], without fetching any window root. */
+    private fun countContentWindows(all: List<AccessibilityWindowInfo>, screen: Box, st: State): Int {
+        val screenArea = screen.area.coerceAtLeast(1)
+        var count = 0
+        for (w in all) {
+            w.getBoundsInScreen(st.rect)
+            val bounds = Box(st.rect.left, st.rect.top, st.rect.right, st.rect.bottom)
+            if (bounds.intersect(screen).isEmpty) continue
+            if (w.type == AccessibilityWindowInfo.TYPE_APPLICATION ||
+                w.type == AccessibilityWindowInfo.TYPE_SYSTEM && bounds.intersect(screen).area.toDouble() / screenArea >= 0.5)
+                count++
+        }
+        return count
     }
 
     /** Only an event after capture needs this second window list; never walks child/text nodes. */

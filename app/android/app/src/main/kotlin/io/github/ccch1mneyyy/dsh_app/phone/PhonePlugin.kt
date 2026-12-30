@@ -629,6 +629,13 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             "systemIsland" -> async(result) { LiveActivity.islandSupport(appContext) }
             // {packages}: each installed app's name and icon (PNG, 96 px, unmasked) for the skills page; missing apps are left out.
             "appInfo" -> async(result) { PhoneAppInfo.read(appContext, call.argument<List<String>>("packages").orEmpty()) }
+            // {sessionId, preset}: the selected conversation's DSH permission preset; danger-full-access
+            // (完全权限) lets the Android Shell run ordinary commands without a card.
+            "setSessionPermission" -> {
+                val session = call.argument<String>("sessionId")?.takeIf { it.length in 1..200 }
+                if (session != null) PhoneSessionPermissions.set(session, call.argument<String>("preset"))
+                result.success(session != null)
+            }
             // {sessionId, text}: what DSH last said in the conversation driving the phone, for the island's card; null text forgets it.
             "setPhoneThought" -> {
                 val session = call.argument<String>("sessionId")?.takeIf { it.length in 1..200 }

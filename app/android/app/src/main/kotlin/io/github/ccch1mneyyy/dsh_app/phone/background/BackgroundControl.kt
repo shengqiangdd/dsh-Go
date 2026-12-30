@@ -36,6 +36,8 @@ class BackgroundControl private constructor(context: Context) {
     private val app = context.applicationContext
 
     @Volatile var onStatusChanged: () -> Unit = {}
+    /** Every physical task screen was released outside the registry (mode change/off). */
+    @Volatile var onTaskScreensReleased: (() -> Unit)? = null
 
     private val keepGuard = Any()
     private var transportUsers = 0
@@ -219,7 +221,7 @@ class BackgroundControl private constructor(context: Context) {
     @Volatile private var viewport = BackgroundPolicy.Viewport.parse(
         runCatching { viewportPrefs.getString("preset", "portrait") }.getOrNull()) ?: BackgroundPolicy.Viewport.PORTRAIT
     private val parallelPrefs = app.getSharedPreferences("phone-background-parallelism", Context.MODE_PRIVATE)
-    @Volatile private var parallelLimit = parallelPrefs.getInt("limit", 1)
+    @Volatile private var parallelLimit = parallelPrefs.getInt("limit", BackgroundPolicy.DEFAULT_PARALLEL_LIMIT)
     @Volatile private var selectionChange: Any? = null
     private val keepPrefs = app.getSharedPreferences("phone-privileged-keep", Context.MODE_PRIVATE)
     private val keep = PrivilegedKeepState(keepPrefs.getString("keptMode", "off") ?: "off",
@@ -432,6 +434,7 @@ class BackgroundControl private constructor(context: Context) {
 
     internal data class Parallelism(val configuredLimit: Int, val effectiveLimit: Int, val reason: String?) {
         fun map(heldSlots: Int): Map<String, Any?> = mapOf("v" to 1,
+            "maxLimit" to BackgroundPolicy.MAX_PARALLEL_LIMIT,
             "configuredLimit" to configuredLimit, "effectiveLimit" to effectiveLimit,
             "heldSlots" to heldSlots, "reason" to reason)
     }
@@ -452,7 +455,7 @@ class BackgroundControl private constructor(context: Context) {
 
     /** Save before publication; existing logical leases and original resources remain owned. */
     internal fun setBackgroundParallelLimit(value: Any?): Map<String, Any?> {
-        if (value !is Int || value !in 1..3)
+        if (value !is Int || value !in 1..BackgroundPolicy.MAX_PARALLEL_LIMIT)
             return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_parallel_limit_invalid))
         val saved = synchronized(preferenceGuard) {
             if (!parallelPrefs.edit().putInt("limit", value).commit()) false
@@ -909,7 +912,10 @@ class BackgroundControl private constructor(context: Context) {
                 .filter { !it.alive() && !it.resourcesGone }
                 .forEach(::disconnectDeadPeer)
         }
-        if (captured.isNotEmpty()) notifyChanged()
+        if (captured.isNotEmpty()) {
+            notifyChanged()
+            if (released && expectedTaskId == null) onTaskScreensReleased?.invoke()
+        }
         finishInterrupt()
         return released
     }

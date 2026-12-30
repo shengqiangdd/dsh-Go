@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BackgroundDisplayPurposeTest {
-    @Test fun taskSurvivesRemovalAndBothMaintenancePathsKeepTheirOriginalFlags() {
+    @Test fun hiddenTasksAreDestroyedOnRemovalAndMaintenancePathsKeepTheirFlags() {
         val common = setOf("PUBLIC", "OWN_CONTENT_ONLY", "SUPPORTS_TOUCH", "TRUSTED", "OWN_FOCUS", "STEAL_TOP_FOCUS_DISABLED")
         val destroy = "DESTROY_CONTENT_ON_REMOVAL"
         val presentation = "PRESENTATION"
@@ -15,7 +15,7 @@ class BackgroundDisplayPurposeTest {
             assertEquals(expected, resolved)
             assertEquals(expected.sumOf(values::getValue), flags)
         }
-        check(BackgroundDisplayPurpose.TASK, common)
+        check(BackgroundDisplayPurpose.TASK, common + destroy)
         check(BackgroundDisplayPurpose.TARGET_SELF_CHECK, common + destroy)
         check(BackgroundDisplayPurpose.INPUT_PROBE, common + destroy + presentation)
     }

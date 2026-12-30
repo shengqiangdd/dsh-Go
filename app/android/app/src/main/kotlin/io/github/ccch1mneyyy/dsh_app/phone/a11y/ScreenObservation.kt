@@ -20,12 +20,14 @@ internal class ScreenObservation(
     val readableTree = !unavailable && !incomplete && elements.isNotEmpty()
     private data class Window(val id: Int, val kind: WindowKind, val packageName: String?, val title: String?, val bounds: Box)
     // The index and observation keys use the same flatten order. Retain masked keys/bounds, not the raw tree.
-    private val indexed = if (readableTree) ScreenFormat.index(windows) else emptyList()
-    private val coordinateElements = indexed.map { it.bounds }.zip(elements)
+    // Coordinate evidence is only needed for coordinate reuse. Ordinary text reads and
+    // element actions should not pay for another full tree index and two safety walks.
+    private val indexed by lazy { if (readableTree) ScreenFormat.index(windows) else emptyList() }
+    private val coordinateElements by lazy { indexed.map { it.bounds }.zip(elements) }
     private data class CoordinateDescription(val windowId: Int, val bounds: Box, val description: String)
     // Description is an independent identity field even when the displayed text takes precedence.
     // These private values are never returned as model text or included in an observation key.
-    private val coordinateDescriptions = buildList {
+    private val coordinateDescriptions by lazy { buildList {
         if (indexed.isEmpty()) return@buildList
         val indexedBounds = indexed.map { it.windowId to it.bounds }.toSet()
         fun visit(node: UiNode, windowId: Int) {
@@ -34,11 +36,11 @@ internal class ScreenObservation(
             node.children.forEach { visit(it, windowId) }
         }
         windows.forEach { window -> window.root?.let { visit(it, window.id) } }
-    }
+    } }
     private data class CoordinateRisk(val windowId: Int, val bounds: Box, val words: Set<String>, val secret: Boolean)
     // A displayed label can hide description/hint facts, including on folded ancestors.
     // Keep only shared-classifier facts, never the raw fields or a whole-screen eligibility gate.
-    private val coordinateRisks = buildList {
+    private val coordinateRisks by lazy { buildList {
         if (!readableTree) return@buildList
         fun visit(node: UiNode, windowId: Int) {
             val fields = listOfNotNull(node.text, node.desc, node.hint, node.viewId)
@@ -49,7 +51,7 @@ internal class ScreenObservation(
             node.children.forEach { visit(it, windowId) }
         }
         windows.forEach { window -> window.root?.let { visit(it, window.id) } }
-    }
+    } }
     private val windows = windows.map { Window(it.id, it.kind, it.packageName, it.title, it.bounds) }
     private val coordinateOcclusions = coordinateOcclusions.toList()
 

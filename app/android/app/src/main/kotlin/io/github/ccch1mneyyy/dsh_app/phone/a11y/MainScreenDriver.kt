@@ -318,7 +318,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val start = SystemClock.uptimeMillis()
         val generation = abortGen
         availability().let { if (!it.ok) return blank(it.reason!!) }
-        val cap = capture()
+        val cap = capture(needImageMetadata = image || automaticImage || localOcr.enabledEpoch() != null)
         try { observeCaptured(cap, detail, image, automaticImage, start, generation) }
         finally { cap.recycle() }
     }
@@ -2315,7 +2315,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         published() && it == visual.transitions() && cap.typedEvents == clock.count
     } == true
 
-    private fun capture(timeoutMs: Long = CAPTURE_MS, typed: Boolean = false, onCacheStatus: ((Boolean) -> Unit)? = null): Capture {
+    private fun capture(timeoutMs: Long = CAPTURE_MS, typed: Boolean = false, onCacheStatus: ((Boolean) -> Unit)? = null,
+                        needImageMetadata: Boolean = true): Capture {
         val generation = abortGen
         val imageTransitions = visual.transitions()
         val transitions = imageTransitions.takeIf { typed }
@@ -2324,7 +2325,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val fresh = Build.VERSION.SDK_INT in 34..37 && runCatching { service.clearCache() }.getOrDefault(false)
         onCacheStatus?.invoke(fresh)
         try {
-            return TreeCapture.capture(service, screenBox(), ownPackage, timeoutMs, transitions.takeIf { fresh }, events.takeIf { fresh }, imageTransitions, generation).also { cap ->
+            return TreeCapture.capture(service, screenBox(), ownPackage, timeoutMs, transitions.takeIf { fresh }, events.takeIf { fresh },
+                imageTransitions, generation, captureImageMetadata = needImageMetadata).also { cap ->
                 runtimeWaits.current()?.recordNodes(cap.visitedNodes.toLong())
                 val window = cap.windows.singleOrNull()
                 val titles = cap.windows.mapNotNull { it.title } + ProtectedPages.titleTexts(window?.root, cap.screen.height)

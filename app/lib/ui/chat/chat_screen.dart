@@ -35,6 +35,7 @@ import '../../state/attachments.dart';
 import '../../state/balance_state.dart';
 import '../../state/chat_error_text.dart';
 import '../../state/chat_state.dart';
+import '../../state/send_behavior_state.dart';
 import '../../state/commands_state.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/composer_insert.dart';
@@ -246,12 +247,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     queryPluginMentions: ({required query, prefix, required scope}) {
       final bridge = ref.read(nativeBridgeProvider);
       if (bridge == null) return Future.value(DshGoMentionResult.empty);
-      return bridge.queryMentions(
-        query: query,
-        prefix: prefix,
-        scope: scope,
-        locale: ref.read(nativeLocaleProvider),
-      );
+      return bridge.queryMentions(query: query, prefix: prefix, scope: scope, locale: ref.read(nativeLocaleProvider));
     },
   );
 
@@ -560,7 +556,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _addPluginDrafts(List<DraftAttachment> drafts) {
     if (drafts.isEmpty) return;
     final allowFiles = canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider));
-    final accepted = allowFiles ? drafts : [for (final d in drafts) if (d.isImage) d];
+    final accepted = allowFiles
+        ? drafts
+        : [
+            for (final d in drafts)
+              if (d.isImage) d,
+          ];
     final droppedNonImage = !allowFiles && accepted.length < drafts.length;
     _addDrafts(accepted, problem: droppedNonImage ? appL10n.stateShareImagesOnly : null);
   }
@@ -796,6 +797,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   Future<void> _send({SendMode mode = SendMode.now}) async {
     _dismissSendToolbar();
+    if (mode == SendMode.now && _draftKey != 'new') {
+      final active = ref.read(chatProvider(_draftKey));
+      final preference = ref.read(runningSendOverrideProvider)[_draftKey] ?? ref.read(runningSendDefaultProvider);
+      if (active.running && active.singleQuestion == null && preference == RunningSendDefault.ask) {
+        final picked = await showSendModeSheet(context);
+        if (picked == null || !mounted) return;
+        mode = picked;
+      }
+    }
     // The `@` picker is open on a typed name: sending picks its marked row.
     if (_mentions.pickHighlighted()) return;
     final typed = _input.text.trim();
@@ -2657,8 +2667,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           onKeyEvent: _composerKey,
                           onContentInserted: connected ? _pasteContent : null,
                           onDesktopPaste: isDesktop && connected ? _pasteDesktop : null,
-                          hasDesktopClipboardAttachment:
-                              isDesktop && connected ? () => ref.read(desktopClipboardProvider).hasAttachment() : null,
+                          hasDesktopClipboardAttachment: isDesktop && connected
+                              ? () => ref.read(desktopClipboardProvider).hasAttachment()
+                              : null,
                           onStop: _stop,
                           hasAttachments: _drafts.isNotEmpty,
                           leading: TextFieldTapRegion(

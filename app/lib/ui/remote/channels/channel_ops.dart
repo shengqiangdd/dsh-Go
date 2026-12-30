@@ -58,7 +58,7 @@ Future<bool> removeChannelWithConfirm(BuildContext context, WidgetRef ref, Model
     return true;
   } on Object catch (error) {
     messenger?.showSnackBar(
-      SnackBar(content: Text(l10n.agentApiKeySaveFailed(error is DshException ? error.message : '$error'))),
+      SnackBar(content: Text(l10n.agentApiKeySaveFailed(agentDetectErrorReason(l10n, error)))),
     );
     return false;
   }

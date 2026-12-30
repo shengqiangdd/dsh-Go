@@ -154,7 +154,7 @@ follow 断开只结束这个观察者，终端继续存在；新的 attachmentId
 | `agentBackends/watch` | `{request:{key}}` | 首项 `{op:"attached",...snapshot,capabilities}`，之后为 `events` / `closed`；只 attach 已存在会话 | 流，不重放 |
 | `agentBackends/image` | `{request:{key,id}}` | `{base64}`；只读会话已登记的图片 | 只读；Host 报 `RESPONSE_TOO_LARGE` 后可经 transfer 重读 |
 
-命令校验在 `agents/commands.js`，与 WS 共用（含 `sessions` 与 `close`；`attach` 在 call 上只返回一次快照）。create 缺省目录是主机 home，`~` / `~/...` 由主机展开。Remote 客户端的 open 只执行一次，返回 key 后开 watch，以 watch 首快照作为 `AgentAttachment`，所以 open 与订阅之间的事件也在日志里；watch 失败时会话仍在主机上，之后 attach 即可，不再 open。close 先释放本客户端对该 key 的订阅，其他观察者仍收到 `closed`。断线不重发输入、不换后端。WS 的 `install-progress` 不变；Remote 的 install 只返回最终结果。
+命令校验在 `agents/commands.js`，与 WS 共用（含 `sessions` 与 `close`；`attach` 在 call 上只返回一次快照）。create 缺省目录是主机 home，`~` / `~/...` 由主机展开。Remote 客户端的 open 只执行一次，返回 key 后开 watch，以 watch 首快照作为 `AgentAttachment`，所以 open 与订阅之间的事件也在日志里；watch 失败时会话仍在主机上，之后 attach 即可，不再 open。close 先释放本客户端对该 key 的订阅，其他观察者仍收到 `closed`。断线不重发输入、不换后端。WS 的 `install-progress` 不变；Remote 的 install/update 只返回最终结果。
 
 每个 watch 未消费的缓冲上限 4MiB，超出以 `watch-overflow` 结束该观察者，会话不受影响，客户端重新 attach。图片沿用 25MiB 原始字节上限，HTTP 与 Remote 共用读取函数；Dart 端在解码前后都核对上限。
 
@@ -255,6 +255,8 @@ stdin 的 ACK 允许早于整帧发完；发送方逐帧等待 ACK，使 SSH 上
 
 `list` 可带 `only:[backendId,...]`，仍返回全部后端行，但只有点名的后端会触发检测；不带 `only` 保持既有全后端检测行为。`only:[]` 不触发任何检测。点名后端仍沿用 30 秒、同 cwd/语言的检测缓存，`refresh:true` 只强制刷新点名项。未点名项保留最近一次检测结果，即使该结果已超出 TTL 或来自之前的 cwd/语言，也不会为了这次 list 启动它的命令。
 
+支持工具版本更新的 Host 在 `list` 响应顶层带 `updates:true`；旧 Host 省略该字段，App 的“更新”入口回退到固定版本安装，不发送 `update`。
+
 从未检测过且本次未点名的行带 `unknown:true`，省略 `installed` 和 `install`；这表示未检测，不能当成未安装。已检测行沿用原结果字段，不带 `unknown`。未知行不占检测缓存，因此以后点名它或省略 `only` 仍会执行首次检测。`auth:'unknown'` 只表示认证状态未知，与此字段不同。
 
 已安装 ACP 的行带 `resumable:true`，表示其 catalog 可以接受会话列表请求；这不保证 agent 支持 `session/list`，不支持时返回空列表。首次列会话时才探测此能力；普通 detect 只查命令及可选版本，不启动 ACP 会话。并发检测暂时清理 catalog 不改变未点名行上次已安装的结果。
@@ -264,6 +266,10 @@ HTTP `GET/HEAD /dsh-go/v1/agent-backends` 使用单个 `only` 查询值编码 JS
 ## 外部 Agent 安装
 
 未安装且当前宿主支持安装的后端，其列表行带 `install:{kind,version}`。`install` 命令接受 `backend`；安装进度仍为 `{op:'install-progress',backend,requestId,stage,...}`，最终结果为 `{ok:true}` 或 `{ok:false,tail}`，与通道自身的请求回执分开。相同后端的并发请求共享一次安装和各自的进度订阅，不同后端有独立任务；关闭中枢会取消并等待所有安装任务结算。
+
+`update` 命令也接受 `backend`，用于把已安装的工具更新到上游最新版：Codex 查 `@openai/codex` 的 `latest`，Pi 分别查 `@earendil-works/pi-coding-agent` 和 `pi-acp`，Claude 查 `@anthropic-ai/claude-agent-sdk`，agy 读发布清单的 `version`。已安装版本不低于最新版时直接返回 `{ok:true,updated:false,version,latest}`，不下载也不降级；需要更新时按最新版本走同一安装器，成功后返回 `{ok:true,updated:true,version,latest}`。安装/更新同一后端不能并发，冲突报 `busy`；查询版本失败时返回 `{ok:false,tail}`。更新不改变登录、渠道、模型或权限选择。
+
+`update-check` 只做同一版本查询，不启动安装器，返回 `{ok:true,current?,latest,updateAvailable}` 或 `{ok:false,tail}`；`current` 缺省表示当前探测不到已安装版本。Agent 设置页打开时调用它显示“当前 → 最新”，更新结束后重新检查。只实现 `update`、没有 `update-check` 的旧 Host 会返回 `unknown-op`，App 此时回退到直接更新。
 
 | 后端 | 安装范围 | 版本 |
 |---|---|---|
@@ -390,13 +396,15 @@ models.json 里写成：
 
 | op | 输入 | result |
 |---|---|---|
-| `channels` | | `{channels:[C],targets:[T],gateway:G}` |
+| `channels` | | `{channels:[C],targets:[T],gateway:G,dshProviders?:boolean}`；挂载 DSH 引擎的桥带 `dshProviders:true` |
 | `channel-save` | `channelId?,name,endpoints,models?,key?,piProvider?,note?,modelSlots?,authHeader?,headers?,extraEnv?,transport?,fallbackIds?` | `{channel:C}`；无 `channelId` 新建（必须带 `key`），有则编辑：字段整体替换，不带 `key` 保留原 Key |
 | `channel-use` | `channelId:id\|null,backend,on?:boolean,restartLive?:boolean` | `{channel?:C,channels:[C],targets:[T],gateway:G,hotSwitched:boolean,restartRequired:boolean,closedLive:number}`；`channelId:null` 表示切回官方 OAuth |
 | `channel-remove` | `channelId` | `{}` |
 | `channel-dsh` | `channelId,route:string\|null` | `{channel:C}` |
 | `channel-models` | `endpoints?,key?,channelId?,authHeader?,headers?` | `{models:[id]}`：主机拿地址与 Key 查询上游模型列表；省略 `endpoints` 或 `key` 时从 `channelId` 读取；尊重 `authHeader` 与 `headers`；不跟随重定向、不改存储 |
 | `channel-test` | `channelId?,protocol?,baseUrl?,key?,model?,authHeader?,headers?,probe?:'auto'\|'models'\|'chat'` | `{ok,status,latencyMs,method,protocol,modelCount,models,error,hint}`；不泄露 Key |
+| `dsh-providers` | | `{providers:[{id,name,api,models,hasKey}]}`：DSH 引擎当前配置的模型提供商，不含 Key 与地址；`hasKey` 表示 `apiKeyEnv` 能解析出非空凭据；设置服务不可用或读取失败时报 `dsh-provider-unavailable` |
+| `dsh-provider-use` | `backend,provider,model?` | `{provider,channel:C}`：把该 DSH 提供商写入或刷新为网关渠道并交给 `backend` |
 | `gateway-status` | | `G = {running,host,port,routes:[{backend,channelId,channelName,upstreamProtocol,translated,requests,failovers,lastError,lastLatencyMs}]}` |
 
 渠道 id 字段叫 `channelId`，不叫 `id`：`id` 是 Agent channel 请求自己的。
@@ -415,6 +423,10 @@ models.json 里写成：
 - 热切与重启：当 `backend` 已有 live 会话时，若这些会话均经由网关启动且切后仍走网关（非 `acp:pi`），直接刷新网关路由并回报 `hotSwitched:true, restartRequired:false, closedLive:0`；否则当 `restartLive:true` 时关闭该后端全部 live 会话并回报 `closedLive:n`，未设 `restartLive` 时回报 `restartRequired:true`。
 
 改 Key、地址、模型或传输模式会重新应用至所有在用 Agent（不再适合的撤掉）并通知网关清冷却；删除渠道先从所有 Agent 撤掉并清理其他渠道对它的 `fallbackIds` 引用。`api-keys` 系列旧 op 照常工作，列出渠道时自动收编未登记的旧行（忽略指向 `127.0.0.1/gw/` 的网关行）。
+
+`dsh-provider-use` 只读取 DSH 的 `llm-pi-ai` 提供商配置，经凭据服务解析 `apiKeyEnv` 指向的 Key，再把协议、地址和模型写成一个 `transport:'gateway'` 渠道（名称 `DSH · <provider>`，`note:'DSH <provider>'`）。渠道模型合并提供商配置与目录中的全部模型；同一 provider 再次调用时更新原渠道，不新建，并保留原渠道显示名、其他模型槽位以及 `authHeader`、`extraEnv`、`fallbackIds`、`piProvider` 等用户设置；传入 `model` 时只更新 `default` 槽位。协议映射为 `openai-completions → openai`、`openai-responses → responses`、`anthropic-messages → anthropic`、`google-generative-ai → gemini`，因此外部 Agent 仍按自己的协议接入，由本机网关转换。没有 `apiKeyEnv` 或解析不到 Key 时分别报 `dsh-provider-key-missing`；设置服务不可用或读取失败、凭据服务不可用或抛错时报 `dsh-provider-unavailable`；不存在时报 `dsh-provider-not-found`，协议不受支持时报 `dsh-provider-unsupported`，没有模型时报 `dsh-provider-models-missing`。
+
+这两个 op 只在挂载 DSH 引擎的桥中提供；独立 agent-host 没有 DSH 配置，仍按 `unknown-op` 处理。
 
 错误码：`unknown-channel`；`models-unavailable`（`channel-models` 没问到列表）；`channel-unfit`（该 Agent 用不了）；`gateway-unavailable`；`not-installed`（走 pi 登录但 pi 没装）；地址、Key 校验及其余错误码同 `api-key-save`（`bad-request`、`api-key-invalid`、`api-key-url-invalid`、`api-key-store-failed`）；重名报 `bad-request`。
 

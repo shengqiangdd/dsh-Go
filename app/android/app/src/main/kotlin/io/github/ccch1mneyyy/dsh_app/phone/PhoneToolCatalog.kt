@@ -202,9 +202,11 @@ object PhoneToolCatalog {
         Tool(
             TAP,
             // l10n:keep agent tool catalog
-            "点一个元素，返回新屏幕。敏感按钮或首次操作该 App 会先请用户确认。",
+            "点一个元素，默认返回新屏幕。后台 tap 可设 wait_screen:false 立即返回，不附带新屏幕；仅在不需立即读屏时更快，随后需 screen（若马上读屏，总耗时与默认接近）。后台 tap 还可设 reuse_screen:true（须同时 wait_screen:false）：跳过点击前的界面树重读，按上一张屏幕的原生位置点击；主屏、敏感或输入控件、缺少原生位置时拒绝。敏感按钮或首次操作该 App 会先请用户确认。",
             // l10n:keep agent tool catalog
-            linkedMapOf("screen" to SCREEN_ID, "id" to int("元素编号"), "long" to bool("长按"), "text" to TARGET_TEXT),
+            linkedMapOf("screen" to SCREEN_ID, "id" to int("元素编号"), "long" to bool("长按"), "text" to TARGET_TEXT,
+                "wait_screen" to bool("是否等待动作后的新屏幕，默认 true；仅后台 tap 可设 false，返回更快但不附带新屏幕，随后需 screen；若马上读屏，总耗时与默认接近"),
+                "reuse_screen" to bool("是否复用上一张屏幕的原生位置快速点击，默认 false；仅后台 tap 可设 true，须同时 wait_screen:false；主屏、敏感或输入控件、缺少原生位置时拒绝")),
             emptyList(),
         ),
         Tool(

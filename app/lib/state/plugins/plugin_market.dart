@@ -3,15 +3,11 @@ part of '../plugins_state.dart';
 // ── Community market sources ─────────────────────────────────────────────────
 
 /// Built-in third-party discovery sources shown under 「社区目录」.
-enum CommunityMarketSourceId { dshMarketPro, dshfind }
+enum CommunityMarketSourceId { dshMarketPro, dshfind, dshOpen, awesomeDsh, dshMarket, dshPluginHub, githubTopic }
 
 /// One community discovery source and its ordered fallback mirrors.
 class CommunityMarketSource {
-  const CommunityMarketSource({
-    required this.id,
-    required this.storageKey,
-    required this.urls,
-  });
+  const CommunityMarketSource({required this.id, required this.storageKey, required this.urls});
 
   final CommunityMarketSourceId id;
 
@@ -23,7 +19,10 @@ class CommunityMarketSource {
 
   Uri get canonicalUrl => urls.first;
 
-  CommunityMarketSource get alternate => id == CommunityMarketSourceId.dshMarketPro ? dshfind : dshMarketPro;
+  CommunityMarketSource get alternate {
+    final index = presets.indexWhere((source) => source.id == id);
+    return presets[(index < 0 ? 0 : index + 1) % presets.length];
+  }
 
   static final dshMarketPro = CommunityMarketSource(
     id: CommunityMarketSourceId.dshMarketPro,
@@ -42,16 +41,93 @@ class CommunityMarketSource {
     urls: [Uri.parse(dshfindIndexUrl)],
   );
 
-  static final List<CommunityMarketSource> presets = [dshMarketPro, dshfind];
+  /// Open Plugin Market (dshopen.org): broad community index with China mirrors.
+  static final dshOpen = CommunityMarketSource(
+    id: CommunityMarketSourceId.dshOpen,
+    storageKey: 'dsh-open',
+    urls: [Uri.parse('https://dshopen.org/index.json'), Uri.parse('https://dshopen.polang.workers.dev/index.json')],
+  );
+
+  /// Awesome DSH Plugin catalog, also served by dshmarket.com.
+  static final awesomeDsh = CommunityMarketSource(
+    id: CommunityMarketSourceId.awesomeDsh,
+    storageKey: 'awesome-dsh',
+    urls: [
+      Uri.parse('https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json'),
+      Uri.parse('https://unpkg.com/dsh-plugin-catalog/index.json'),
+      Uri.parse('https://dshmarket.com/index.json'),
+    ],
+  );
+
+  /// DSH Market (dsh-market/dsh-market), served from dshmarket.com. The
+  /// catalog is shared with Awesome DSH Plugin, but the high-star GitHub
+  /// project is presented as its own source.
+  static final dshMarket = CommunityMarketSource(
+    id: CommunityMarketSourceId.dshMarket,
+    storageKey: 'dsh-market',
+    urls: [
+      Uri.parse('https://dshmarket.com/index.json'),
+      Uri.parse('https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json'),
+      Uri.parse('https://unpkg.com/dsh-plugin-catalog/index.json'),
+    ],
+  );
+
+  /// DSH Plugin Hub: the catalog list is a JSON array, adapted to format 1
+  /// before parsing (see parseCommunityMarketIndex).
+  static final dshPluginHub = CommunityMarketSource(
+    id: CommunityMarketSourceId.dshPluginHub,
+    storageKey: 'dsh-plugin-hub',
+    urls: [
+      Uri.parse('https://api.dsh-plugin.org/plugins.en.json'),
+      Uri.parse('https://api.dsh-plugin.org/plugins.zh.json'),
+    ],
+  );
+
+  /// Live GitHub discovery by repository name. Search results have no
+  /// package manifest or pinned commit, so each entry installs the
+  /// repository's default branch; this is a discovery supplement, not a
+  /// reviewed install index. The query combines the dsh-plugin topic with a
+  /// `dsh` repository name so tagged dsh-* plugins are not missed, while
+  /// unrelated AI repos with a misused topic stay out.
+  static final githubTopic = CommunityMarketSource(
+    id: CommunityMarketSourceId.githubTopic,
+    storageKey: 'github-topic-v2',
+    urls: [
+      Uri.parse(
+        'https://api.github.com/search/repositories?q=topic%3Adsh-plugin%20dsh%20in%3Aname&sort=stars&order=desc&per_page=100',
+      ),
+    ],
+  );
+
+  static final List<CommunityMarketSource> presets = [
+    dshMarketPro,
+    dshfind,
+    dshOpen,
+    awesomeDsh,
+    dshMarket,
+    dshPluginHub,
+    githubTopic,
+  ];
 
   static CommunityMarketSource byId(CommunityMarketSourceId id) => switch (id) {
     CommunityMarketSourceId.dshMarketPro => dshMarketPro,
     CommunityMarketSourceId.dshfind => dshfind,
+    CommunityMarketSourceId.dshOpen => dshOpen,
+    CommunityMarketSourceId.awesomeDsh => awesomeDsh,
+    CommunityMarketSourceId.dshMarket => dshMarket,
+    CommunityMarketSourceId.dshPluginHub => dshPluginHub,
+    CommunityMarketSourceId.githubTopic => githubTopic,
   };
 
   static CommunityMarketSource? fromStorageKey(String? key) => switch (key) {
     'dsh-market-pro' => dshMarketPro,
     'dshfind' => dshfind,
+    'dsh-open' => dshOpen,
+    'awesome-dsh' => awesomeDsh,
+    'dsh-market' => dshMarket,
+    'dsh-plugin-hub' => dshPluginHub,
+    'github-topic' => githubTopic,
+    'github-topic-v2' => githubTopic,
     _ => null,
   };
 }
@@ -117,6 +193,112 @@ class MarketFetchException implements Exception {
 Future<MarketIndex> fetchMarketIndex(Uri url) async {
   final body = (await fetchMarketFile(url)).text!;
   return Isolate.run(() => parseMarketIndexText(body, url));
+}
+
+/// Parses a community source, adapting list-shaped catalogs to format 1.
+MarketIndex parseCommunityMarketIndex(CommunityMarketSourceId source, String text, Uri url) {
+  if (source == CommunityMarketSourceId.dshPluginHub) {
+    return _parseDshPluginHubIndex(text, url);
+  }
+  if (source == CommunityMarketSourceId.githubTopic) {
+    return _parseGithubTopicIndex(text, url);
+  }
+  return parseMarketIndexText(text, url);
+}
+
+MarketIndex _parseDshPluginHubIndex(String text, Uri url) {
+  final decoded = jsonDecode(text);
+  if (decoded is! List) throw const MarketIndexException(r'$', 'must be an array');
+  final categories = <String, Object?>{};
+  final plugins = <Map<String, Object?>>[];
+  for (final raw in decoded) {
+    if (raw is! Map) continue;
+    final repo = raw['r'] is Map ? raw['r'] as Map : const <Object?, Object?>{};
+    final name = repo['npmPackage'];
+    final version = raw['vr'] is String ? (raw['vr'] as String).replaceFirst(RegExp(r'^[vV]'), '') : null;
+    if (name is! String || name.isEmpty || version == null || !isExactSemver(version)) continue;
+    final category = raw['c'] is String ? raw['c'] as String : null;
+    if (category != null && category.isNotEmpty) categories[category] = {'title': category};
+    final repoName = repo['repo'];
+    final updated = raw['u'] is String ? DateTime.tryParse(raw['u'] as String) : null;
+    final repository = repoName is String ? {'url': 'https://github.com/$repoName'} : null;
+    final keywords = raw['t'] is List ? (raw['t'] as List).whereType<String>().toList() : const <String>[];
+    plugins.add({
+      'name': name,
+      'title': raw['n'] is String ? raw['n'] : name,
+      'description': raw['d'] is String ? raw['d'] : null,
+      'author': raw['o'] is String ? raw['o'] : null,
+      'homepage': repoName is String ? 'https://github.com/$repoName#readme' : null,
+      'repository': repository,
+      'metadata': {'category': ?category, 'keywords': keywords},
+      'versions': [
+        {
+          'version': version,
+          'publishTimestamp': (updated?.millisecondsSinceEpoch ?? 0) ~/ 1000,
+          'source': {'type': 'npm'},
+        },
+      ],
+    });
+  }
+  return parseMarketIndex({
+    'format': 1,
+    'title': {'en': 'DSH Plugin Hub'},
+    'metadata': {'categories': categories},
+    'plugins': plugins,
+  }, url);
+}
+
+MarketIndex _parseGithubTopicIndex(String text, Uri url) {
+  final decoded = jsonDecode(text);
+  if (decoded is! Map) throw const MarketIndexException(r'$', 'must be an object');
+  final items = decoded['items'];
+  if (items is! List) throw const MarketIndexException(r'$.items', 'must be an array');
+  final plugins = <MarketPlugin>[];
+  for (final raw in items) {
+    if (raw is! Map) continue;
+    final fullName = raw['full_name'];
+    final repoName = raw['name'];
+    final branch = raw['default_branch'];
+    final owner = raw['owner'] is Map ? (raw['owner'] as Map)['login'] : null;
+    if (fullName is! String || fullName.isEmpty || branch is! String || branch.isEmpty) continue;
+    if (repoName is! String || _githubDiscoveryBlocked(repoName)) continue;
+    final html = raw['html_url'] is String ? raw['html_url'] as String : 'https://github.com/$fullName';
+    final description = raw['description'] is String ? raw['description'] as String : null;
+    final updated = DateTime.tryParse(raw['pushed_at'] is String ? raw['pushed_at'] as String : '');
+    final topics = raw['topics'] is List ? (raw['topics'] as List).whereType<String>().toList() : const <String>[];
+    plugins.add(
+      MarketPlugin(
+        name: fullName,
+        title: LocalizedText.plain(fullName),
+        description: description == null || description.isEmpty ? null : LocalizedText.plain(description),
+        author: owner is String ? owner : null,
+        homepage: html,
+        repositoryUrl: html,
+        keywords: topics,
+        versions: [
+          MarketVersion(
+            version: '0.0.0',
+            published: updated ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            source: MarketGitSource(url: 'https://github.com/$fullName.git', commit: branch),
+          ),
+        ],
+      ),
+    );
+  }
+  return MarketIndex(url: url, title: LocalizedText.plain('GitHub · dsh-plugin'), plugins: plugins);
+}
+
+bool _githubDiscoveryBlocked(String name) {
+  final lower = name.toLowerCase();
+  return lower.contains('awesome') ||
+      lower.contains('market') ||
+      lower.contains('-hub') ||
+      lower.contains('-shop') ||
+      lower.contains('-index') ||
+      lower.contains('radar') ||
+      lower.contains('desktop') ||
+      lower.contains('client') ||
+      lower.contains('template');
 }
 
 /// One market file and its ETag; [text] is null when the server answered
@@ -286,9 +468,10 @@ Future<MarketCatalog> fetchCommunityMarket(
 }) async {
   final clock = now ?? DateTime.now;
   var cached = await cache?.read(source.id);
+  final sourceId = source.id;
 
   Future<MarketCatalog> parse(String text, Uri url) async =>
-      MarketCatalog(await Isolate.run(() => parseMarketIndexText(text, url)));
+      MarketCatalog(await Isolate.run(() => parseCommunityMarketIndex(sourceId, text, url)));
 
   Uri originFor(CommunityMarketCopy c) =>
       c.mirrorUrl == null ? source.canonicalUrl : (Uri.tryParse(c.mirrorUrl!) ?? source.canonicalUrl);
@@ -481,9 +664,7 @@ class MarketCatalog {
             webOnly: isWebOnlyPlugin(plugin, index),
             categoryTitle: index.categories[plugin.category]?.title.resolve('zh'),
             category: index.categories[plugin.category],
-            labels: [
-              for (final id in plugin.labels) ?index.labels[id],
-            ],
+            labels: [for (final id in plugin.labels) ?index.labels[id]],
             listing: listings[plugin.name]?.version == plugin.latest.version ? listings[plugin.name] : null,
           ),
       ];
@@ -872,17 +1053,13 @@ class MarketBrowseState {
   MarketFilter filterFor(MarketView which) =>
       (which == MarketView.official ? official : community).copyWith(query: query);
 
-  MarketBrowseState copyWith({
-    MarketView? view,
-    String? query,
-    MarketFilter? official,
-    MarketFilter? community,
-  }) => MarketBrowseState(
-    view: view ?? this.view,
-    query: query ?? this.query,
-    official: official ?? this.official,
-    community: community ?? this.community,
-  );
+  MarketBrowseState copyWith({MarketView? view, String? query, MarketFilter? official, MarketFilter? community}) =>
+      MarketBrowseState(
+        view: view ?? this.view,
+        query: query ?? this.query,
+        official: official ?? this.official,
+        community: community ?? this.community,
+      );
 }
 
 class MarketBrowseController extends Notifier<MarketBrowseState> {
@@ -912,8 +1089,7 @@ class MarketBrowseController extends Notifier<MarketBrowseState> {
     }
   }
 
-  void setScope(OfficialMarketScope scope) =>
-      state = state.copyWith(official: state.official.copyWith(scope: scope));
+  void setScope(OfficialMarketScope scope) => state = state.copyWith(official: state.official.copyWith(scope: scope));
 
   void setCategory(String? category) => _updateActive((f) => f.copyWith(category: () => category));
 
@@ -923,14 +1099,12 @@ class MarketBrowseController extends Notifier<MarketBrowseState> {
     return f.copyWith(tags: Set.unmodifiable(next));
   });
 
-  void setShowWebOnly(bool show) =>
-      state = state.copyWith(community: state.community.copyWith(showWebOnly: show));
+  void setShowWebOnly(bool show) => state = state.copyWith(community: state.community.copyWith(showWebOnly: show));
 
   void setSort(MarketSort sort) => _updateActive((f) => f.copyWith(sort: sort));
 
-  void resetFilters() => _updateActive(
-    (f) => f.copyWith(category: () => null, tags: const {}, scope: OfficialMarketScope.all),
-  );
+  void resetFilters() =>
+      _updateActive((f) => f.copyWith(category: () => null, tags: const {}, scope: OfficialMarketScope.all));
 }
 
 final marketBrowseProvider = NotifierProvider<MarketBrowseController, MarketBrowseState>(MarketBrowseController.new);
@@ -949,11 +1123,7 @@ List<MarketEntry> _sortMarketEntries(
   statsOf: (entry) {
     final base = stats?.pluginStats(entry.name);
     if (engagement == null) return base;
-    return engagement.resolve(
-      pluginStatsTarget(entry.name),
-      base,
-      snapshotGeneratedAt: stats?.generatedAt,
-    );
+    return engagement.resolve(pluginStatsTarget(entry.name), base, snapshotGeneratedAt: stats?.generatedAt);
   },
   dateOf: (entry) => entry.plugin.latest.published,
 );

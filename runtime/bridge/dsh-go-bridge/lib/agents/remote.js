@@ -5,9 +5,11 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { AgentError, AgentHub } from './hub.js';
 import { agentFailure, agentString, createAgentCommands, runAgentCommand } from './commands.js';
+import { createDshProviderCommands } from './dsh-providers.js';
 import { takeFrames, watchFrames } from './link.js';
 import { remoteAgentError, watchAgent } from './watch.js';
 import { mountDshPeer } from './dsh-peer.js';
+import { mountDshDelegate } from './dsh-delegate.js';
 import { readAgentImage } from './image-bytes.js';
 import { anyAgentInstalled } from './login.js';
 import { isAndroidPhoneHost, PhoneMcpProxy } from './phone-mcp.js';
@@ -66,7 +68,7 @@ function owner(ctx) {
   return peer;
 }
 
-export function createAgentRemote(ctx, { getHub }) {
+export function createAgentRemote(ctx, { getHub, onInstalled }) {
   const service = {
     ctx,
     async call(request, signal) {
@@ -75,7 +77,10 @@ export function createAgentRemote(ctx, { getHub }) {
         if (signal?.aborted) throw new AgentError('cancelled', 'agent command was cancelled before dispatch');
         // Frames from a linked node (hive/node.js); the other direction is its watch.
         if (request?.op === 'frames') return { ok: true, result: takeFrames(getHub(), request) };
-        return await runAgentCommand(createAgentCommands(getHub()), request);
+        return await runAgentCommand({
+          ...createAgentCommands(getHub(), { onInstalled }),
+          ...createDshProviderCommands(ctx, getHub),
+        }, request);
       } catch (error) { return { ok: false, error: agentFailure(error) }; }
     },
     watch(request, signal) {
@@ -125,7 +130,8 @@ export function mountAgentHost(ctx, { hub: injected, skips, getPluginMcpServers,
     return hub;
   };
   const dsh = mountDshPeer(ctx, { getPeers: () => getHub().peers, peerDefaults: () => getHub().peerDefaults, wanted: () => anyAgentInstalled(dataRoot), skips });
-  ctx.provide(SERVICE, createAgentRemote(ctx, { getHub }));
+  const dshDelegate = mountDshDelegate(ctx, { getHub, skips, wanted: () => anyAgentInstalled(dataRoot) });
+  ctx.provide(SERVICE, createAgentRemote(ctx, { getHub, onInstalled: () => dshDelegate.equipAll() }));
   ctx.inject(['typert'], registryCtx => { registryCtx.get('typert').register(AGENT_REMOTE_METADATA); });
   ctx.effect(() => async () => {
     disposed = true;

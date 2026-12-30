@@ -137,4 +137,28 @@ extension AgentChannelModelChannelsApi on AgentChannel {
   /// Current runtime status and per-backend route stats of the Host's loopback gateway.
   Future<AgentGatewayStatus> gatewayStatus() async =>
       AgentGatewayStatus.fromJson(await request('gateway-status', {}));
+
+  /// DSH model providers this Host can pass on to an external agent.
+  Future<List<DshModelProvider>> dshModelProviders() async => [
+    for (final provider in asListOrEmpty(
+      asMapOrEmpty(await request('dsh-providers', {}))['providers'],
+    ))
+      DshModelProvider.fromJson(provider),
+  ];
+
+  /// Makes (or refreshes) the Host's DSH-backed channel and gives it to
+  /// [backend]. The gateway converts between DSH's protocol and the agent's.
+  Future<ModelChannel> useDshModelProvider({
+    required String backend,
+    required String provider,
+    String? model,
+  }) async => ModelChannel.fromJson(
+    asMapOrEmpty(
+      await request('dsh-provider-use', {
+        'backend': backend,
+        'provider': provider,
+        'model': ?model,
+      }, timeout: const Duration(minutes: 2)),
+    )['channel'],
+  );
 }

@@ -74,6 +74,22 @@ class DshProcess(
     var tawc: Boolean = false
         private set
 
+    /** This process runs as real kernel uid 0 through `su -c` ([RootLaunch]). */
+    var root: Boolean = false
+        private set
+
+    /** This root process runs inside a kernel chroot ([ChrootLaunch]); only with [root]. */
+    var chroot: Boolean = false
+        private set
+
+    /** Why a requested chroot fell back to root PRoot; null when not requested or successful. */
+    var chrootFallbackReason: String? = null
+        private set
+
+    /** Why a requested root launch fell back to the app identity; null when not requested. */
+    var rootFallbackReason: String? = null
+        private set
+
     /** True only once tawcroot-specific launch setup (dev-view or process spawn) begins. */
     @Volatile var tawcLaunchAttempted: Boolean = false
         private set
@@ -88,13 +104,27 @@ class DshProcess(
      * [binds] are extra proot `-b host:guest` mounts, inserted before the guest command.
      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
      */
-    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, rootRequested: Boolean = false, rootChroot: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
+        // Root is a real identity, not a launch accelerator: safe mode and root never mix.
+        val rootWanted = rootRequested && !safe
+        val rememberedRoot = rootWanted && RootAccess.isGranted(context)
+        val confirmedRoot = if (rememberedRoot) RootAccess.confirmRemembered(context) else null
+        root = rememberedRoot && confirmedRoot?.granted == true
+        rootFallbackReason = when {
+            !rootWanted -> null
+            RootAccess.state(context).suPath == null -> "rootUnavailable"
+            !root -> "rootPermissionLost"
+            else -> null
+        }
+        if (rootWanted && !root) listener.onLog("[dsh-app] root runtime: permission is not available; starting without root", "system")
         // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
-        val tawcWanted = tawcEngine && !safe
+        // Root keeps the PRoot plan: the kernel identity is what changes, not the launch format.
+        val tawcWanted = tawcEngine && !safe && !root
         val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
-        var selection = if (tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
+        var selection = if (root) DirectLaunch.Selection(false)
+            else if (tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
             else DirectLaunch.select(rootfs, directEngine, safe, directFailed)
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
@@ -108,9 +138,28 @@ class DshProcess(
             (directEngine || tawcEngine) && safe -> "safeRecovery"
             else -> null
         }
-        launchDiagnostics.selected(if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
+        if (root && rootChroot) {
+            val reason = ChrootLaunch.available(rootfs)
+            if (reason == null) {
+                chroot = true
+            } else {
+                chrootFallbackReason = reason
+                listener.onLog("[dsh-app] chroot unavailable ($reason); falling back to root PRoot", "system")
+            }
+        }
+        launchDiagnostics.selected(if (chroot) "chroot" else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
+        if (root && (directEngine || tawcEngine)) listener.onLog("[dsh-app] root runtime: direct/tawcroot launch is paused while root is on; PRoot keeps kernel uid 0", "system")
+        // A root run writes as uid 0, which the app UID cannot write. Hand the trees back
+        // before anything reuses them, including this start. A non-root start must also
+        // reap a root engine left by a crash: the app-UID scan above cannot see it.
+        // A root start writes as uid 0 and can read its own files; the app-UID chown
+        // would only time out here. Non-root starts still hand the trees back.
+        if (!root) handBackOwnership("start", reapRoot = true)
+        if (root) check(cleanup.complete) { "root cleanup unavailable; check the root grant and retry" }
         check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
         if (!cleanup.complete) listener.onLog("[dsh-app] starting with incomplete process observation; no captured runtime identities remain", "system")
+        if (root) RootOwnership.markPending(context)
+        if (root) RootRunMarker.mark(context)
         val pidFile = File(rootfs, "tmp/dsh-web.pid")
         pidFile.delete() // also removes a stale/dangling symlink; never reuse a previous run's PID
         check(!java.nio.file.Files.exists(pidFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) { "cannot remove stale runtime pid file" }
@@ -211,13 +260,48 @@ class DshProcess(
             env.clear()
             env.putAll(tawcPlan.environment)
         }
+        if (root) {
+            val planned = builder.command()
+            if (chroot) {
+                val envIndex = planned.indexOf("/usr/bin/env")
+                val mounts = if (envIndex > 0) DirectLaunch.mounts(planned, rootfs.canonicalPath) else emptyList()
+                val plan = if (envIndex > 0) {
+                    ChrootLaunch.plan(rootfs, planned.subList(envIndex, planned.size), mounts, android.os.Process.myPid())
+                } else {
+                    null
+                }
+                if (plan != null) {
+                    val hostEnv = mapOf(
+                        "PATH" to "/system/bin:/system/xbin",
+                        "ANDROID_ROOT" to (System.getenv("ANDROID_ROOT") ?: "/system"),
+                        "ANDROID_DATA" to (System.getenv("ANDROID_DATA") ?: "/data"),
+                    )
+                    builder.command(RootLaunch.wrap(plan, hostEnv, File(rootfs, "root").path))
+                    env.clear()
+                } else {
+                    chroot = false
+                    chrootFallbackReason = "chrootUnavailable"
+                    launchDiagnostics.selected("proot", chrootFallbackReason)
+                    listener.onLog("[dsh-app] chroot plan unavailable; falling back to root PRoot", "system")
+                    val script = RootLaunch.wrap(planned, env.toMap(), builder.directory()?.absolutePath ?: context.filesDir.absolutePath)
+                    builder.command(script)
+                    env.clear()
+                }
+            } else {
+                // su starts a fresh environment: every planned value travels inside the script.
+                val script = RootLaunch.wrap(planned, env.toMap(), builder.directory()?.absolutePath ?: context.filesDir.absolutePath)
+                builder.command(script)
+                env.clear()
+            }
+        }
 
         readyReported = false
         if (directFallbackReason == DirectLaunch.INCOMPATIBLE) listener.onLog("[dsh-app] direct fallback: proot hard-link backing files need compatible launch; user preference and data retained", "system")
         if (directFallbackReason == DirectLaunch.FAILED) listener.onLog("[dsh-app] direct fallback: direct launch failed before with this runtime; turn Direct on again to retry", "system")
         if (directFallbackReason == TawcrootLaunch.FAILED) listener.onLog("[dsh-app] tawcroot fallback: tawcroot failed to start before with this runtime; turn tawcroot on again to retry", "system")
-        listener.onLog("[dsh-app] launch method: ${if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine) && safe) " (safe recovery)" else ""}", "system")
-        listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
+        listener.onLog("[dsh-app] launch method: ${if (chroot) "root-chroot" else if (root) "root-proot" else if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine) && safe) " (safe recovery)" else ""}", "system")
+        if (root) listener.onLog("[dsh-app] launching through su -c (kernel uid 0${if (chroot) ", chroot" else ""}; arguments and environment redacted)", "system")
+        else listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
         // stop() came in while this was being prepared: don't launch at all.
         if (stopping) {
             listener.onExit(this, 0, true)
@@ -248,6 +332,11 @@ class DshProcess(
             // An unexpected parent exit can leave tracees behind too. Keep the
             // controller's ownership until this UID sweep has finished.
             if (stopThread == null) killStrays()
+            // The engine is gone: stop leaving uid-0 files the app cannot write. The
+            // waiter runs this after the stopper (if any) has finished reaping.
+            // The next non-root start owns the uid-0 hand-back; a root exit
+            // itself needs no chown and must not add a su wait to stopping.
+            if (root) RootRunMarker.clear(context)
             listener.onExit(this, code, expectedExit)
         }
         // The port deadline starts only after a token. A stuck loader/Node can emit nothing.
@@ -354,13 +443,20 @@ class DshProcess(
         val p = process ?: return
         stopper = thread(name = "dsh-stop", isDaemon = true) {
             try {
-                val node = if (p.isAlive) guestRecord() else null
-                val proot = if (direct || tawc) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
-                if (node != null) signalOwned(node, OsConstants.SIGTERM)
-                else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
-                if (!waitExit(p, 5000) && proot != null) signalOwned(proot, OsConstants.SIGQUIT)
-                // Tawcroot needs no extra QUIT grace; retain PRoot and Direct's existing wait.
-                if (!tawc) waitExit(p, 2000)
+                if (root) {
+                    // An app UID cannot signal root PIDs: kill the exact tree by pid file and argv.
+                    if (RootLaunch.terminate(rootfs)) RootRunMarker.clear(context)
+                    if (p.isAlive) p.destroy()
+                    waitExit(p, 5000)
+                } else {
+                    val node = if (p.isAlive) guestRecord() else null
+                    val proot = if (direct || tawc) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
+                    if (node != null) signalOwned(node, OsConstants.SIGTERM)
+                    else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
+                    if (!waitExit(p, 5000) && proot != null) signalOwned(proot, OsConstants.SIGQUIT)
+                    // Tawcroot needs no extra QUIT grace; retain PRoot and Direct's existing wait.
+                    if (!tawc) waitExit(p, 2000)
+                }
             } finally {
                 try {
                     if (p.isAlive) p.destroyForcibly()
@@ -372,6 +468,52 @@ class DshProcess(
                 }
             }
         }
+    }
+
+    /**
+     * Root runs write as uid 0. Nothing the app UID later does in that tree can write those
+     * files, so a non-root start hands them back. [reapRoot] additionally kills a root engine
+     * the app-UID scan cannot see.
+     */
+    private fun handBackOwnership(
+        reason: String,
+        reapRoot: Boolean = false,
+        timeoutMs: Long = RootOwnership.DEFAULT_TIMEOUT_MS,
+        engineOnly: Boolean = false,
+    ): Boolean {
+        if (!RootOwnership.pending(context)) return true
+        if (reapRoot && RootRunMarker.mayBeRunning(context, rootfs) && RootLaunch.terminate(rootfs)) {
+            RootRunMarker.clear(context)
+        }
+        val restored = RootOwnership.restoreResult(
+            if (engineOnly) ENGINE_PATHS.map { File(rootfs, it) }
+            else listOf(context.filesDir, File(context.cacheDir, "proot-tmp")),
+            AndroidProcess.myUid(),
+            timeoutMs = timeoutMs,
+            unmountUnder = if (engineOnly) emptyList() else listOf(rootfs),
+        )
+        val ok = restored.ok
+        if (ok && !engineOnly) RootOwnership.clearPending(context)
+        listener.onLog(
+            if (ok && engineOnly) "[dsh-app] root engine ownership handed back to the app UID ($reason)"
+            else if (ok) "[dsh-app] root ownership handed back to the app UID ($reason)"
+            else "[dsh-app] root ownership hand-back failed ($reason): ${restored.detail.ifBlank { "no su output" }}",
+            "system",
+        )
+        return ok
+    }
+
+    /** Maintenance paths (install/reset) run without a live instance; same hand-back as start. */
+    @Synchronized
+    internal fun recoverRootOwnership(reason: String, engineOnly: Boolean = false): Boolean {
+        if (!RootOwnership.pending(context)) return true
+        val ok = handBackOwnership(
+            reason,
+            reapRoot = true,
+            timeoutMs = if (engineOnly) RootOwnership.ENGINE_TIMEOUT_MS else RootOwnership.MAINTENANCE_TIMEOUT_MS,
+            engineOnly = engineOnly,
+        )
+        return if (engineOnly) ok else !RootOwnership.pending(context)
     }
 
     private fun waitExit(p: Process, millis: Long): Boolean {
@@ -486,6 +628,21 @@ class DshProcess(
     }
 
     private fun reapStraysLocked(allowObservationGap: Boolean): CleanupResult {
+        if (root) {
+            // Root processes are invisible to the app-UID scan. The root shell finds them
+            // by this rootfs' pid file and `--rootfs=` argument, so another install is safe.
+            // The marker avoids a su /proc scan on every normal start; a
+            // leftover pid file also triggers it so engines from older builds
+            // (before the marker) are still reaped. terminate below verifies
+            // each PID against this rootfs before killing it.
+            if (!RootRunMarker.mayBeRunning(context, rootfs)) {
+                return CleanupResult(true, false, canPruneTemp = true)
+            }
+            val ran = RootLaunch.terminate(rootfs)
+            if (ran) RootRunMarker.clear(context)
+            if (!ran) listener.onLog("[dsh-app] root cleanup unavailable; the root grant may have been revoked", "system")
+            return CleanupResult(ran, false, canPruneTemp = ran)
+        }
         val myPid = AndroidProcess.myPid()
         val roots = setOf(rootfs.absolutePath, rootfs.canonicalPath)
         val deadline = System.nanoTime() + 2_000_000_000L

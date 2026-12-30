@@ -66,6 +66,65 @@ Future<String?> installAgentBackend(DshClient client, String backend, {required 
   }
 }
 
+/// Fetches and installs [backend]'s newest tool version. [onLine] gets the
+/// installer's latest output line; the result says whether it changed.
+Future<AgentInstallResult> updateAgentBackend(DshClient client, String backend, {required ValueChanged<String> onLine}) async {
+  final channel = client.openAgentChannel();
+  final progress = channel.installProgress.listen((update) {
+    final line = update.text?.trim();
+    if (update.backend == backend && line != null && line.isNotEmpty) onLine(line);
+  });
+  try {
+    return await channel.updateBackend(backend);
+  } finally {
+    unawaited(progress.cancel());
+    unawaited(channel.dispose());
+  }
+}
+
+/// Checks [backend]'s installed and newest upstream versions without installing.
+Future<AgentUpdateInfo> checkAgentUpdate(DshClient client, String backend) async {
+  final channel = client.openAgentChannel();
+  try {
+    return await channel.checkUpdateBackend(backend);
+  } finally {
+    unawaited(channel.dispose());
+  }
+}
+
+/// A completed update check and when it ran, so cached results can say how old
+/// they are without changing the Host wire shape.
+class AgentUpdateCheck {
+  const AgentUpdateCheck({required this.info, required this.at});
+
+  final AgentUpdateInfo info;
+  final DateTime at;
+}
+
+/// The latest update check for [backend] on the active Host; null without a
+/// connection. Rechecked when the page is opened or after an update.
+final agentUpdateCheckProvider = FutureProvider.autoDispose.family<AgentUpdateCheck?, String>((ref, backend) async {
+  _cacheUpdateCheck(ref);
+  // A rescan that changes the installed version must recheck the upstream one.
+  ref.watch(agentBackendsProvider.select(
+    (snapshot) => snapshot.value?.backends.where((row) => row.id == backend).firstOrNull?.version,
+  ));
+  final connection = ref.watch(agentBackendsConnectionProvider);
+  if (connection == null) return null;
+  final info = await checkAgentUpdate(connection.client, backend);
+  return AgentUpdateCheck(info: info, at: DateTime.now());
+}, retry: (_, _) => null);
+
+/// The list and the settings page share one check; keep it briefly after the
+/// last surface leaves so switching between them does not hit the registry again.
+void _cacheUpdateCheck(Ref ref) {
+  final link = ref.keepAlive();
+  Timer? timer;
+  ref.onCancel(() => timer = Timer(const Duration(minutes: 10), link.close));
+  ref.onResume(() => timer?.cancel());
+  ref.onDispose(() => timer?.cancel());
+}
+
 /// What new chats with one agent start with; null picks leave it to the agent.
 @immutable
 class AgentChatDefaults {

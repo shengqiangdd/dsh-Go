@@ -16,5 +16,9 @@
   "slimStepSlimDetail": "Oculta lo que no vayas a usar",
   "slimPickTitle": "¿Qué prefieres ocultar?",
   "slimPickMessage": "Lo marcado se ocultará conservando tus datos. Puedes volver a mostrarlo en Ajustes › Interfaz.",
-  "slimPickConfirm": "Ocultar selección"
+  "slimPickConfirm": "Ocultar selección",
+  "slimPowerTitle": "Modo compacto y ahorro",
+  "slimPowerHint": "Oculta las secciones no esenciales (compañera, taberna, mascota y más), desactiva sonidos, vibración y efectos de movimiento y deja la frecuencia de refresco al sistema. El chat, los complementos y el motor siguen disponibles. Al desactivarlo se restauran la vista y los efectos predeterminados.",
+  "slimPowerAutoTitle": "Ajuste compacto automático con batería baja o calor",
+  "slimPowerAutoHint": "Si está activado, la batería baja/ahorro o el calor del dispositivo activan el modo compacto y lo restauran al mejorar; las elecciones manuales no se sobrescriben."
 }

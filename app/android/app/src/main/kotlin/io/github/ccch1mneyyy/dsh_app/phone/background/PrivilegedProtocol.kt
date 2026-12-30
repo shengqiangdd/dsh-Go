@@ -21,7 +21,7 @@ object Proto {
     const val OP_REPLAY_NAVIGATION = "replayNavigation"
     const val NAVIGATION = "navigation"
     // A running service whose revision differs is refused at connect and replaced (see the starters).
-    const val REVISION = "dsh-vdisplay-12"
+    const val REVISION = "dsh-vdisplay-13"
 
     // request keys
     const val OP = "op"
@@ -91,6 +91,11 @@ object Proto {
     const val DIR = "dir"
     const val WANT_IMAGE = "image"
     const val DETAIL = "detail"
+    /** `tap` only: false acknowledges the input without waiting for or reading a post-action screen. */
+    const val WAIT_SCREEN = "waitScreen"
+    /** `tap` only: tap these native bounds without re-reading the tree (reuse_screen). */
+    const val REUSE_TARGET = "reuseTarget"
+    const val REUSE_BOUNDS = "reuseBounds"
     /** Private auxiliary tap only; integer 1 requests revalidation on its existing fresh tree. */
     const val LOCAL_DISMISS = "localDismiss"
     /** Absolute elapsedRealtime in the same device boot, never a duration to restart at receipt. */

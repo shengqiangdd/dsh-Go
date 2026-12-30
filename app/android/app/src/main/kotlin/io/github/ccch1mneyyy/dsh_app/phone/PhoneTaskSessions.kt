@@ -73,6 +73,7 @@ class PhoneTaskSessions(
         internal var waitingUnknownApp = false
         internal var waitingSince: Long? = null
         internal var waitingOwner: PhoneTasks.Owner? = null
+        internal var backgroundQueued = false
         internal val heldApps = linkedSetOf<PhoneAppIdentity>()
         internal var holdsUnknownApp = false
         internal var parkEpoch: Long? = null
@@ -167,6 +168,8 @@ class PhoneTaskSessions(
     private var mainHolder: Task? = null
     // Retired/paused/draining holders remain here until their original cleanup succeeds.
     private val backgroundHolders = linkedSetOf<Task>()
+    // Background requests in arrival order. A task already holding a slot is not queued.
+    private val backgroundWaiters = linkedSetOf<Task>()
 
     private class Parked(val launch: Long, val domain: CompanionDomain?, val session: String, val taskId: Long, var lastRun: String, var idleSince: Long) {
         var releasing = false
@@ -179,6 +182,22 @@ class PhoneTaskSessions(
     private val removedHostSessions = hashSetOf<String>()
     private fun heldSlotCount() = backgroundHolders.size + parked.size
     fun backgroundHeldSlots(): Int = synchronized(lock) { heldSlotCount() }
+
+    /**
+     * The transport released every physical task screen (mode change/off). Parked receipts are
+     * stale after that and must not keep occupying capacity or the UI status.
+     */
+    fun forgetParkedAfterExternalRelease() {
+        val removed = synchronized(lock) {
+            val before = parked.size
+            val screens = parked.values.iterator()
+            while (screens.hasNext()) if (!screens.next().releasing) screens.remove()
+            val gone = parked.size != before
+            if (gone) lock.notifyAll()
+            gone
+        }
+        if (removed) changed()
+    }
 
     /** Setter barrier: old acquisitions finish before it returns; waiters re-read the new limit. */
     fun backgroundCapacityChanged() {
@@ -648,11 +667,19 @@ class PhoneTaskSessions(
     private fun blocked(task: Task) = task.sessionClosed || task.journalFailed || task.cancelling || task.retired != null || task.cleanupFailed || task.endRequested || task.sessionId != null && (task.stopped || task.sessionId in stoppedSessions)
     private fun stopped(admission: Admission? = null) = refusalOutput(PhoneTasks.STOPPED_MESSAGE + "。", admission)
 
-    private fun appBlockers(task: Task, known: Set<PhoneAppIdentity>, unknown: Boolean): List<Task> =
-        appHolders.filter { holder -> holder !== task && (unknown ||
-            known.isNotEmpty() && (holder.holdsUnknownApp || holder.heldApps.any { held ->
+    private fun appBlocks(holder: Task, task: Task, known: Set<PhoneAppIdentity>, unknown: Boolean): Boolean =
+        holder !== task && (unknown || known.isNotEmpty() &&
+            (holder.holdsUnknownApp || holder.heldApps.any { held ->
                 known.any { it.packageName == held.packageName || it.uid == held.uid }
-            })) }
+            }))
+
+    private fun appBlockers(task: Task, known: Set<PhoneAppIdentity>, unknown: Boolean): List<Task> =
+        appHolders.filter { appBlocks(it, task, known, unknown) }
+
+    private fun hasMandatoryBlockers(task: Task, needed: List<PhoneScreen>, known: Set<PhoneAppIdentity>,
+                                    unknown: Boolean): Boolean =
+        PhoneScreen.MAIN in needed && mainHolder != null && mainHolder !== task ||
+            appHolders.any { appBlocks(it, task, known, unknown) }
 
     private fun mandatoryBlockers(task: Task, needed: List<PhoneScreen>, known: Set<PhoneAppIdentity>, unknown: Boolean): Set<Task> =
         (listOfNotNull(mainHolder?.takeIf { PhoneScreen.MAIN in needed && it !== task }) +
@@ -689,25 +716,92 @@ class PhoneTaskSessions(
                 (limit > 0 || !needsBackgroundSlot(candidate, candidate.waitingScreens)) &&
                 candidate.tasks.isCurrent(owner)
         }
-        while (remaining.isNotEmpty()) {
-            val retainedBackground = backgroundHolders.count { it in remaining }
-            val removable = remaining.filter { candidate ->
-                mandatoryBlockers(candidate, candidate.waitingScreens, candidate.waitingApps,
-                    candidate.waitingUnknownApp).none { it in remaining } &&
-                    (!needsBackgroundSlot(candidate, candidate.waitingScreens) || limit > 0 && retainedBackground < limit)
+        if (task !in remaining) return false
+        val blockers = HashMap<Task, MutableSet<Task>>(remaining.size)
+        val dependents = HashMap<Task, MutableList<Task>>()
+        var retainedBackground = 0
+        for (candidate in remaining) {
+            if (candidate in backgroundHolders) retainedBackground++
+            val blockedBy = mandatoryBlockers(candidate, candidate.waitingScreens, candidate.waitingApps,
+                candidate.waitingUnknownApp).filterTo(linkedSetOf()) { it in remaining }
+            blockers[candidate] = blockedBy
+            for (blocker in blockedBy) dependents.getOrPut(blocker) { mutableListOf() }.add(candidate)
+        }
+        val ready = ArrayDeque<Task>()
+        val backgroundReady = linkedSetOf<Task>()
+        for (candidate in remaining) {
+            if (blockers.getValue(candidate).isEmpty()) {
+                if (needsBackgroundSlot(candidate, candidate.waitingScreens)) backgroundReady += candidate
+                else ready += candidate
             }
-            if (removable.isEmpty()) break
-            remaining.removeAll(removable.toSet())
+        }
+        fun removed(candidate: Task) {
+            if (!remaining.remove(candidate)) return
+            if (candidate in backgroundHolders) retainedBackground--
+            for (dependent in dependents[candidate].orEmpty()) {
+                val set = blockers.getValue(dependent)
+                if (set.remove(candidate) && set.isEmpty()) {
+                    if (needsBackgroundSlot(dependent, dependent.waitingScreens)) backgroundReady += dependent
+                    else ready += dependent
+                }
+            }
+        }
+        while (true) {
+            if (ready.isNotEmpty()) {
+                removed(ready.removeFirst())
+                continue
+            }
+            if (limit > 0 && retainedBackground < limit && backgroundReady.isNotEmpty()) {
+                val candidate = backgroundReady.first()
+                backgroundReady.remove(candidate)
+                removed(candidate)
+                continue
+            }
+            break
         }
         return task in remaining
     }
 
+    private fun enqueueBackground(task: Task) {
+        if (!task.backgroundQueued) {
+            task.backgroundQueued = true
+            backgroundWaiters += task
+        }
+    }
+
+    private fun dequeueBackground(task: Task): Boolean {
+        if (!task.backgroundQueued) return false
+        task.backgroundQueued = false
+        backgroundWaiters -= task
+        return true
+    }
+
+    /** A queued request that could take a slot now if one were free. */
+    private fun backgroundEligible(task: Task): Boolean {
+        val owner = task.waitingOwner ?: return false
+        if (!task.backgroundQueued || !task.running || !registered(task) || blocked(task) || task.closing || task.ending) return false
+        if (PhoneScreen.BACKGROUND !in task.waitingScreens || !needsBackgroundSlot(task, task.waitingScreens)) return false
+        if (!task.tasks.isCurrent(owner)) return false
+        return !hasMandatoryBlockers(task, task.waitingScreens, task.waitingApps, task.waitingUnknownApp)
+    }
+
+    /** FIFO: no later request can pass an earlier eligible one, so one session cannot starve another. */
+    private fun backgroundPriority(task: Task): Boolean {
+        for (waiter in backgroundWaiters) {
+            if (waiter === task) return true
+            if (backgroundEligible(waiter)) return false
+        }
+        return false
+    }
+
     private fun clearWaiting(task: Task) {
+        val wasQueued = dequeueBackground(task)
         task.waitingScreens = emptyList()
         task.waitingApps = emptySet()
         task.waitingUnknownApp = false
         task.waitingSince = null
         task.waitingOwner = null
+        if (wasQueued) lock.notifyAll()
     }
 
     private fun awaitResources(a: Admission, call: PhoneCore.PreparedCall): String? {
@@ -718,6 +812,7 @@ class PhoneTaskSessions(
         val started = clock()
         val until = started + 30_000
         val task = checkNotNull(a.task)
+        val background = needsBackgroundSlot(task, needed)
         fun current() = live(a) && !blocked(task) && task.tasks.isCurrent(call.owner)
         // Registry -> Admission; expiry never acquires registry. Claim and expiry are ordered
         // without holding either monitor across platform work.
@@ -726,24 +821,29 @@ class PhoneTaskSessions(
             call.borrowedMainForBackgroundOpen = call.borrowsMainForBackgroundOpen &&
                 PhoneScreen.MAIN in needed && mainHolder == null
             if (PhoneScreen.MAIN in needed) mainHolder = task
-            if (PhoneScreen.BACKGROUND in needed) backgroundHolders += task
+            if (PhoneScreen.BACKGROUND in needed) {
+                backgroundHolders += task
+                dequeueBackground(task)
+            }
             task.heldApps += known
             if (unknown) task.holdsUnknownApp = true
             if (known.isNotEmpty() || unknown) appHolders += task
             task.resourcesReleased = false
             task.resourceTaskId = call.owner.taskId
+            if (PhoneScreen.BACKGROUND in needed) lock.notifyAll()
             null
         }
         synchronized(lock) {
             if (remainingMs(a) <= 0) return deadlineOutput().text
             if (!current()) return PhoneTasks.STOPPED_MESSAGE
-            if (needsBackgroundSlot(task, needed) && hasParkedScreen(task)) return PARKED_MESSAGE
+            if (background && hasParkedScreen(task)) return PARKED_MESSAGE
             if ((task.heldApps + known).size > MAX_APPS_PER_SCOPE)
                 return "本任务最多可保留 16 个应用身份，请结束并清理本任务后再打开其他应用。" // l10n:keep agent resource result
             val limit = backgroundCapacity()
-            if (needsBackgroundSlot(task, needed) && limit == 0) return BACKGROUND_UNAVAILABLE
-            if (mandatoryBlockers(task, needed, known, unknown).isEmpty() &&
-                (!needsBackgroundSlot(task, needed) || heldSlotCount() < limit)) return acquire()
+            if (background && limit == 0) return BACKGROUND_UNAVAILABLE
+            if (background) enqueueBackground(task)
+            if (!hasMandatoryBlockers(task, needed, known, unknown) &&
+                (!background || heldSlotCount() < limit && backgroundPriority(task))) return acquire()
             // Whole request, not the first blocker: another holder can appear before wakeup.
             task.waitingScreens = needed
             task.waitingApps = known
@@ -753,22 +853,28 @@ class PhoneTaskSessions(
         }
         changed()
         try {
-            synchronized(lock) {
-                while (true) {
+            while (true) {
+                var evict: Parked? = null
+                synchronized(lock) {
                     if (remainingMs(a) <= 0) return deadlineOutput().text
                     if (!current()) return PhoneTasks.STOPPED_MESSAGE
                     val limit = backgroundCapacity()
-                    if (needsBackgroundSlot(task, needed) && limit == 0) return BACKGROUND_UNAVAILABLE
-                    if (needsBackgroundSlot(task, needed) && hasParkedScreen(task)) return PARKED_MESSAGE
-                    if (mandatoryBlockers(task, needed, known, unknown).isEmpty() &&
-                        (!needsBackgroundSlot(task, needed) || heldSlotCount() < limit)) return acquire()
+                    if (background && limit == 0) return BACKGROUND_UNAVAILABLE
+                    if (background && hasParkedScreen(task)) return PARKED_MESSAGE
+                    val free = !hasMandatoryBlockers(task, needed, known, unknown)
+                    if (free && (!background || heldSlotCount() < limit && backgroundPriority(task))) return acquire()
                     // Zero means unavailable for new slots, never a zero-threshold waiting cycle.
                     if (closedWaitSetContains(task, limit))
                         return "屏幕或应用资源形成等待环，本次没有操作。请结束或交还另一任务占用的资源后重试。" // l10n:keep agent resource result
-                    val left = until - clock()
-                    if (left <= 0) return "屏幕或应用资源正被另一个对话使用，已等待 30 秒，本次没有操作。请稍后再试或结束占用任务。" // l10n:keep agent resource result
-                    lock.wait(minOf(left, remainingMs(a), 1_000).coerceAtLeast(1))
+                    if (background && free && limit > 0 && heldSlotCount() >= limit && backgroundPriority(task))
+                        evict = claimParkedForEviction(task)
+                    if (evict == null) {
+                        val left = until - clock()
+                        if (left <= 0) return "屏幕或应用资源正被另一个对话使用，已等待 30 秒，本次没有操作。请稍后再试或结束占用任务。" // l10n:keep agent resource result
+                        lock.wait(minOf(left, remainingMs(a), 1_000).coerceAtLeast(1))
+                    }
                 }
+                if (evict != null) releaseParked(evict, claimed = true)
             }
         } finally {
             synchronized(lock) { clearWaiting(task) }
@@ -1044,15 +1150,28 @@ class PhoneTaskSessions(
         return true
     }
 
-    private fun releaseParked(screen: Parked, idleOnly: Boolean = false, dispatch: (() -> Unit) -> Unit = dispatchCleanup): Boolean {
+    /** Lock held: claim one idle screen of another session for an admitted background waiter. */
+    private fun claimParkedForEviction(task: Task): Parked? {
+        if (parked.values.any { it.releasing }) return null
+        val candidate = parked.values
+            .filter { !it.releasing && !it.cleanupFailed }
+            .minByOrNull { it.idleSince } ?: return null
+        candidate.releasing = true
+        return candidate
+    }
+
+    private fun releaseParked(screen: Parked, idleOnly: Boolean = false,
+                              dispatch: (() -> Unit) -> Unit = dispatchCleanup, claimed: Boolean = false): Boolean {
         synchronized(lock) {
             if (parked[screen.taskId] !== screen ||
                 idleOnly && clock() - screen.idleSince < PARK_IDLE_MS) return false
-            if (screen.releasing) {
-                if (!idleOnly) screen.closeRequested = true
-                return false
+            if (!claimed) {
+                if (screen.releasing) {
+                    if (!idleOnly) screen.closeRequested = true
+                    return false
+                }
+                screen.releasing = true
             }
-            screen.releasing = true
         }
         dispatch {
             var idleAttempt = idleOnly
@@ -1334,6 +1453,8 @@ class PhoneTaskSessions(
                     task.retired = task.tasks.snapshot()
                     if (!task.resourcesReleased || task.pending > 0 || task.running || task.closing || task.cancelling || task.journalRecord != null) retiring += task
                 }
+                records.forEach { it.backgroundQueued = false }
+                backgroundWaiters.clear()
                 entries.clear()
                 endedRuns.clear()
                 retainedRuns.clear()

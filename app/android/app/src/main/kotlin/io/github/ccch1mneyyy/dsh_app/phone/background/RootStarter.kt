@@ -187,7 +187,7 @@ internal class RootChannel(
     @Volatile private var supportedBackgroundLimit: Int,
     private val onFailure: (String) -> Unit = {},
 ) : PrivilegedChannel {
-    private val calls = PrivilegedCalls(if (peer == null) 1 else 3)
+    private val calls = PrivilegedCalls(if (peer == null) 1 else BackgroundPolicy.MAX_PARALLEL_LIMIT)
     init { peer?.let { process.installMux(it, calls::retire) } }
     override val backgroundLimit: Int get() = if (calls.alive()) supportedBackgroundLimit else 0
     override val resourcesGone: Boolean get() = calls.destroyConfirmed || process.processExited()

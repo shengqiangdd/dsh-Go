@@ -140,6 +140,9 @@ void main() {
     await container.read(dshPresenceProvider.notifier).start();
     final started = container.read(dshPresenceProvider).value!;
     expect((started.installed, started.running), (true, true));
+    expect(started.port, isNotNull);
+    expect(started.token, 'fake-token');
+    expect(started.usable, isTrue);
   }, skip: skip);
 
   test('installing without a way to install keeps what was known and says why', () async {

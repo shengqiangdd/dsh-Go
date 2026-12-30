@@ -133,11 +133,20 @@ function authorizedSignal(signal, revoked) {
   } };
 }
 
+// A credential never leaves over plaintext HTTP, except to this machine's own loopback.
+function secureEndpoint(raw) {
+  const url = new URL(raw);
+  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" ||
+    url.hostname === "::1" || url.hostname === "[::1]";
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) throw protocolError();
+  return url.href;
+}
+
 function endpointFor(account, operation) {
   const origin = new URL(account?.inferenceOrigin ?? OFFICIAL_ORIGIN);
   if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password ||
       origin.pathname !== "/" || origin.search || origin.hash) throw protocolError();
-  return new URL(`/v1/tools/${operation}`, origin).href;
+  return secureEndpoint(new URL(`/v1/tools/${operation}`, origin).href);
 }
 
 function readBody(req, limit, signal) {
@@ -375,7 +384,7 @@ export function createSpeechRoutes(ctx, { send, fetch: fetchImpl = globalThis.fe
         authorization = authorizedSignal(signal, credential.revoked);
         const ioSignal = authorization.signal;
         if (credential.revoked?.aborted) throw withdrawn(credential);
-        const response = await abortable(fetchImpl(credential.endpoint, {
+        const response = await abortable(fetchImpl(secureEndpoint(credential.endpoint), {
           method: "POST", body, signal: ioSignal, redirect: "manual",
           headers: { ...credential.headers, ...(tts ? { "content-type": "application/json" } : {}) },
         }), ioSignal);

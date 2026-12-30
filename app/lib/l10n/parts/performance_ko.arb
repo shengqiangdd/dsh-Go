@@ -9,6 +9,8 @@
   "performanceChoiceHint": "직접 선택한 펫과 엔진 설정이 우선 적용돼요",
   "performanceCooling": "발열을 낮추기 위해 효과를 줄이고 있어요. 온도가 내려가면 복구돼요",
   "performanceEffects": "인터페이스 효과",
+  "performanceSimplify": "인터페이스 효과 간소화",
+  "performanceSimplifyHint": "소리, 진동, 블러, 모든 모션 효과를 끕니다. 아래에서 항목별로 다시 켤 수 있어요",
   "performanceBlur": "글래스 블러",
   "performanceAnimations": "인터페이스 애니메이션",
   "performanceSystemMotion": "시스템의 '애니메이션 제거' 설정도 함께 따라요",

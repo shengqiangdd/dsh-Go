@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
+import '../../../state/agent_backends_scan_state.dart';
 import '../../../state/agent_channel_switch.dart';
 import '../../common/app_dialog.dart';
 import '../agent_live_card.dart' show confirmEndAgentSessions;
@@ -31,7 +32,7 @@ Future<bool> switchChannelWithNotice(
   try {
     result = await switchAgentChannel(ref, backend: backend, channel: channel, current: current);
   } on DshException catch (error) {
-    say(l10n.agentApiKeySwitchFailed(error.message));
+    say(l10n.agentApiKeySwitchFailed(agentDetectErrorReason(l10n, error)));
     return false;
   }
   Feel.finished();

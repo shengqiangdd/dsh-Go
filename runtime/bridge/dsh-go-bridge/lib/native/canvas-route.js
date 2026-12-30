@@ -44,6 +44,26 @@ const SECURITY_HEADERS = Object.freeze({
   "referrer-policy": "no-referrer",
 });
 
+// Same stance as the App's canvas host: the document runs in an opaque origin
+// (never allow-same-origin), so it cannot use the DSH web origin's cookie.
+const CANVAS_HTML_CSP = Object.freeze([
+  "sandbox allow-scripts",
+  "default-src 'self'",
+  "connect-src 'none'",
+  "img-src 'self' data: blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self'",
+  "font-src 'self' data:",
+  "media-src 'self' data: blob:",
+  "worker-src 'none'",
+  "frame-src 'none'",
+  "child-src 'none'",
+  "form-action 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+].join("; "));
+
 export class CanvasRoute {
   constructor(core, { fail, sendJson }) {
     this.core = core;
@@ -190,8 +210,10 @@ export class CanvasRoute {
     if (st.size > L.canvasFileBytes) this.fail(413, "too-large", `canvas file exceeds ${L.canvasFileBytes} bytes`);
     const bytes = await readFile(realFile);
     if (bytes.length > L.canvasFileBytes) this.fail(413, "too-large", `canvas file exceeds ${L.canvasFileBytes} bytes`);
+    const document = mediaType === "text/html" || mediaType === "image/svg+xml";
     res.writeHead(200, {
       ...SECURITY_HEADERS,
+      ...(document ? { "content-security-policy": CANVAS_HTML_CSP } : {}),
       "content-type": mediaType,
       "content-length": bytes.length,
     });

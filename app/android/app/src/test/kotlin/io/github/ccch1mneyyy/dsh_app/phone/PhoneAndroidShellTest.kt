@@ -17,6 +17,7 @@ class PhoneAndroidShellTest {
         var backend = "shizuku"
         var uid = 2000
         var policies = PhonePolicies()
+        var permission: String? = null
         var decision = Decision.ALLOW_ONCE
         var beforeConfirm: () -> Unit = {}
         var onConfirm: (ConfirmRequest) -> Unit = {}
@@ -47,6 +48,7 @@ class PhoneAndroidShellTest {
         val env = object : PhoneEnv {
             override fun enabled() = this@Fixture.enabled
             override fun policies() = this@Fixture.policies
+            override fun sessionPermission() = permission
             override fun isLocked() = locked
             override fun androidShell() = executor.takeIf { backendAvailable }
             override fun gate() = if (!gateAvailable) null else object : UserGate {
@@ -70,7 +72,7 @@ class PhoneAndroidShellTest {
             core.call(PhoneToolCatalog.ANDROID_SHELL, mapOf("command" to command) + extra)
         fun direct(owner: PhoneTasks.Owner) = PhoneAndroidShell.run(
             PhoneAndroidShell.Request("printf test", 100), owner, tasks, SerialWorker.Scope(),
-            env.androidShell(), env::enabled, env::isLocked, env::gate, PhoneUiText.DEFAULT)
+            env.androidShell(), env::enabled, env::isLocked, env::gate, PhoneUiText.DEFAULT, { policies })
         override fun close() { core.worker.shutdown() }
     }
 
@@ -167,15 +169,33 @@ class PhoneAndroidShellTest {
         }
     }
 
-    @Test fun taskAndAppWaiversAndAlwaysModeNeverSkipOrPersistShellConfirmation() {
+    @Test fun alwaysModeSkipsTheShellCardForOrdinaryCommandsButStillConfirmsRiskyOnes() {
         Fixture().use { f ->
             f.tasks.begin()
             f.tasks.waive()
             f.tasks.approve("example.app")
             f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
             repeat(2) { assertFalse(f.call().isError) }
-            assertEquals(2, f.asks.size)
+            assertEquals(0, f.asks.size)
             assertEquals(2, f.dispatches)
+            // 会删改文件的命令仍然要确认；没点允许就不会执行。
+            val risky = f.call("rm -rf /data/local/tmp/eta-test")
+            assertFalse(risky.isError)
+            assertEquals(1, f.asks.size)
+            assertEquals(3, f.dispatches)
+            assertEquals(true, f.asks.single().sentence.contains("需要确认"))
+        }
+    }
+
+    @Test fun alwaysModeNeverSkipsTheDangerousCommandBlock() {
+        Fixture().use { f ->
+            f.tasks.begin()
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            val out = f.call("rm -rf /sdcard")
+            assertTrue(out.isError)
+            assertEquals("dangerousCommand", (Json.parse(out.text) as Map<*, *>)["errorCode"])
+            assertEquals(0, f.asks.size)
+            assertEquals(0, f.executorCalls)
         }
     }
 
@@ -343,6 +363,19 @@ class PhoneAndroidShellTest {
         }
     }
 
+    @Test fun dangerousCommandIsRejectedBeforeConfirmationAndBackend() {
+        Fixture().use { f ->
+            for (command in listOf("rm -rf /", "cd / && rm -rf *", "sh -c 'rm -rf /'", "rm -rf /sdcard")) {
+                val out = f.call(command)
+                assertTrue("command=$command", out.isError)
+                assertEquals("dangerousCommand", (Json.parse(out.text) as Map<*, *>)["errorCode"])
+            }
+            assertEquals(0, f.executorCalls)
+            assertEquals(0, f.dispatches)
+            assertTrue(f.asks.isEmpty())
+        }
+    }
+
     @Test fun changedOwnerLockOrMasterBeforeConfirmationDoesNotAskOrDispatch() {
         assertRevocations(expectedAsks = 0) { f, revoke -> f.beforeConfirm = { revoke(f) } }
     }
@@ -435,4 +468,34 @@ class PhoneAndroidShellTest {
             "stdout" to "test", "stderr" to "", "timedOut" to false, "cancelled" to false,
             "truncated" to false, "errorCode" to null)
     }
+
+    @Test fun fullPermissionConversationSkipsTheShellCardForOrdinaryCommandsOnly() {
+        Fixture().use { f ->
+            f.tasks.begin()
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ASK)
+            f.permission = "danger-full-access"
+            assertFalse(f.call().isError)
+            assertEquals(0, f.asks.size)
+            assertEquals(1, f.dispatches)
+            // 会删改文件的命令仍要确认。
+            assertFalse(f.call("rm -rf /data/local/tmp/eta-test").isError)
+            assertEquals(1, f.asks.size)
+            // 危险规则仍直接拒绝。
+            val out = f.call("rm -rf /sdcard")
+            assertTrue(out.isError)
+            assertEquals("dangerousCommand", (Json.parse(out.text) as Map<*, *>)["errorCode"])
+            assertEquals(1, f.asks.size)
+        }
+    }
+
+    @Test fun workspaceWriteConversationStillConfirmsOrdinaryCommands() {
+        Fixture().use { f ->
+            f.tasks.begin()
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ASK)
+            f.permission = "workspace-write"
+            assertFalse(f.call().isError)
+            assertEquals(1, f.asks.size)
+        }
+    }
+
 }

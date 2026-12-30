@@ -84,6 +84,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
     @Volatile private var tidyingFiles = false
 
+    /** Why the next start would not run as root even though the user asked for it. */
+    @Volatile private var rootFallbackReason: String? = null
+
+    /** Why chroot fell back to root PRoot (preflight or a failed start). */
+    @Volatile private var rootChrootFallbackReason: String? = null
+
     @Volatile var phase: Phase = Phase.NOT_INSTALLED
         private set
     @Volatile private var baseUrl: String? = null
@@ -123,6 +129,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     )
     private val autoRestarts = ArrayDeque<Long>()
     @Volatile private var readyAt: Long? = null
+    @Volatile private var startupStartedAt: Long? = null
+    @Volatile private var lastStartupMs: Long? = null
+    @Volatile private var lastLaunchMethod: String? = null
+    private var installedInfoVersion: String? = null
+    private var installedInfoCache: JSONObject? = null
+    private var rollbackCheckVersion: String? = null
+    private var rollbackCheckValue = false
     @Volatile private var healthyAt: Long? = null
 
     /** The main profile as it was when the current normal run booted; becomes the LKG when healthy. */
@@ -195,12 +208,24 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     internal fun statusSnapshot(): Map<String, Any?> {
         val direct = directEngine()
         val tawc = tawcEngine()
+        val root = RootAccess.state(app)
+        val installedVersion = runCatching { installer.installedVersion() }.getOrNull()
+        val installedInfo = installedInfoFor(installedVersion)
+        val installedBaseId = installedInfo?.optJSONObject("upgrade")?.optString("baseId")?.takeIf { it.isNotEmpty() }
+        val bundledBaseId = runCatching { manifest.raw.optJSONObject("upgrade")?.optString("baseId")?.takeIf { it.isNotEmpty() } }.getOrNull()
         return mapOf(
             "abi" to (runCatching { manifest.abi }.getOrNull() ?: Build.SUPPORTED_ABIS.firstOrNull()),
             "bundledVersion" to runCatching { manifest.runtimeVersion }.getOrNull(),
-            "installedVersion" to runCatching { installer.installedVersion() }.getOrNull(),
-            "dshVersion" to runCatching { manifest.dshVersion }.getOrNull(),
-            "nodeVersion" to runCatching { manifest.nodeVersion }.getOrNull(),
+            "installedVersion" to installedVersion,
+            "runtimeCurrent" to runCatching { installer.isCurrent() }.getOrDefault(false),
+            "containerRollbackAvailable" to rollbackAvailableFor(installedVersion),
+            "baseId" to (installedBaseId ?: bundledBaseId),
+            "ubuntuVersion" to (installedInfo?.optString("ubuntuVersion")?.takeIf { it.isNotEmpty() }
+                ?: runCatching { manifest.raw.optString("ubuntuVersion").takeIf { it.isNotEmpty() } }.getOrNull()),
+            "dshVersion" to (installedInfo?.optString("dshVersion")?.takeIf { it.isNotEmpty() }
+                ?: runCatching { manifest.dshVersion }.getOrNull()),
+            "nodeVersion" to (installedInfo?.optString("nodeVersion")?.takeIf { it.isNotEmpty() }
+                ?: runCatching { manifest.nodeVersion }.getOrNull()),
             "phase" to phase.wire,
             "baseUrl" to baseUrl,
             "token" to token,
@@ -230,12 +255,44 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "tawcEngineActive" to (process?.executionMode == "tawcroot"),
             "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
                 tawc.saved != true && tawc.available),
+            "rootRuntimeEnabled" to rootRuntimeWanted(),
+            "rootRuntimeAvailable" to (root.suPath != null),
+            "rootRuntimeGranted" to root.granted,
+            "rootRuntimeStatus" to root.permission.wire,
+            "rootRuntimeActive" to (process?.root == true),
+            "rootRuntimeFallbackReason" to rootFallbackReason,
+            "rootLaunchMode" to rootLaunchMode(),
+            "rootChrootActive" to (process?.chroot == true),
+            "rootChrootFallbackReason" to rootChrootFallbackReasonNow(),
+            "lastStartupMs" to lastStartupMs,
+            "lastLaunchMethod" to lastLaunchMethod,
             "currentExecutionMode" to process?.executionMode,
             "launchSelectedMode" to lastLaunch?.selectedMode,
             "launchSpawned" to (lastLaunch?.spawned == true),
             "launchFailureReason" to lastLaunch?.failureReason,
             "tidyingFiles" to tidyingFiles,
         )
+    }
+
+    /** runtime.json is read on every status event; cache it by installed version. */
+    @Synchronized
+    private fun installedInfoFor(version: String?): JSONObject? {
+        if (version == null) return null
+        if (version == installedInfoVersion) return installedInfoCache
+        val info = runCatching { readRuntimeInfo(installer.rootfs) }.getOrNull()
+        installedInfoVersion = version
+        installedInfoCache = info
+        return info
+    }
+
+    @Synchronized
+    private fun rollbackAvailableFor(version: String?): Boolean {
+        if (version == null) return false
+        if (version == rollbackCheckVersion) return rollbackCheckValue
+        val available = runCatching { containerRollbackAvailable(installer.baseDir) }.getOrDefault(false)
+        rollbackCheckVersion = version
+        rollbackCheckValue = available
+        return available
     }
 
     private fun directEngine() = DirectLaunch.Preference(
@@ -258,6 +315,121 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
     private fun tawcEngineUnavailable(): String? =
         TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
+
+    private fun rootRuntimeWanted(): Boolean = prefs.getBoolean(K_ROOT_RUNTIME, false)
+
+    private fun rootLaunchMode(): String =
+        if (prefs.getString(K_ROOT_LAUNCH, "proot") == "chroot") "chroot" else "proot"
+
+    /** A chroot failure is remembered for one runtime; a new app build retries it. */
+    private fun rootChrootFailureScope(): String =
+        "${manifest.runtimeVersion}:$appVersionCode"
+
+    private val appVersionCode: Long by lazy {
+        val info = app.packageManager.getPackageInfo(app.packageName, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+    }
+
+    private fun rootChrootFailedForRuntime(): Boolean =
+        prefs.getString(K_ROOT_CHROOT_FAILED, null) == rootChrootFailureScope()
+
+    private fun rootChrootFallbackReasonNow(): String? =
+        process?.chrootFallbackReason ?: rootChrootFallbackReason ?: when {
+            rootRuntimeWanted() && rootLaunchMode() == "chroot" && rootChrootFailedForRuntime() -> "chrootFailed"
+            else -> null
+        }
+
+    /** User-triggered root/chroot probe; runs off the main thread because su can prompt. */
+    fun checkChroot(onDone: (Map<String, Any?>) -> Unit) {
+        worker.execute {
+            val su = RootAccess.suPath()
+            val tools = mapOf(
+                "nsenter" to File("/system/bin/nsenter").canExecute(),
+                "unshare" to File("/system/bin/unshare").canExecute(),
+                "chroot" to File("/system/bin/chroot").canExecute(),
+                "mount" to File("/system/bin/mount").canExecute(),
+                "sh" to File("/system/bin/sh").canExecute(),
+            )
+            val preflight = ChrootLaunch.preflight(installer.rootfs, android.os.Process.myPid())
+            val result = mapOf(
+                "su" to (su != null),
+                "suPath" to su,
+                "tools" to tools,
+                "preflight" to preflight,
+                "rootLaunchMode" to rootLaunchMode(),
+                "fallbackReason" to rootChrootFallbackReasonNow(),
+            )
+            main.post { onDone(result) }
+        }
+    }
+
+    /** PRoot (default) or kernel chroot for the root runtime; takes effect on the next start. */
+    @Synchronized fun setRootLaunchMode(mode: String, onDone: (Throwable?) -> Unit) {
+        try {
+            require(mode == "proot" || mode == "chroot") { "unknown root launch mode" }
+            check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) {
+                "stop the engine before changing its launch method"
+            }
+        } catch (error: Throwable) {
+            main.post { onDone(error) }
+            return
+        }
+        worker.execute {
+            val error = try {
+                prefs.edit()
+                    .putString(K_ROOT_LAUNCH, mode)
+                    .remove(K_ROOT_CHROOT_FAILED)
+                    .apply()
+                rootChrootFallbackReason = null
+                null
+            } catch (e: Throwable) {
+                e
+            }
+            val publishError = runCatching { emitStatus() }.exceptionOrNull()
+            main.post { onDone(error ?: publishError) }
+        }
+    }
+
+    /**
+     * Eta's root contract: an explicit switch asks the manager once; a later start only
+     * reads the remembered grant and falls back to the app identity when it is gone.
+     */
+    @Synchronized fun setRootRuntime(enabled: Boolean, onDone: (Throwable?) -> Unit) {
+        try {
+            check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) {
+                "stop the engine before changing its launch method"
+            }
+        } catch (error: Throwable) {
+            main.post { onDone(error) }
+            return
+        }
+        worker.execute {
+            val error = try {
+                if (enabled) {
+                    val state = RootAccess.request(app)
+                    if (!state.granted) {
+                        throw IllegalStateException(
+                            when (state.permission) {
+                                RootPermission.UNAVAILABLE -> "no usable su on this device"
+                                RootPermission.TIMED_OUT -> "root authorization timed out"
+                                else -> "root permission was denied"
+                            },
+                        )
+                    }
+                }
+                prefs.edit().putBoolean(K_ROOT_RUNTIME, enabled).apply()
+                rootFallbackReason = null
+                null
+            } catch (e: Throwable) {
+                e
+            }
+            val publishError = runCatching { emitStatus() }.exceptionOrNull()
+            main.post { onDone(error ?: publishError) }
+        }
+    }
 
     private fun directEngineAvailable(): Boolean = runCatching {
         manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
@@ -410,10 +582,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             try {
                 log("[dsh-app] unpacking runtime ${manifest.runtimeVersion} (${manifest.abi})", "system")
                 val started = System.currentTimeMillis()
-                if (installer.rootfs.exists() &&
-                    !DshProcess(app, manifest, installer.rootfs, this).killStrays()) {
+                val prior = DshProcess(app, manifest, installer.rootfs, this)
+                if (installer.rootfs.exists() && !prior.killStrays()) {
                     throw RuntimeUpgradeBlocked("running")
                 }
+                check(prior.recoverRootOwnership("install", engineOnly = true)) { "root ownership hand-back failed; check the root grant and retry" }
                 if (dropKept) log("[dsh-app] installing without what could not be kept", "system")
                 safShare.withRootMutation {
                     installer.install(dropKept) { done, total ->
@@ -431,6 +604,161 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             } catch (e: Throwable) {
                 error = "install failed: ${e.message}"
                 log("[dsh-app] ${error}", "system")
+                setPhase(Phase.ERROR)
+                main.post { onDone(e) }
+            }
+        }
+    }
+
+    /**
+     * Installs an engine-layer archive without a new APK. The engine must be stopped
+     * (same rules as [install]); the caller decides whether anything is running and
+     * is responsible for starting the engine again afterwards. Success leaves the
+     * phase at INSTALLED with `rootfs.version` naming [runtimeVersion].
+     */
+    @Synchronized fun installEngineUpdate(
+        archive: File,
+        runtimeVersion: String,
+        sequence: Long,
+        baseId: String,
+        onDone: (Throwable?) -> Unit,
+    ) {
+        if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
+        if (phase == Phase.INSTALLING) return onDone(null)
+        if (process != null || resetting || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING)) {
+            return onDone(RuntimeUpgradeBlocked("running"))
+        }
+        if (runCatching { installer.installedVersion() }.getOrNull() == null) return onDone(RuntimeUpgradeBlocked("not_installed"))
+        if (!archive.isFile) return onDone(IllegalArgumentException("engine update archive missing"))
+        setPhase(Phase.INSTALLING)
+        worker.execute {
+            try {
+                log("[dsh-app] engine update $runtimeVersion (${manifest.abi})", "system")
+                val started = System.currentTimeMillis()
+                val prior = DshProcess(app, manifest, installer.rootfs, this)
+                if (installer.rootfs.exists() && !prior.killStrays()) {
+                    throw RuntimeUpgradeBlocked("running")
+                }
+                check(prior.recoverRootOwnership("install", engineOnly = true)) { "root ownership hand-back failed; check the root grant and retry" }
+                safShare.withRootMutation {
+                    installEngineUpdateArchive(
+                        base = installer.baseDir,
+                        archive = archive,
+                        runtimeVersion = runtimeVersion,
+                        abi = manifest.abi,
+                        sequence = sequence,
+                        expectedBaseId = baseId,
+                        bundledVersion = manifest.runtimeVersion,
+                        onProgress = { done, total ->
+                            emit(mapOf("type" to "progress", "step" to "extract", "done" to done, "total" to total))
+                        },
+                    )
+                }
+                log("[dsh-app] engine update ready in ${(System.currentTimeMillis() - started) / 1000}s", "system")
+                error = null
+                strikes = 0
+                failure = null
+                prefs.edit().putInt(K_STRIKES, 0).remove(K_FAILURE).apply()
+                setPhase(Phase.INSTALLED)
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
+                main.post { onDone(null) }
+            } catch (e: Throwable) {
+                error = "engine update failed: ${e.message}"
+                log("[dsh-app] $error", "system")
+                setPhase(Phase.ERROR)
+                main.post { onDone(e) }
+            }
+        }
+    }
+
+    /**
+     * Installs a downloaded base + engine pair (manual container update). The
+     * caller stops the engine and checks the idle gate; success leaves /root
+     * carried over and records the new container for [RuntimeInstaller.isCurrent].
+     */
+    @Synchronized fun installContainerUpdate(
+        baseArchive: File,
+        engineArchive: File,
+        runtimeVersion: String,
+        sequence: Long,
+        onDone: (Throwable?) -> Unit,
+    ) {
+        if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
+        if (phase == Phase.INSTALLING) return onDone(null)
+        if (process != null || resetting || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING)) {
+            return onDone(RuntimeUpgradeBlocked("running"))
+        }
+        if (runCatching { installer.installedVersion() }.getOrNull() == null) return onDone(RuntimeUpgradeBlocked("not_installed"))
+        if (!baseArchive.isFile || !engineArchive.isFile) return onDone(IllegalArgumentException("container update archive missing"))
+        setPhase(Phase.INSTALLING)
+        worker.execute {
+            try {
+                log("[dsh-app] container update $runtimeVersion (${manifest.abi})", "system")
+                val started = System.currentTimeMillis()
+                val prior = DshProcess(app, manifest, installer.rootfs, this)
+                if (installer.rootfs.exists() && !prior.killStrays()) {
+                    throw RuntimeUpgradeBlocked("running")
+                }
+                check(prior.recoverRootOwnership("install", engineOnly = true)) { "root ownership hand-back failed; check the root grant and retry" }
+                safShare.withRootMutation {
+                    installer.installContainer(
+                        baseArchive = baseArchive,
+                        engineArchive = engineArchive,
+                        runtimeVersion = runtimeVersion,
+                        abi = manifest.abi,
+                        sequence = sequence,
+                        onProgress = { done, total ->
+                            emit(mapOf("type" to "progress", "step" to "extract", "done" to done, "total" to total))
+                        },
+                    )
+                }
+                log("[dsh-app] container update ready in ${(System.currentTimeMillis() - started) / 1000}s", "system")
+                error = null
+                strikes = 0
+                failure = null
+                prefs.edit().putInt(K_STRIKES, 0).remove(K_FAILURE).apply()
+                setPhase(Phase.INSTALLED)
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
+                main.post { onDone(null) }
+            } catch (e: Throwable) {
+                error = "container update failed: ${e.message}"
+                log("[dsh-app] $error", "system")
+                setPhase(Phase.ERROR)
+                main.post { onDone(e) }
+            }
+        }
+    }
+
+    /** Restores the base/engine kept by the last manual container update; /root stays current. */
+    @Synchronized fun rollbackContainerUpdate(onDone: (Throwable?) -> Unit) {
+        if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
+        if (phase == Phase.INSTALLING) return onDone(null)
+        if (process != null || resetting || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING)) {
+            return onDone(RuntimeUpgradeBlocked("running"))
+        }
+        if (!containerRollbackAvailable(installer.baseDir)) return onDone(RuntimeUpgradeBlocked("rollback"))
+        setPhase(Phase.INSTALLING)
+        worker.execute {
+            try {
+                log("[dsh-app] rolling back container update", "system")
+                val started = System.currentTimeMillis()
+                val prior = DshProcess(app, manifest, installer.rootfs, this)
+                if (installer.rootfs.exists() && !prior.killStrays()) {
+                    throw RuntimeUpgradeBlocked("running")
+                }
+                check(prior.recoverRootOwnership("install", engineOnly = true)) { "root ownership hand-back failed; check the root grant and retry" }
+                safShare.withRootMutation { installer.rollbackContainer() }
+                log("[dsh-app] container rollback ready in ${(System.currentTimeMillis() - started) / 1000}s", "system")
+                error = null
+                strikes = 0
+                failure = null
+                prefs.edit().putInt(K_STRIKES, 0).remove(K_FAILURE).apply()
+                setPhase(Phase.INSTALLED)
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
+                main.post { onDone(null) }
+            } catch (e: Throwable) {
+                error = "container rollback failed: ${e.message}"
+                log("[dsh-app] $error", "system")
                 setPhase(Phase.ERROR)
                 main.post { onDone(e) }
             }
@@ -723,6 +1051,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         runSafe = safe
         val gen = ++runGen
         readyAt = null
+        startupStartedAt = SystemClock.elapsedRealtime()
         healthyAt = null
         synchronized(runTail) { runTail.clear() }
         setPhase(Phase.STARTING)
@@ -825,13 +1154,16 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val direct = directEngine()
                 val tawc = tawcEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
-                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
+                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed, rootRequested = rootRuntimeWanted(),
+                    rootChroot = rootRuntimeWanted() && rootLaunchMode() == "chroot" && !rootChrootFailedForRuntime()) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
                     )
                 }
+                rootFallbackReason = p.rootFallbackReason
+                rootChrootFallbackReason = p.chrootFallbackReason
                 if (phone) PhoneControl.get(app).launched(p.phoneMounted)
             } catch (e: Throwable) {
                 siwcStore?.close()
@@ -955,8 +1287,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 }
                 // A finished waiter may have reported incomplete cleanup. Captured identities
                 // outlive its launcher; do not retire their rootfs while any still remain.
-                val cleanup = DshProcess(app, manifest, installer.rootfs, this).reapStrays()
+                val prior = DshProcess(app, manifest, installer.rootfs, this)
+                val cleanup = prior.reapStrays()
                 check(cleanup.complete) { "runtime stop incomplete; retry reset after cleanup" }
+                check(prior.recoverRootOwnership("reset")) { "root ownership hand-back failed; check the root grant and retry" }
                 lastLaunch = null
                 try {
                     check(runtimeLogs.pauseDisk()) { "log reset pause timed out" }
@@ -1336,7 +1670,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             stopGen < runGen && !resetting) {
             managedSkillGate.ready(runGen, token)
         }
-        readyAt = SystemClock.elapsedRealtime()
+        val ready = SystemClock.elapsedRealtime()
+        readyAt = ready
+        lastStartupMs = startupStartedAt?.let { ready - it }
+        lastLaunchMethod = source.launchDiagnostics.selectedMode
         if (failure != null) {
             // This run got going, so the previous failure card is stale; strikes reset only when healthy.
             failure = null
@@ -1375,6 +1712,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             log("[dsh-app] DSH exited with code $code", "system")
             val tail = synchronized(runTail) { runTail.toList() }
             var f = CrashClassifier.classify(code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe, source.direct)
+            if (source.chroot && readyAt == null && !expected && stopGen < runGen) {
+                // A chroot that cannot bring DSH up keeps root identity but returns to root PRoot
+                // for this runtime; turning the mode on again gives it another try.
+                prefs.edit().putString(K_ROOT_CHROOT_FAILED, rootChrootFailureScope()).apply()
+                rootChrootFallbackReason = "chrootFailed"
+                log("[dsh-app] chroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with root PRoot", "system")
+                error = null
+                setPhase(Phase.STARTING)
+                restartNow("with root PRoot")
+                return
+            }
             if (readyAt == null && !expected && stopGen < runGen &&
                 SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted)) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
@@ -1514,6 +1862,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_WORKSPACE_RECOVERY = "workspaceRecovery"
         private const val K_SERVICE_RECOVERY = "serviceRecoveryOptions"
         private const val K_DIRECT_ENGINE = "directEngine"
+        private const val K_ROOT_RUNTIME = "rootRuntime"
+        private const val K_ROOT_LAUNCH = "rootLaunchMode"
+        /** Runtime version chroot failed to start with; root PRoot is used instead. */
+        private const val K_ROOT_CHROOT_FAILED = "rootChrootFailedRuntime"
         /** Runtime version Direct failed to launch with (see [SafePolicy.directLaunchFailed]). */
         private const val K_DIRECT_FAILED = "directEngineFailedRuntime"
         private const val K_TAWC_ENGINE = "tawcEngine"

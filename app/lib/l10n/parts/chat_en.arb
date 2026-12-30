@@ -13,6 +13,7 @@
   "chatQueuedAfterTurn": "Queued · Next turn",
   "chatSteering": "Steering",
   "chatQueued": "Queued",
+  "chatQueuedCount": "{count, plural, =1{1 queued message} other{{count} queued messages}}",
   "chatStoppingTurn": "Stopping this turn",
   "chatSending": "Sending",
   "chatSendNow": "Send now",
@@ -627,5 +628,13 @@
         "type": "String"
       }
     }
-  }
+  },
+  "chatSendDefaultTitle": "Send while generating",
+  "chatSendDefaultQueue": "Next turn",
+  "chatSendDefaultSteer": "Steer",
+  "chatSendDefaultHint": "A plain send while a reply is running is queued for the next turn by default; choose Steer to apply it at the next step, or Ask each time to pick every time. Long-press send still lets you pick for one message.",
+  "chatSendDefaultAsk": "Ask each time",
+  "agentRunningHintAsk": "Choose send mode",
+  "sendConversationTitle": "Send mode for this chat",
+  "sendConversationGlobal": "Follow global"
 }

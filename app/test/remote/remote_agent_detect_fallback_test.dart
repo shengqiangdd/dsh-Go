@@ -141,6 +141,34 @@ void main() {
         contains('45s elapsed'),
       );
     });
+
+    test('maps custom agent host errors to specific messages', () {
+      final zh = lookupL10n(AppLocale.zhCN);
+      expect(
+        agentCustomErrorReason(zh, const DshRemoteException('agent-backends/bad-request', 'bad agent')),
+        zh.agentCustomBadRequest,
+      );
+      expect(
+        agentCustomErrorReason(zh, const DshRemoteException('agent-backends/custom-agents-invalid', 'bad store')),
+        zh.agentCustomSettingsInvalid,
+      );
+      expect(
+        agentCustomErrorReason(zh, const DshRemoteException('agent-backends/unknown-custom-agent', 'gone')),
+        zh.agentCustomUnknown,
+      );
+    });
+
+    test('maps unknown or uninstalled agent backends to not installed', () {
+      final zh = lookupL10n(AppLocale.zhCN);
+      expect(
+        agentDetectErrorReason(zh, const DshRemoteException('agent-backends/unknown-backend', 'no such backend')),
+        contains(zh.agentBackendNotInstalled),
+      );
+      expect(
+        agentDetectErrorReason(zh, const DshRemoteException('agent-backends/not-installed', 'not installed')),
+        contains(zh.agentBackendNotInstalled),
+      );
+    });
   });
 
   testWidgets('AgentBackendSection shows specific failure reason and manual config recovers per SSH host', (

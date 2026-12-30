@@ -1,7 +1,8 @@
 package io.github.ccch1mneyyy.dsh_app.phone.background
 
 /** The real Host admission table. No platform work runs while its monitor is held. */
-internal class OwnerScopes<C : Any, R : Any>(private val limit: Int = 3, private val history: Int = 256) {
+internal class OwnerScopes<C : Any, R : Any>(private val limit: Int = BackgroundPolicy.MAX_PARALLEL_LIMIT,
+                                               private val history: Int = 256) {
     class Record<C>(val owner: String, val maintenance: Boolean, val core: C) {
         internal var busy = false
         internal var closing = false

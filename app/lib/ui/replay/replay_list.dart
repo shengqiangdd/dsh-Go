@@ -206,6 +206,7 @@ class _ReplayListState extends ConsumerState<ReplayList> {
             : SentAttachments.echoed(sessionId: replaySessionId, images: item.images, files: item.files),
       ),
       PendingRow() => const SizedBox.shrink(),
+      PendingQueueRow() => const SizedBox.shrink(),
       AssistantRow(:final item, :final showActions, :final footnote) => DshUiScope(
         sessionId: replaySessionId,
         messageId: item.id,
@@ -243,7 +244,7 @@ class _ReplayListState extends ConsumerState<ReplayList> {
 /// ChatList's spacing: 24 between turns, 8 within one, 0 between process
 /// lines, 12 before cards, 4 before a footnote.
 double replayGapBefore(ChatRow row, ChatRow? previous) {
-  bool isUser(ChatRow? r) => r is UserRow || r is PendingRow;
+  bool isUser(ChatRow? r) => r is UserRow || r is PendingRow || r is PendingQueueRow;
   bool isProcess(ChatRow? r) => switch (r) {
     ToolCallRow() || ToolGroupRow() || PeerTalkRow() || CommandNoticeRow() => true,
     AssistantRow(:final item) => item.text.trim().isEmpty && item.reasoning.trim().isNotEmpty,

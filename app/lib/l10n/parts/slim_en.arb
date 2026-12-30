@@ -23,5 +23,9 @@
   "slimStepSlimDetail": "Leave out what you won't use",
   "slimPickTitle": "What won't you use?",
   "slimPickMessage": "Ticked ones are put away with their data kept. Bring them back anytime in Settings › Interface.",
-  "slimPickConfirm": "Put these away"
+  "slimPickConfirm": "Put these away",
+  "slimPowerTitle": "Slim power mode",
+  "slimPowerHint": "Hides non-core areas (companion, tavern, pet and more), turns off sounds, haptics and motion effects, and lets the system choose the refresh rate. Core chat, plugins and engine stay available. Turning it off restores the settings from before it was enabled.",
+  "slimPowerAutoTitle": "Auto slim on low battery or heat",
+  "slimPowerAutoHint": "When on, system low-battery/power-save or thermal pressure enables Slim power and restores it when conditions clear; manual choices are not overwritten."
 }

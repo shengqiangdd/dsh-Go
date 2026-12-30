@@ -19,6 +19,7 @@ import 'hosts_state.dart';
 import 'models_state.dart';
 import 'notify_state.dart' show appForegroundProvider, callChatProvider, chatAlertsProvider;
 import 'run_pulse.dart';
+import 'send_behavior_state.dart';
 import 'sessions_state.dart';
 import 'session_detail_state.dart';
 import 'talk_days_state.dart';
@@ -1481,7 +1482,15 @@ class ChatController extends Notifier<ChatState> {
     }
 
     final running = state.running;
-    final effective = running ? (mode == SendMode.now ? SendMode.steer : mode) : SendMode.now;
+    final defaultMode =
+        ref.read(runningSendOverrideProvider)[sessionId] ?? ref.read(runningSendDefaultProvider);
+    final effective = running
+        ? (mode == SendMode.now
+              ? (defaultMode == RunningSendDefault.steer
+                    ? SendMode.steer
+                    : SendMode.queue)
+              : mode)
+        : SendMode.now;
     _pending = List.unmodifiable([
       ..._pending,
       PendingPrompt(

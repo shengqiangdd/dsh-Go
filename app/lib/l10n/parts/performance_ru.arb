@@ -9,6 +9,8 @@
   "performanceChoiceHint": "Ваши ручные настройки питомца и движка имеют приоритет",
   "performanceCooling": "Эффекты снижены до охлаждения устройства",
   "performanceEffects": "Эффекты интерфейса",
+  "performanceSimplify": "Упростить эффекты интерфейса",
+  "performanceSimplifyHint": "Отключить звуки, вибрацию, размытие и все анимации; каждый эффект можно вернуть ниже",
   "performanceBlur": "Размытие стекла",
   "performanceAnimations": "Анимации интерфейса",
   "performanceSystemMotion": "Также учитывать системное отключение анимаций",

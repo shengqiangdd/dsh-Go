@@ -9,6 +9,8 @@
   "performanceChoiceHint": "Tus ajustes manuales de mascota y motor tienen prioridad",
   "performanceCooling": "Reduciendo efectos hasta que el dispositivo se enfríe",
   "performanceEffects": "Efectos de interfaz",
+  "performanceSimplify": "Simplificar los efectos de interfaz",
+  "performanceSimplifyHint": "Desactiva sonidos, vibración, desenfoque y todos los efectos de movimiento; puedes volver a activarlos abajo",
   "performanceBlur": "Desenfoque de cristal",
   "performanceAnimations": "Animaciones de interfaz",
   "performanceSystemMotion": "También respeta el ajuste del sistema para quitar animaciones",

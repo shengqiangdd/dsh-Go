@@ -10,6 +10,8 @@
   "updateTileSkipped": "Skipped {version}",
   "updateTileNewVersion": "New: {version}",
   "updateTileUpToDate": "Up to date",
+  "updateTileForkBuild": "Custom build — official updates off",
+  "updateForkBuildNotice": "This is a custom build, so official app updates are disabled; install new builds manually.",
   "updateTileUnavailable": "Can’t check right now",
   "updateUpToDate": "You’re up to date",
   "updateCheckUnavailable": "Can’t check for updates right now. Try again later.",

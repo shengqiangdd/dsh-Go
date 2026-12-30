@@ -9,11 +9,11 @@ class MuxProtocolTest {
     private val peer = "00000000-0000-4000-8000-000000000001"
     private fun rejected(call: () -> Unit) { try { call(); fail("accepted malformed tuple") } catch (_: IOException) {} }
     @Test fun capabilityRequiresCompleteTypedCanonicalTuple() {
-        assertEquals(peer, MuxProtocol.capabilityPeer(1, 3, peer))
-        for (value in listOf(null, 1L, 0, 2, "1")) rejected { MuxProtocol.capabilityPeer(value, 3, peer) }
-        for (value in listOf(null, 3L, 1, 4, "3")) rejected { MuxProtocol.capabilityPeer(1, value, peer) }
+        assertEquals(peer, MuxProtocol.capabilityPeer(1, 5, peer))
+        for (value in listOf(null, 1L, 0, 2, "1")) rejected { MuxProtocol.capabilityPeer(value, 5, peer) }
+        for (value in listOf(null, 3L, 1, 4, 6, "5")) rejected { MuxProtocol.capabilityPeer(1, value, peer) }
         for (value in listOf(null, "1-1-1-1-1", "00000000-0000-4000-8000-00000000000A", 1))
-            rejected { MuxProtocol.capabilityPeer(1, 3, value) }
+            rejected { MuxProtocol.capabilityPeer(1, 5, value) }
     }
     @Test fun replyUsesExactPeerAndPositiveLongWithoutArrivalOrderAssumptions() {
         assertEquals(8L, MuxProtocol.responseId(1, peer, 8L, peer))

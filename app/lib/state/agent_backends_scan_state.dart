@@ -16,9 +16,11 @@ import '../l10n/l10n.dart';
 import 'agent_backend_state.dart';
 import 'agent_known_state.dart';
 import 'agent_live_state.dart';
+import 'agent_settings_state.dart';
 import 'connection_state.dart';
 import 'engine_error_text.dart';
 import 'hosts_state.dart';
+import 'model_channels_state.dart';
 
 String get _scanLang => appL10n.localeName.startsWith('zh') ? 'zh' : 'en';
 
@@ -35,6 +37,9 @@ String agentDetectErrorReason(L10n l10n, Object error) {
     return combine(l10n.agentOpenTimeout, error.message ?? '');
   }
   if (error is DshRemoteException) {
+    if (error.code == 'agent-backends/unknown-backend' || error.code == 'agent-backends/not-installed') {
+      return combine(l10n.agentBackendNotInstalled, error.message);
+    }
     final known = engineErrorReason(error);
     final msg = error.message.trim();
     if (known != null) return combine(known, msg);
@@ -188,7 +193,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
 
     ref.listen(agentBackendsRefreshProvider, (previous, next) {
       if (previous != null && next != previous && _activated) {
-        unawaited(rescan(force: true));
+        unawaited(rescan(force: true, refreshUpdates: false));
       }
     });
 
@@ -221,6 +226,10 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
   /// directory listings to pick up newly installed CLIs when returning to the
   /// window or revisiting the Agents page.
   Future<void> maybeRefresh({Duration cooldown = defaultCooldown}) async {
+    if (ref.read(activeHostProvider) != _host) {
+      ref.invalidate(agentBackendsProvider);
+      return;
+    }
     if (!_activated || _inFlight || !state.supported) return;
     final connection = _connection;
     if (connection == null || !connection.client.canReachAgentBackends) return;
@@ -232,24 +241,45 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
 
   /// Explicit user-triggered rescan (bypasses cooldown, keeps current list
   /// visible while refreshing).
-  Future<void> rescan({bool force = true}) async {
-    if (!_activated) {
+  Future<void> rescan({bool force = true, bool refreshUpdates = true}) async {
+    final host = ref.read(activeHostProvider);
+    if (host != _host) {
       ref.invalidate(agentBackendsProvider);
       return;
     }
-    if (_inFlight && (_inFlightForced || !force)) {
-      await _activeRun;
+    if (!_activated) {
+      ref.invalidate(agentBackendsProvider);
+      if (refreshUpdates) ref.invalidate(agentUpdateCheckProvider);
       return;
     }
-    await _runScan(force: force, allowSwr: false);
+    if (_inFlight && (_inFlightForced || !force)) {
+      try {
+        await _activeRun;
+      } finally {
+        if (refreshUpdates && ref.mounted && ref.read(activeHostProvider) == host) {
+          ref.invalidate(agentUpdateCheckProvider);
+        }
+      }
+      return;
+    }
+    try {
+      await _runScan(force: force, allowSwr: false);
+    } finally {
+      if (refreshUpdates && ref.mounted && ref.read(activeHostProvider) == host) {
+        ref.invalidate(agentUpdateCheckProvider);
+      }
+    }
   }
 
   /// Loads saved manual CLI path overrides for the active Host (combining
   /// locally remembered entries with any `overridePath` in the live snapshot).
   Future<Map<String, String>> loadManualPaths() async {
+    final host = ref.read(activeHostProvider);
+    if (host != _host) return {};
     final result = <String, String>{};
     try {
-      final raw = (await SharedPreferences.getInstance()).getString(manualPathsPrefsKey(_host));
+      final raw = (await SharedPreferences.getInstance()).getString(manualPathsPrefsKey(host));
+      if (ref.read(activeHostProvider) != host) return {};
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is Map) {
@@ -263,6 +293,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         }
       }
     } catch (_) {}
+    if (ref.read(activeHostProvider) != host) return {};
     if (state.snapshot case final snap?) {
       for (final backend in snap.backends) {
         if (backend.overridePath case final path? when path.trim().isNotEmpty) {
@@ -341,15 +372,15 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
   /// and immediately applies the returned detection row. Returns null on
   /// success, or an error message on failure.
   Future<String?> setBackendPath(String backendId, String? path) async {
-    final connection = _connection;
+    final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null || !connection.client.canReachAgentBackends) return '';
-    final host = _host;
+    final host = ref.read(activeHostProvider);
     final trimmed = path?.trim();
     final normalized = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
     try {
       final result = await connection.client.setAgentBackendPath(backendId, normalized);
       await _persistManualPath(host, backendId, normalized);
-      if (!ref.mounted) return null;
+      if (!ref.mounted || ref.read(activeHostProvider) != host) return null;
       final wasEmpty = state.snapshot == null;
       if (result.item case final item?) {
         applyBackendUpdate(item);
@@ -357,11 +388,10 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
       } else {
         unawaited(rescan(force: true));
       }
+      ref.invalidate(modelChannelsProvider);
       return null;
     } catch (error) {
-      if (error is DshException && error.message.trim().isNotEmpty) {
-        return error.message.trim();
-      }
+      if (!ref.mounted || ref.read(activeHostProvider) != host) return null;
       return agentDetectErrorReason(appL10n, error);
     }
   }
@@ -369,11 +399,12 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
   /// Toggles WSL CLI discovery on the Host (`settings.scanWsl`) and triggers a
   /// fresh scan so the WSL card and `WSL · <distro>` badges update immediately.
   Future<String?> setScanWsl(bool enabled) async {
-    final connection = _connection;
+    final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null || !connection.client.canReachAgentBackends) return '';
+    final host = ref.read(activeHostProvider);
     try {
       await connection.client.setAgentHostScanWsl(enabled);
-      if (!ref.mounted) return null;
+      if (!ref.mounted || ref.read(activeHostProvider) != host) return null;
       final current = state.snapshot;
       if (current?.wsl case final wsl?) {
         final nextWsl = AgentWslSnapshot(
@@ -387,7 +418,8 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
       unawaited(rescan(force: true));
       return null;
     } on DshException catch (error) {
-      return error.message;
+      if (!ref.mounted || ref.read(activeHostProvider) != host) return null;
+      return agentDetectErrorReason(appL10n, error);
     }
   }
 
@@ -447,7 +479,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         fromCache: false,
         lastCompletedAt: hasPhase2 ? state.lastCompletedAt : now,
       );
-      _rememberSnapshot(phase1, persist: !hasPhase2);
+      _rememberSnapshot(phase1, persist: !hasPhase2, host: host);
 
       if (!hasPhase2) return;
 
@@ -460,14 +492,14 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
           if (!ref.mounted || gen != _generation) return;
           if (cursor >= toProbe.length) return;
           final id = toProbe[cursor++];
-          await _probeOne(connection, id: id, force: force, generation: gen);
+          await _probeOne(connection, host: host, id: id, force: force, generation: gen);
         }
       }
 
       final workerCount = math.min(_maxProbeConcurrency, toProbe.length);
       await Future.wait([
         for (var i = 0; i < workerCount; i++) worker(),
-        if (shouldProbeWsl) _probeWsl(connection, force: force, generation: gen),
+        if (shouldProbeWsl) _probeWsl(connection, host: host, force: force, generation: gen),
       ]);
 
       if (!ref.mounted || gen != _generation) return;
@@ -479,7 +511,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         lastCompletedAt: completedAt,
       );
       if (state.snapshot case final finalSnap?) {
-        _rememberSnapshot(finalSnap, persist: true);
+        _rememberSnapshot(finalSnap, persist: true, host: host);
       }
     } catch (error, stackTrace) {
       if (!ref.mounted || gen != _generation) return;
@@ -528,7 +560,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
       fromCache: true,
       clearError: true,
     );
-    ref.read(knownAgentsProvider.notifier).keep(cached.backends);
+    _keepKnown(host, cached.backends);
   }
 
   /// Phase 1: tries `mode: 'fast'`; gracefully degrades to a normal full call
@@ -552,6 +584,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
 
   Future<void> _probeOne(
     HostConnection connection, {
+    required HostRef host,
     required String id,
     required bool force,
     required int generation,
@@ -586,7 +619,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         fromCache: false,
         clearError: true,
       );
-      ref.read(knownAgentsProvider.notifier).keep(updated.backends);
+      _keepKnown(host, updated.backends);
     } catch (error) {
       if (!ref.mounted || generation != _generation) return;
       final current = state.snapshot;
@@ -607,6 +640,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
   /// per-backend CLI probes. Rebuilds `wslMatches` across ALL backends.
   Future<void> _probeWsl(
     HostConnection connection, {
+    required HostRef host,
     required bool force,
     required int generation,
   }) async {
@@ -625,7 +659,7 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
         updated = updated.copyWith(live: response.live);
       }
       state = state.copyWith(snapshot: updated, fromCache: false);
-      ref.read(knownAgentsProvider.notifier).keep(updated.backends);
+      _keepKnown(host, updated.backends);
     } catch (_) {
       // Non-fatal: keep Phase 1 WSL snapshot without failing native CLI cards.
     }
@@ -702,14 +736,20 @@ class AgentBackendsScanController extends Notifier<AgentBackendsScanState> {
     wslMatches: matches,
   );
 
-  void _rememberSnapshot(AgentBackendsSnapshot snapshot, {required bool persist}) {
-    if (!ref.mounted) return;
-    ref.read(knownAgentsProvider.notifier).keep(snapshot.backends);
+  void _rememberSnapshot(AgentBackendsSnapshot snapshot, {required bool persist, HostRef? host}) {
+    final owner = host ?? _host;
+    if (!ref.mounted || ref.read(activeHostProvider) != owner) return;
+    _keepKnown(owner, snapshot.backends);
     if (!persist) return;
     final clean = _stripCheckingFromCache(snapshot);
-    ref.read(_agentBackendsMemoryCacheProvider)[_memoryKey(_host)] = clean;
-    final key = swrPrefsKey(_host);
+    ref.read(_agentBackendsMemoryCacheProvider)[_memoryKey(owner)] = clean;
+    final key = swrPrefsKey(owner);
     unawaited(_persistSwr(key, clean));
+  }
+
+  void _keepKnown(HostRef host, List<AgentBackendInfo> backends) {
+    if (!ref.mounted || ref.read(activeHostProvider) != host) return;
+    ref.read(knownAgentsProvider.notifier).keep(backends);
   }
 
   Future<void> _persistSwr(String key, AgentBackendsSnapshot snapshot) async {

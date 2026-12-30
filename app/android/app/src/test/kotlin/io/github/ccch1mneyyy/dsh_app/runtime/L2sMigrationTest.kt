@@ -22,7 +22,23 @@ class L2sMigrationTest {
     private val root = File(base, "rootfs").apply { mkdirs() }.canonicalFile
     private val store = File(root, "root/.l2s").apply { mkdirs() }.toPath()
 
-    @After fun cleanUp() { base.deleteRecursively() }
+    @After fun cleanUp() { deleteTree(base) }
+
+    /**
+     * Remove [target] without following symlinks. Kotlin's deleteRecursively()
+     * follows directory links, which would delete the contents of /sdcard or
+     * /root when a fixture links to them.
+     */
+    private fun deleteTree(target: File) {
+        val path = target.toPath()
+        if (!target.exists() && !Files.isSymbolicLink(path)) return
+        if (Files.isSymbolicLink(path)) {
+            Files.deleteIfExists(path)
+            return
+        }
+        if (target.isDirectory) target.listFiles()?.forEach { deleteTree(it) }
+        Files.deleteIfExists(path)
+    }
 
     private fun file(path: String, text: String, mode: String = "rw-r--r--"): File =
         File(root, path).apply {
@@ -168,6 +184,19 @@ class L2sMigrationTest {
         }
         assertEquals("host", outside.readText())
         assertEquals("r", text("etc/real"))
+    }
+
+    @Test fun cleanupDoesNotFollowDirectorySymlinks() {
+        val outside = kotlin.io.path.createTempDirectory("l2s-outside").toFile()
+        try {
+            File(outside, "keep").writeText("keep")
+            val link = File(root, "root/link-outside").apply { parentFile.mkdirs() }
+            Files.createSymbolicLink(link.toPath(), outside.toPath())
+            deleteTree(base)
+            assertTrue("cleanup must not follow the link", File(outside, "keep").exists())
+        } finally {
+            deleteTree(outside)
+        }
     }
 
     @Test fun permissionBitsAndModificationTimeCarryOverToEveryName() {
@@ -416,7 +445,7 @@ class L2sMigrationTest {
 
     @Test fun limitedCopiesResumeAfterFlushOrPublicationInterruption() {
         for (duringFlush in listOf(true, false)) {
-            base.listFiles()!!.forEach { it.deleteRecursively() }
+            base.listFiles()!!.forEach { deleteTree(it) }
             Files.createDirectories(store)
             file("root/source", "original")
             link("root/source", "root/kept/a")
@@ -503,7 +532,7 @@ class L2sMigrationTest {
         migrate(beforeRename = { steps++ })
         assertEquals(6, steps)
         for (stop in 0 until steps) {
-            base.listFiles()!!.forEach { it.deleteRecursively() }
+            base.listFiles()!!.forEach { deleteTree(it) }
             Files.createDirectories(store)
             val contents = fixture()
             var at = 0

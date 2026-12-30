@@ -520,9 +520,9 @@ class PatchDsh(unittest.TestCase):
         shipped = os.path.join(HERE, "..", "patches")
         pins = load(os.path.join(shipped, "pins.json"))
         for name in rtbuild.patch_names(shipped):
-            files = rtbuild.parse_unified_diff(read(os.path.join(shipped, name)))
-            self.assertTrue(files and all(hunks for _, hunks in files), name)
             for version, by_file in pins["patches"][name].items():
+                files = rtbuild.parse_unified_diff(read(rtbuild.patch_source(shipped, name, version)))
+                self.assertTrue(files and all(hunks for _, hunks in files), name)
                 self.assertEqual(sorted(by_file), sorted(rel for rel, _ in files), (name, version))
 
     def test_shipped_android_chain_is_the_ohos_prefix(self):
@@ -822,4 +822,3 @@ class PatchDsh(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
-

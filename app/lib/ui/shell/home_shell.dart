@@ -21,6 +21,7 @@ import '../../state/android_features.dart';
 import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
 import '../../state/hive_state.dart' show hiveAcrossBridgeProvider;
 import '../../state/quick_panel_state.dart';
+import '../../state/slim_power.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../bots/bot_alerts.dart';
@@ -55,6 +56,7 @@ import '../theme/theme.dart';
 import '../update/update_launch_check.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
 import '../web/dsh_web_launcher.dart';
+import '../web/web_target.dart';
 import 'adaptive/adaptive_layout.dart';
 import 'adaptive/adaptive_rail.dart';
 import 'adaptive/adaptive_scaffold.dart';
@@ -246,6 +248,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     final page = switch (destination) {
       // The active host's DSH Web, as every other 网页版 entry opens it.
       DrawerDestination.web => null,
+      // The official DSH Web's right-sidebar browser.
+      DrawerDestination.browser => null,
       DrawerDestination.remote => const RemoteScreen(),
       DrawerDestination.plugins => const PluginsScreen(),
       DrawerDestination.engine => const EngineScreen(),
@@ -254,7 +258,15 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.features => const AllFeaturesPage(),
     };
     if (page == null) {
-      openDshWeb(context, ref);
+      openDshWeb(
+        context,
+        ref,
+        // The official browser also opens from the start-page guide, so the
+        // entry does not wait for a session restore.
+        target: destination == DrawerDestination.browser
+            ? const DshWebTarget(rightbar: DshWebRightbar.browser)
+            : const DshWebTarget(),
+      );
     } else {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     }
@@ -314,6 +326,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
         const SystemActionsHost(),
         // How a reset asked for before the app reopened came out (draws nothing).
         const ResetReceiptHost(),
+        // Auto slim power under low battery / thermal pressure (draws nothing).
+        const SlimPowerAutoHost(),
       ],
     ],
     // Daily update check + install resume (draws nothing).

@@ -97,7 +97,7 @@ class _ChannelAgentViewState extends ConsumerState<ChannelAgentView> {
       ref.read(agentBackendsRefreshProvider.notifier).refresh();
       await ref.read(modelChannelsProvider.future).catchError((_) => null);
     } on DshException catch (error) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.agentApiKeySwitchFailed(error.message))));
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.agentApiKeySwitchFailed(agentDetectErrorReason(l10n, error)))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }

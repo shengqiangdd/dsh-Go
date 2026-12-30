@@ -42,6 +42,14 @@ final class PendingRow extends ChatRow {
   String get key => 'p${prompt.requestId}';
 }
 
+/// 多条等下一轮发送的消息:一个计数头,点开才展开各条气泡(DSH 的队列栏)。
+final class PendingQueueRow extends ChatRow {
+  const PendingQueueRow(this.prompts);
+  final List<PendingPrompt> prompts;
+  @override
+  String get key => 'pending-queue';
+}
+
 final class AssistantRow extends ChatRow {
   const AssistantRow(this.item, {this.showActions = false, this.footnote});
   final AssistantChatItem item;
@@ -528,11 +536,34 @@ List<ChatRow> deriveRows({
   for (final question in questions) {
     rows.add(QuestionRow(question));
   }
-  for (final prompt in pending) {
-    // DSH's own context for the model is nobody's message (the controller
-    // leaves it out already).
-    if (prompt.isEngineNote) continue;
-    rows.add(PendingRow(prompt));
+  // DSH's own context for the model is nobody's message (the controller
+  // leaves it out already).
+  final owned = [
+    for (final prompt in pending)
+      if (!prompt.isEngineNote) prompt,
+  ];
+  // 排下一轮的消息像 DSH 的队列栏:两条以上收进一个计数头,单条仍然
+  // 是独立气泡。失败提交和自动通知不进折叠组,它们需要被看见。
+  bool queuedForDock(PendingPrompt prompt) => prompt.queued && !prompt.failed && !prompt.isAutomatic;
+  final queue = [
+    for (final prompt in owned)
+      if (queuedForDock(prompt)) prompt,
+  ];
+  if (queue.length < 2) {
+    for (final prompt in owned) {
+      rows.add(PendingRow(prompt));
+    }
+  } else {
+    var folded = false;
+    for (final prompt in owned) {
+      if (queuedForDock(prompt)) {
+        if (folded) continue;
+        rows.add(PendingQueueRow(List.unmodifiable(queue)));
+        folded = true;
+      } else {
+        rows.add(PendingRow(prompt));
+      }
+    }
   }
   return rows;
 }

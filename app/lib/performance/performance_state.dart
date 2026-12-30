@@ -205,6 +205,31 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
     await p.remove(textScrambleKey);
     await p.remove(dynamicToolbarKey);
   });
+
+  /// Writes a whole preset at once (the slim/power switch). Null overrides
+  /// remove their key, so the next launch follows the mode again.
+  Future<void> applyPreset(PerformancePrefs next) async {
+    await _save((_) => next, (p) async {
+      await p.setString(modeKey, next.mode.name);
+      await p.setString(refreshRateKey, next.refreshRate.name);
+      await p.setBool(frameCacheKey, next.frameCache);
+      Future<void> override(String key, bool? value) async {
+        if (value == null) {
+          await p.remove(key);
+        } else {
+          await p.setBool(key, value);
+        }
+      }
+      await override(blurKey, next.blur);
+      await override(animationsKey, next.animations);
+      await override(fluidKey, next.fluid);
+      await override(progressiveBlurKey, next.progressiveBlur);
+      await override(textShimmerKey, next.textShimmer);
+      await override(textScrambleKey, next.textScramble);
+      await override(dynamicToolbarKey, next.dynamicToolbar);
+    });
+    if (ref.mounted) _sendFrameCache(next.frameCache);
+  }
 }
 
 final performancePrefsProvider = NotifierProvider<PerformancePrefsController, PerformancePrefs>(

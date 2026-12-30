@@ -83,11 +83,19 @@ class _HivePageState extends ConsumerState<HivePage> {
   @override
   void initState() {
     super.initState();
-    // 「刚刚」 does not stay so.
+    // 「刚刚」 does not stay so. Skip the tick while another route covers this
+    // page or the app is in the background: the labels refresh as soon as the
+    // page is visible again.
     _clock = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (_head == null) setState(() {});
+      if (_head == null && _clockVisible) setState(() {});
     });
   }
+
+  bool get _clockVisible =>
+      mounted &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      TickerMode.valuesOf(context).enabled &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
 
   @override
   void dispose() {

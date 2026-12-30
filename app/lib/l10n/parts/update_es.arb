@@ -10,6 +10,8 @@
   "updateTileSkipped": "Omitida {version}",
   "updateTileNewVersion": "Nueva: {version}",
   "updateTileUpToDate": "Al día",
+  "updateTileForkBuild": "Compilación personalizada: actualizaciones oficiales desactivadas",
+  "updateForkBuildNotice": "Esta es una compilación personalizada, así que las actualizaciones oficiales de la app están desactivadas; instala las nuevas compilaciones manualmente.",
   "updateTileUnavailable": "No se puede comprobar",
   "updateUpToDate": "Ya tienes la última versión",
   "updateCheckUnavailable": "No se pueden buscar actualizaciones ahora. Inténtalo más tarde.",

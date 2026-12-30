@@ -23,5 +23,9 @@
   "slimStepSlimDetail": "挑掉用不上的功能",
   "slimPickTitle": "哪些用不上？",
   "slimPickMessage": "勾上的会先收起来，数据都留着，随时能在 设置 › 界面 里打开。",
-  "slimPickConfirm": "收起所选"
+  "slimPickConfirm": "收起所选",
+  "slimPowerTitle": "精简省电模式",
+  "slimPowerHint": "隐藏伙伴、酒馆、桌宠等非核心入口，关闭音效、触感与动效，并跟随系统刷新率；核心对话、插件和引擎能力不受影响。关闭会恢复开启前的设置。",
+  "slimPowerAutoTitle": "低电量或高温时自动精简",
+  "slimPowerAutoHint": "开启后，系统低电量/省电模式或设备过热时自动启用精简省电，条件恢复后还原；手动切换不会被覆盖。"
 }

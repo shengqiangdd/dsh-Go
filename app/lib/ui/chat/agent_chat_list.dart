@@ -373,14 +373,10 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
     return switch (row) {
       UserRow(:final item, :final key) => _sent(item, key),
       // The same bubble the agent echoes, its pictures from this phone until then.
-      PendingRow(:final prompt) => UserBubble(
-        text: prompt.text,
-        attachments: prompt.attachments.isEmpty ? null : SentAttachments.pending(prompt.attachments),
-        pendingLabel: switch (prompt.mode) {
-          SendMode.steer => context.l10n.agentSendSteer,
-          SendMode.queue => context.l10n.agentQueued,
-          _ => context.l10n.chatSending,
-        },
+      PendingRow(:final prompt) => _pendingBubble(prompt),
+      PendingQueueRow(:final prompts) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final prompt in prompts) _pendingBubble(prompt)],
       ),
       AssistantRow(:final item, :final showActions, :final footnote) => _withImages(
         _reply(item, showActions: showActions, footnote: footnote),
@@ -434,6 +430,16 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       ),
     };
   }
+
+  Widget _pendingBubble(PendingPrompt prompt) => UserBubble(
+    text: prompt.text,
+    attachments: prompt.attachments.isEmpty ? null : SentAttachments.pending(prompt.attachments),
+    pendingLabel: switch (prompt.mode) {
+      SendMode.steer => context.l10n.agentSendSteer,
+      SendMode.queue => context.l10n.agentQueued,
+      _ => context.l10n.chatSending,
+    },
+  );
 }
 
 /// Provides [NativeMessageScope] around an external-agent reply and refreshes

@@ -192,6 +192,69 @@ class RuntimePlugin :
                     }
                 }
             }
+            "installEngineUpdate" -> {
+                val controller = ensureController()
+                val args = call.arguments as? Map<*, *>
+                val path = args?.get("path") as? String
+                val runtimeVersion = args?.get("runtimeVersion") as? String
+                val baseId = args?.get("baseId") as? String
+                val sequence = (args?.get("sequence") as? Number)?.toLong()
+                if (path == null || runtimeVersion == null || baseId == null || sequence == null) {
+                    result.error("engine_update_invalid", "path, runtimeVersion, baseId and sequence are required", null)
+                } else {
+                    val archive = java.io.File(path)
+                    val root = appContext.filesDir.canonicalFile
+                    if (!archive.canonicalFile.path.startsWith(root.path + java.io.File.separator)) {
+                        result.error("engine_update_invalid", "archive is outside app files", null)
+                    } else {
+                        controller.awaitInitialProbe()
+                        controller.installEngineUpdate(archive, runtimeVersion, sequence, baseId) { error ->
+                            if (error == null) result.success(null)
+                            else result.error(runtimeErrorCode(error, "engine_update_failed"), error.message, null)
+                        }
+                    }
+                }
+            }
+            "installContainerUpdate" -> {
+                val controller = ensureController()
+                val args = call.arguments as? Map<*, *>
+                val basePath = args?.get("basePath") as? String
+                val enginePath = args?.get("enginePath") as? String
+                val runtimeVersion = args?.get("runtimeVersion") as? String
+                val sequence = (args?.get("sequence") as? Number)?.toLong()
+                if (basePath == null || enginePath == null || runtimeVersion == null || sequence == null) {
+                    result.error("container_update_invalid", "basePath, enginePath, runtimeVersion and sequence are required", null)
+                } else {
+                    val baseArchive = java.io.File(basePath)
+                    val engineArchive = java.io.File(enginePath)
+                    val root = appContext.filesDir.canonicalFile
+                    val prefix = root.path + java.io.File.separator
+                    val inside = listOf(baseArchive, engineArchive).all {
+                        it.canonicalFile.path.startsWith(prefix) && it.isFile
+                    }
+                    if (!inside) {
+                        result.error("container_update_invalid", "archives must be app files", null)
+                    } else {
+                        controller.awaitInitialProbe()
+                        controller.installContainerUpdate(baseArchive, engineArchive, runtimeVersion, sequence) { error ->
+                            if (error == null) result.success(null)
+                            else result.error(runtimeErrorCode(error, "container_update_failed"), error.message, null)
+                        }
+                    }
+                }
+            }
+            "rollbackContainerUpdate" -> {
+                val controller = ensureController()
+                controller.awaitInitialProbe()
+                controller.rollbackContainerUpdate { error ->
+                    if (error == null) result.success(null)
+                    else result.error(runtimeErrorCode(error, "container_rollback_failed"), error.message, null)
+                }
+            }
+            "checkChroot" -> {
+                val controller = ensureController()
+                controller.checkChroot { probe -> result.success(probe) }
+            }
             "start" -> {
                 val controller = ensureController()
                 val env = (call.argument<Map<String, Any?>>("env") ?: emptyMap())
@@ -284,6 +347,14 @@ class RuntimePlugin :
                 } catch (error: IllegalStateException) {
                     result.error("launch_method_unavailable", error.message, null)
                 }
+            }
+            "setRootRuntime" -> ensureController().setRootRuntime(call.argument<Boolean>("enabled") == true) { error ->
+                if (error == null) result.success(null)
+                else result.error(runtimeErrorCode(error, "root_runtime_unavailable"), error.message, null)
+            }
+            "setRootLaunchMode" -> ensureController().setRootLaunchMode(call.argument<String>("mode") ?: "proot") { error ->
+                if (error == null) result.success(null)
+                else result.error(runtimeErrorCode(error, "root_launch_unavailable"), error.message, null)
             }
             "failureLog" -> result.success(ensureController().failureLog())
             "batteryExempt" -> {

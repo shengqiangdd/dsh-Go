@@ -13,6 +13,55 @@
   "agentSettingsUpdate": "Actualizar",
   "agentSettingsUpdateHint": "Esta versión es demasiado antigua; actualiza a la compatible con DSH Go",
   "agentSettingsUpdating": "Actualizando…",
+  "agentSettingsUpdateLatest": "Actualizar a la última versión",
+  "agentSettingsUpdateLatestHint": "Obtener la versión más reciente de la herramienta de este agente",
+  "agentSettingsUpdateNotStarted": "La actualización no se inició (ya se está actualizando o el host no está conectado)",
+  "agentSettingsInstallNotStarted": "La instalación no se inició (ya se está instalando o el host no está conectado)",
+  "agentSettingsUpToDate": "Ya está en la última versión",
+  "agentSettingsLastUpdate": "Última actualización",
+  "agentSettingsCheckAgain": "Comprobar de nuevo",
+  "agentBackendUpdateAvailable": "Actualización disponible",
+  "agentSettingsCheckingUpdate": "Comprobando actualizaciones…",
+  "agentSettingsUpdateAvailable": "Nueva versión {version}",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "Actual {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "No se pudieron comprobar las actualizaciones: {detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "Actualizado a {version}",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "No se pudo actualizar: {detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "Instalar",
   "agentSettingsUpdateUnsupported": "{name} no se puede actualizar automáticamente en este host",
   "agentSettingsGone": "Este host ya no tiene este agente",
@@ -50,6 +99,46 @@
   "agentApiKeysUnsupported": "Este host aún no admite claves API. Actualiza DSH Go allí y reintenta.",
   "agentsTitle": "Agentes",
   "agentsReady": "{count, plural, one{1 listo} other{{count} listos}}",
+  "agentsUpdateAll": "Actualizar todo",
+  "agentsUpdateAllCount": "Actualizar todo ({count})",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectedCount": "Actualizar ({count})",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectAll": "Seleccionar todo",
+  "agentsUpdateClearAll": "Deseleccionar todo",
+  "agentsUpdateAllDone": "Se actualizaron {count} agentes",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailed": "Se actualizaron {count} agentes; {failed} fallaron",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailedNames": "Fallaron: {names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": { "type": "String" }
+    }
+  },
+  "agentsUpdateAllSkipped": "No se iniciaron {count} actualizaciones (ya se está actualizando o el host no está conectado)",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "agentsInUse": "En uso",
   "agentsUse": "Chatear con él",
   "agentsNote": "Los agentes de programación se ejecutan en este host, cada uno con su cuenta o clave API.",
@@ -91,5 +180,26 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{1 minuto} other{{minutes} minutos}}",
   "agentLimitsMax": "Máximo simultáneo",
   "agentLimitsNote": "Solo se finalizan sesiones inactivas que no estén abiertas; las que trabajan o esperan tu confirmación no se cierran.",
-  "agentLimitsFailed": "No se pudo cambiar: {detail}"
+  "agentLimitsFailed": "No se pudo cambiar: {detail}",
+  "agentSettingsDshModel": "Usar un modelo de DSH",
+  "agentSettingsDshModelHint": "Entrega a este agente un proveedor de modelos configurado en DSH; el host convierte el protocolo automáticamente",
+  "agentSettingsDshModelEmpty": "DSH aún no tiene un proveedor de modelos que entregar",
+  "agentSettingsDshModelKeyMissing": "Este proveedor DSH no tiene una clave de API utilizable",
+  "agentSettingsDshModelUnsupported": "El protocolo de este proveedor DSH aún no es compatible",
+  "agentSettingsDshModelNotFound": "Este proveedor DSH ya no existe",
+  "agentSettingsDshModelModelsMissing": "Este proveedor DSH no tiene modelos disponibles",
+  "agentSettingsDshModelUnavailable": "La configuración de proveedores DSH no está disponible",
+  "agentSettingsDshModelNoKey": "{name} no tiene una clave API que entregar",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModelPickModel": "Elige un modelo",
+  "agentSettingsDshModelUpdated": "Se entregó {name} a este agente",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  }
 }

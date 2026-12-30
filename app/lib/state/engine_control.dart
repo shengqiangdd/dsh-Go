@@ -18,6 +18,11 @@ abstract final class EngineControl {
   /// Returns false when the stop did not finish, so no start was requested.
   static Future<bool> restart(ProviderContainer container, {EngineMode? mode}) => _restart(container, mode: mode);
 
+  /// Stops the local engine and waits for it to leave busy/running (20 s bound).
+  /// For callers that must stop without immediately starting again, such as an
+  /// engine-layer update (docs/design/engine-auto-update.md §4.2).
+  static Future<bool> stopAndWait(ProviderContainer container) => _stopAndWait(container);
+
   static Future<bool> _restart(ProviderContainer container, {EngineMode? mode}) async {
     final status = container.read(localRuntimeProvider).status;
     if (status.rootMaintenanceEnabled) return false;

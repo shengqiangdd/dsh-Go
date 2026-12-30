@@ -25,7 +25,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlin.concurrent.thread
 
-/** One request per connection, same UID only, with no TCP fallback. See siwc/store.mjs. */
+/** One request per connection, app uid or kernel uid 0 (root-mode engine) only, with no TCP fallback. See siwc/store.mjs. */
 internal class SiwcStoreBridge private constructor(
     private val directory: File,
     private val address: String,
@@ -86,7 +86,7 @@ internal class SiwcStoreBridge private constructor(
     }
 
     private fun handle(socket: LocalSocket) {
-        if (socket.peerCredentials.uid != Process.myUid()) return
+        if (!isEnginePeer(socket.peerCredentials.uid, Process.myUid())) return
         socket.soTimeout = 2_000
         val input = DataInputStream(socket.inputStream)
         val output = socket.outputStream

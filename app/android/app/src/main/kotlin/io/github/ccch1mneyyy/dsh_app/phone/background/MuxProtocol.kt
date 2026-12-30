@@ -4,7 +4,7 @@ import android.os.Bundle
 import java.io.IOException
 import java.util.UUID
 
-/** The actual three channels and both entries share the transport envelope, not resource receipts. */
+/** The actual channels and both entries share the transport envelope, not resource receipts. */
 internal object MuxProtocol {
     private val header = setOf(Proto.REQUEST_MUX_VERSION, Proto.PEER_INSTANCE, Proto.REQUEST_ID)
     private val reserved = header + Proto.MAX_IN_FLIGHT
@@ -15,7 +15,7 @@ internal object MuxProtocol {
 
     fun capability(response: Bundle, peer: String): Bundle = response.apply {
         if (get(Proto.OK) == true) {
-            putInt(Proto.REQUEST_MUX_VERSION, 1); putInt(Proto.MAX_IN_FLIGHT, 3); putString(Proto.PEER_INSTANCE, peer)
+            putInt(Proto.REQUEST_MUX_VERSION, 1); putInt(Proto.MAX_IN_FLIGHT, BackgroundPolicy.MAX_PARALLEL_LIMIT); putString(Proto.PEER_INSTANCE, peer)
         }
     }
     fun peer(cap: Bundle): String? {
@@ -23,14 +23,14 @@ internal object MuxProtocol {
         return capabilityPeer(cap.get(Proto.REQUEST_MUX_VERSION), cap.get(Proto.MAX_IN_FLIGHT), cap.get(Proto.PEER_INSTANCE))
     }
     fun capabilityPeer(version: Any?, limit: Any?, peer: Any?): String {
-        if (version !is Int || version != 1 || limit !is Int || limit != 3 || peer !is String ||
+        if (version !is Int || version != 1 || limit !is Int || limit != BackgroundPolicy.MAX_PARALLEL_LIMIT || peer !is String ||
             runCatching { UUID.fromString(peer).toString() == peer }.getOrDefault(false).not())
             throw IOException("identityChanged")
         return peer
     }
     fun optIn(peer: String) = Bundle().apply {
         putString(Proto.OP, Proto.OP_PROBE); putInt(Proto.REQUEST_MUX_VERSION, 1)
-        putInt(Proto.MAX_IN_FLIGHT, 3); putString(Proto.PEER_INSTANCE, peer)
+        putInt(Proto.MAX_IN_FLIGHT, BackgroundPolicy.MAX_PARALLEL_LIMIT); putString(Proto.PEER_INSTANCE, peer)
     }
     fun isOptIn(value: Bundle, expected: String): Boolean = value.keySet() == optInKeys &&
         value.get(Proto.OP) == Proto.OP_PROBE && peer(value) == expected

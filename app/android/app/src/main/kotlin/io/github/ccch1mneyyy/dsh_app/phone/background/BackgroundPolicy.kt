@@ -16,6 +16,13 @@ object BackgroundPolicy {
     /** Lowest Android the trusted, own-focus virtual display needs (OWN_FOCUS is 14+). */
     const val MIN_SDK = 34
 
+    /**
+     * Background displays admitted by default and the hard protocol ceiling. The protocol
+     * carries the same maximum in flight; keep the two values in one place.
+     */
+    const val DEFAULT_PARALLEL_LIMIT = 4
+    const val MAX_PARALLEL_LIMIT = 5
+
     enum class Unready { OFF, ANDROID, SWITCHING, CHANNEL, UNKNOWN_MODE }
 
     /**

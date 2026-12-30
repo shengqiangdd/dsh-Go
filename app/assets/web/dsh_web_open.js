@@ -13,7 +13,7 @@
 //                             experimental bundle), matched by the package
 //                             name or item id the page marks it with, else
 //                             by its title
-//   {rightbar: 'files'|'terminal'}  needs a session on screen
+//   {rightbar: 'browser'|'files'|'terminal'}  opens a right-sidebar entry
 //   {sidebar: true}           the sessions / workspaces sidebar
 //   {newSession: true}        a new conversation (the sidebar's 新会话)
 //
@@ -77,6 +77,7 @@
       installed: ['已安装', 'Installed'],
       connectors: ['连接器', 'Connectors'],
     },
+    browser: ['浏览器', 'Browser'],
     files: ['工作区文件', 'Workspace files'],
     terminal: ['新建终端', 'New terminal'],
     openSidebar: ['打开侧边栏', 'Open sidebar'],
@@ -387,7 +388,13 @@
 
   async function openRightbar(r, kind) {
     var rightbar = function () { return document.querySelector('[data-slot="rightbar"]'); };
-    var entryOf = function () { return byName(rightbar(), 'button', LABELS[kind] || []); };
+    var entryOf = function () {
+      var bar = rightbar();
+      if (!bar) return null;
+      // The guide entry carries its tab kind, independent of the UI language.
+      var direct = bar.querySelector('[data-sidebar-right-guide-entry="' + kind + '"]');
+      return direct || byName(bar, 'button', LABELS[kind] || []);
+    };
     // Collapsed: the session header's expand button. Open (remembered per
     // session): the start page's entry, or a new tab to get a start page.
     var first = await waitFor(function () {
@@ -547,6 +554,7 @@
       sessionStorage.setItem(PENDING, JSON.stringify(Object.assign({}, target, { hopped: true })));
       var url = new URL(location.href);
       url.searchParams.set(HOP_PARAM, String(Date.now()));
+      report(true, null);
       location.replace(url.toString());
     } catch (e) {
       return report(false, 'session');

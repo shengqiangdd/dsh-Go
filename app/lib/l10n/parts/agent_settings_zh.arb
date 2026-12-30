@@ -34,6 +34,55 @@
   "agentSettingsUpdate": "更新",
   "agentSettingsUpdateHint": "这个版本太旧，更新到 DSH Go 适配的版本",
   "agentSettingsUpdating": "正在更新…",
+  "agentSettingsUpdateLatest": "更新到最新版",
+  "agentSettingsUpdateLatestHint": "从上游获取这个 Agent 的最新工具版本",
+  "agentSettingsUpdateNotStarted": "更新没有开始（正在更新或主机未连接）",
+  "agentSettingsInstallNotStarted": "安装没有开始（正在安装或主机未连接）",
+  "agentSettingsUpToDate": "已是最新版本",
+  "agentSettingsLastUpdate": "上次更新",
+  "agentSettingsCheckAgain": "重新检查",
+  "agentBackendUpdateAvailable": "有更新",
+  "agentSettingsCheckingUpdate": "正在检查更新…",
+  "agentSettingsUpdateAvailable": "有新版本 {version}",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "当前 {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "检查更新失败：{detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "已更新到 {version}",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "更新失败：{detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "安装",
   "agentSettingsUpdateUnsupported": "这台主机上没法自动更新 {name}",
   "@agentSettingsUpdateUnsupported": {
@@ -118,6 +167,46 @@
       "count": { "type": "int" }
     }
   },
+  "agentsUpdateAll": "更新全部",
+  "agentsUpdateAllCount": "更新全部（{count}）",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectedCount": "更新（{count}）",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectAll": "全选",
+  "agentsUpdateClearAll": "取消全选",
+  "agentsUpdateAllDone": "已更新 {count} 个 Agent",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailed": "已更新 {count} 个 Agent，{failed} 个失败",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailedNames": "失败：{names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": { "type": "String" }
+    }
+  },
+  "agentsUpdateAllSkipped": "{count} 个更新没有开始（正在更新或主机未连接）",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "agentsInUse": "使用中",
   "agentsUse": "用它聊天",
   "agentsNote": "编程 Agent 在这台主机上运行，各用自己的账号或 API Key。",
@@ -188,6 +277,27 @@
   "@agentLimitsFailed": {
     "placeholders": {
       "detail": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModel": "从 DSH 更新模型",
+  "agentSettingsDshModelHint": "把 DSH 已配置的模型提供商交给这个 Agent，由本机自动转换协议",
+  "agentSettingsDshModelEmpty": "DSH 还没有可用的模型提供商",
+  "agentSettingsDshModelKeyMissing": "这个 DSH 提供商没有可用的 API Key",
+  "agentSettingsDshModelUnsupported": "这个 DSH 提供商的协议暂不支持",
+  "agentSettingsDshModelNotFound": "找不到这个 DSH 提供商",
+  "agentSettingsDshModelModelsMissing": "这个 DSH 提供商没有可用模型",
+  "agentSettingsDshModelUnavailable": "DSH 提供商设置当前不可用",
+  "agentSettingsDshModelNoKey": "{name} 没有可透传的 API Key",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModelPickModel": "选择模型",
+  "agentSettingsDshModelUpdated": "已把 {name} 交给这个 Agent",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
     }
   }
 }

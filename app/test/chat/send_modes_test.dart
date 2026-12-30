@@ -34,13 +34,19 @@ PendingPrompt prompt(
   resendable: resendable,
 );
 
-/// The pending line's text actions, left to right.
+/// The pending line's icon actions, left to right.
 List<String> pendingActions(WidgetTester tester) {
-  final buttons = find.descendant(of: find.byType(UserBubble), matching: find.byType(TextButton)).evaluate().toList()
+  final buttons = find
+      .descendant(
+        of: find.byType(UserBubble),
+        matching: find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip != null),
+      )
+      .evaluate()
+      .toList()
     ..sort(
       (a, b) => tester.getTopLeft(find.byWidget(a.widget)).dx.compareTo(tester.getTopLeft(find.byWidget(b.widget)).dx),
     );
-  return [for (final b in buttons) ((b.widget as TextButton).child! as Text).data!];
+  return [for (final b in buttons) (b.widget as IconButton).tooltip!];
 }
 
 void main() {
@@ -106,12 +112,12 @@ void main() {
     expect(find.text('排队中 · 本轮结束后发送'), findsOneWidget);
     expect(pendingActions(tester), ['立即发送', '改为插话', '撤回']);
 
-    await tester.tap(find.text('改为插话'));
+    await tester.tap(find.byTooltip('改为插话'));
     await pumpFrames(tester);
     final c = harness.controllers['s1']!;
     expect(c.steered, ['r1']);
 
-    await tester.tap(find.text('撤回'));
+    await tester.tap(find.byTooltip('撤回'));
     await pumpFrames(tester);
     expect(c.withdrawn, ['r1']);
     // Back in the composer for editing.
@@ -131,7 +137,7 @@ void main() {
     expect(find.text('插话 · 下一步生效'), findsOneWidget);
     expect(pendingActions(tester), ['立即发送', '撤回']);
 
-    await tester.tap(find.text('立即发送'));
+    await tester.tap(find.byTooltip('立即发送'));
     await pumpFrames(tester);
     expect(harness.controllers['s1']!.sentNow, ['r2']);
   });
@@ -151,7 +157,7 @@ void main() {
     expect(find.text('插话 · 下一步生效'), findsNothing);
     expect(pendingActions(tester), ['发送', '撤回']);
 
-    await tester.tap(find.text('发送'));
+    await tester.tap(find.byTooltip('发送'));
     await pumpFrames(tester);
     expect(harness.controllers['s1']!.sentNow, ['r4']);
   });
@@ -178,7 +184,65 @@ void main() {
     );
     await pumpScreen(tester, harness);
     expect(find.text('正在停止本轮'), findsOneWidget);
-    expect(find.text('撤回'), findsNothing);
+    expect(find.byTooltip('撤回'), findsNothing);
+  });
+
+  testWidgets('several queued messages fold behind a count and open on tap', (tester) async {
+    final harness = ChatHarness(
+      session: 's1',
+      states: {
+        's1': runningWith([
+          prompt('r6', '第一条排队消息', slot: InboxSlot.nextTurn, inboxId: 'q6', mode: SendMode.queue),
+          prompt('r7', '第二条排队消息', slot: InboxSlot.nextTurn, inboxId: 'q7', mode: SendMode.queue),
+        ]),
+      },
+    );
+    await pumpScreen(tester, harness);
+    expect(find.text('2 条排队消息'), findsOneWidget);
+    expect(find.text('第一条排队消息'), findsNothing);
+    expect(find.text('第二条排队消息'), findsNothing);
+    expect(find.byTooltip('撤回'), findsNothing);
+
+    await tester.tap(find.text('2 条排队消息'));
+    await pumpFrames(tester);
+    expect(find.text('第一条排队消息'), findsOneWidget);
+    expect(find.text('第二条排队消息'), findsOneWidget);
+    expect(find.byTooltip('立即发送'), findsNWidgets(2));
+    expect(find.byTooltip('改为插话'), findsNWidgets(2));
+    expect(find.byTooltip('撤回'), findsNWidgets(2));
+
+    await tester.tap(find.text('2 条排队消息'));
+    await pumpFrames(tester);
+    expect(find.text('第一条排队消息'), findsNothing);
+    expect(find.text('第二条排队消息'), findsNothing);
+    expect(find.byTooltip('撤回'), findsNothing);
+  });
+
+  testWidgets('an open queue stays open when another queued message arrives', (tester) async {
+    final first = prompt('r8', '第一条排队消息', slot: InboxSlot.nextTurn, inboxId: 'q8', mode: SendMode.queue);
+    final second = prompt('r9', '第二条排队消息', slot: InboxSlot.nextTurn, inboxId: 'q9', mode: SendMode.queue);
+    final harness = ChatHarness(
+      session: 's1',
+      states: {
+        's1': runningWith([first, second]),
+      },
+    );
+    await pumpScreen(tester, harness);
+    await tester.tap(find.text('2 条排队消息'));
+    await pumpFrames(tester);
+    expect(find.text('第一条排队消息'), findsOneWidget);
+
+    harness.controllers['s1']!.emit(
+      runningWith([
+        first,
+        second,
+        prompt('r10', '第三条排队消息', slot: InboxSlot.nextTurn, inboxId: 'q10', mode: SendMode.queue),
+      ]),
+    );
+    await pumpFrames(tester);
+    expect(find.text('3 条排队消息'), findsOneWidget);
+    expect(find.text('第一条排队消息'), findsOneWidget);
+    expect(find.text('第三条排队消息'), findsOneWidget);
   });
 
   testWidgets('a notice shows in info colours and can be dismissed', (tester) async {

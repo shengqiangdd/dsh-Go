@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
 import '../../state/android_features.dart';
@@ -130,6 +131,23 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
         SettingsSection(
           title: l10n.performanceEffects,
           children: [
+            SettingsTile(
+              key: const ValueKey('performance-simplify'),
+              title: l10n.performanceSimplify,
+              subtitle: l10n.performanceSimplifyHint,
+              chevron: false,
+              onTap: () async {
+                final feel = Feel.prefs.value;
+                await Feel.set(feel.copyWith(sounds: false, launchSound: false, haptics: false, streamHaptics: false));
+                await notifier.setBlur(false);
+                await notifier.setAnimations(false);
+                await notifier.setFluid(false);
+                await notifier.setProgressiveBlur(false);
+                await notifier.setTextShimmer(false);
+                await notifier.setTextScramble(false);
+                await notifier.setDynamicToolbar(false);
+              },
+            ),
             SettingsSwitchTile(
               key: const ValueKey('performance-blur'),
               spot: Spots.blur,

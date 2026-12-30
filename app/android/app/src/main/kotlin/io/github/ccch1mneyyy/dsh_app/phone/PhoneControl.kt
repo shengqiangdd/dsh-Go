@@ -30,6 +30,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.a11y.PhoneA11yService
 import io.github.ccch1mneyyy.dsh_app.phone.background.HandoffMoveState
 import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundControl
 import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundPreview
+import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundPolicy
 import io.github.ccch1mneyyy.dsh_app.phone.background.SecureSettingsGrant
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillReplayApps
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillReplaySelections
@@ -235,7 +236,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private val displaySelection = PhoneDisplaySelection()
     private val legacyObservations = PhoneTaskObservations(tasks)
     val core = PhoneCore(this, tasks, log, skillTrace = skillTrace,
-        onExecution = { owner -> selectExecution(tasks, owner) })
+        onExecution = { owner -> selectExecution(tasks, owner) },
+        onExecutionFinished = ::clearOverlayStatus)
     val notificationGate = NotificationGate(app) { text, ifCurrent -> setStatusLine(text, ifCurrent) }
     val prompts: PhonePrompts = PhonePrompts(app, tasks, ::isEnabled, ::isLocked, notificationGate, ::reopen, displaySelection, skillTrace::userIntervened) { id, session ->
         sessions.task(id)?.takeIf { it.sessionId == null || it.sessionId == session }?.tasks
@@ -385,6 +387,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val env = object : PhoneEnv by this@PhoneControl {
             override fun enabled(): Boolean = companion() || isEnabled()
             override fun gate(): UserGate = gate
+            override fun sessionPermission(): String? = PhoneSessionPermissions.get(sessionId)
             override fun onTaskStarted(owner: PhoneTasks.Owner) {} // Registry owns managed trace start.
             override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver? =
                 driverForTask(screen, task, owner)?.let { observations.bind(it, owner) }
@@ -396,7 +399,17 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         }
         task.addListener { state -> onSessionTask(task, state) }
         return PhoneCore(env, task, log, core.worker, skillTrace = skillTrace,
-            onExecution = { owner -> selectExecution(task, owner) })
+            onExecution = { owner -> selectExecution(task, owner) },
+            onExecutionFinished = ::clearOverlayStatus)
+    }
+
+    /** The floating control is a live-call indicator, not a permanent task status. */
+    private fun clearOverlayStatus(guard: ((() -> Unit) -> Boolean)?) {
+        if (guard == null) return
+        PhoneRegistry.overlayGate?.clearStatus { update ->
+            guard(update)
+            Unit
+        }
     }
 
     private fun onSessionTask(task: PhoneTasks, state: PhoneTasks.Snapshot) {
@@ -430,6 +443,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         BackgroundControl.get(app).also { bg ->
             // Never enter registry from a BackgroundControl callback's ownership monitor.
             bg.onStatusChanged = { ticker.execute { sessions.backgroundCapacityChanged() } }
+            bg.onTaskScreensReleased = { sessions.forgetParkedAfterExternalRelease() }
             bg.onPreviewChanged = { main.post { if (previewLazy.isInitialized()) preview.refresh() } }
             bg.localOcrAllowed = { target ->
                 isEnabled() && !isLocked() && target.packageName != app.packageName &&
@@ -776,30 +790,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val commit = PhoneReplyCommit()
         return PhoneCallWork(
             invoke = {
-                var publish: (() -> Unit)? = null
                 val reply = server.runCall(caller.callId, name, args, caller, { tool, input, _ ->
                     val output = sessions.run(admission, tool, input)
-                    val task = admission.task
-                    val ticket = displaySelection.ticket()?.takeIf { it.task === task?.tasks }
-                    val words = output.text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.take(160)
-                    if (task != null && ticket != null && words != null &&
-                        task.sessionId == caller.sessionId && task.runId == caller.runId) {
-                        val original = displaySelection.guard(ticket)
-                        // Capture this task, owner and selection now. The UI's
-                        // delayed runnable may never adopt a later selection.
-                        publish = {
-                            prompts.scoped(task.tasks, task.sessionId).status(words) { update ->
-                                synchronized(companionRunLock) {
-                                    if (companionRunEpoch != expectedEpoch || !isCurrent() || admission.expired ||
-                                        task.tasks.admissionEpoch() != admission.scopeEpoch) false
-                                    else original(update)
-                                }
-                            }
-                        }
-                    }
                     output
                 }, commit)
-                publish?.let { onStepReady(reply, it) }
                 reply
             },
             remainingMs = { sessions.remainingMs(admission) },
@@ -1366,7 +1360,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         lastStatus = report
         main.post {
             if (sinks.isEmpty()) return@post
-            val configuredLimit = existingBackground()?.configuredParallelLimit() ?: 1
+            val configuredLimit = existingBackground()?.configuredParallelLimit() ?: BackgroundPolicy.DEFAULT_PARALLEL_LIMIT
             val outgoing = capacityStatusForDelivery(s, configuredLimit)
             sinks.forEach { runCatching { it(outgoing) } }
             // Capture/lastStatus/revision stay on ticker; never splice a new limit into old facts.

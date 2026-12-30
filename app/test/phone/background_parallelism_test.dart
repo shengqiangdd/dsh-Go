@@ -24,6 +24,7 @@ Map<String, Object?> parallelStatus({int configured = 1, int effective = 1, int 
       'androidOk': true,
       'parallelism': {
         'v': 1,
+        'maxLimit': 5,
         'configuredLimit': configured,
         'effectiveLimit': effective,
         'heldSlots': held,
@@ -111,7 +112,9 @@ void main() {
   });
 
   test('unknown or contradictory native capacity never fabricates available slots', () {
-    final valid = <String, Object?>{'v': 1, 'configuredLimit': 3, 'effectiveLimit': 2, 'heldSlots': 1, 'reason': null};
+    final valid = <String, Object?>{
+      'v': 1, 'maxLimit': 5, 'configuredLimit': 3, 'effectiveLimit': 2, 'heldSlots': 1, 'reason': null,
+    };
     for (final bad in <Object?>[
       null,
       false,
@@ -119,10 +122,14 @@ void main() {
       {},
       {...valid, 'v': 1.0},
       {...valid, 'v': 2},
+      {...valid, 'maxLimit': 0},
+      {...valid, 'maxLimit': 6},
+      {...valid, 'maxLimit': '5'},
+      {...valid, 'maxLimit': 5.0},
       {...valid, 'configuredLimit': '3'},
       {...valid, 'configuredLimit': 2.0},
       {...valid, 'configuredLimit': 0},
-      {...valid, 'configuredLimit': 4},
+      {...valid, 'configuredLimit': 6},
       {...valid, 'configuredLimit': 1},
       {...valid, 'effectiveLimit': 1.0},
       {...valid, 'effectiveLimit': -1},
@@ -132,7 +139,7 @@ void main() {
       {...valid, 'reason': true},
       {...valid, 'heldSlots': 0.0},
       {...valid, 'heldSlots': -1},
-      {...valid, 'heldSlots': 4},
+      {...valid, 'heldSlots': 6},
     ]) {
       expect(BackgroundParallelism.parse(bad), isNull, reason: '$bad');
     }
@@ -149,6 +156,31 @@ void main() {
     for (final reason in ['resourceRecovery', 'peerUnsupported']) {
       expect(BackgroundParallelism.parse({...valid, 'effectiveLimit': 0, 'reason': reason}), isNull);
     }
+    final raised = BackgroundParallelism.parse({
+      ...valid, 'configuredLimit': 5, 'effectiveLimit': 5, 'heldSlots': 5,
+    });
+    expect(raised, isNotNull);
+    expect(raised!.maxLimit, 5);
+    expect(raised.configuredLimit, 5);
+    final legacy = Map<String, Object?>.from(valid)..remove('maxLimit');
+    expect(BackgroundParallelism.parse(legacy)!.maxLimit, 3);
+  });
+
+  testWidgets('native maxLimit exposes and saves five background slots', (tester) async {
+    final native = FakePhoneNative(status: parallelStatus(configured: 5, effective: 5, held: 0));
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    await openPhoneFold(tester, 'phone-dnd-options');
+    for (final limit in [4, 5]) {
+      await tester.scrollUntilVisible(
+        find.byKey(ValueKey('phone-background-limit-$limit')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(ValueKey('phone-background-limit-$limit')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const ValueKey('phone-background-limit-4')));
+    await settlePhone(tester);
+    expect(native.callsOf('setBackgroundParallelLimit').single.arguments, {'limit': 4});
   });
 
   testWidgets('explicit capacity selection saves and refreshes without connecting or operating a task', (tester) async {

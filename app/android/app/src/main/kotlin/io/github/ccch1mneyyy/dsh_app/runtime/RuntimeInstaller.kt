@@ -46,7 +46,12 @@ class RuntimeInstaller(
     fun installedVersion(): String? =
         if (!engineUpgrade.isPending() && rootfs.isDirectory && versionFile.isFile) versionFile.readText().trim().ifEmpty { null } else null
 
-    fun isCurrent(): Boolean = installedVersion() == manifest.runtimeVersion
+    fun isCurrent(): Boolean {
+        val installed = installedVersion() ?: return false
+        if (installed == manifest.runtimeVersion) return true
+        return engineUpdateIsCurrent(baseDir, manifest, installed) ||
+            containerUpdateIsCurrent(baseDir, manifest, installed)
+    }
 
     /** A current runtime skips install(), but an interrupted final cleanup can still need this. */
     fun cleanupCommittedUpgrade() = engineUpgrade.cleanupCommitted()
@@ -63,6 +68,14 @@ class RuntimeInstaller(
         // The transaction owns its payload outside staging. Finish it before any
         // cleanup, including when a different APK resumes this install.
         val recoveredVersion = engineUpgrade.recover()
+        // An APK install replaces the engine the record describes; it is stale now.
+        clearEngineUpdateRecord(baseDir)
+        clearContainerUpdateRecord(baseDir)
+        // A bundled APK runtime supersedes a manual container update and its rollback tree.
+        if (readContainerRollbackState(baseDir) != null) {
+            clearContainerRollbackState(baseDir)
+            File(baseDir, "rootfs.old").deleteRecursivelySafely()
+        }
         staging.deleteRecursivelySafely()
         // Recovery already installed this payload. A same-version repair without a journal still extracts.
         if (recoveredVersion == manifest.runtimeVersion) return
@@ -129,6 +142,39 @@ class RuntimeInstaller(
             activateRuntimeUpdate(baseDir, manifest.runtimeVersion, manifest.abi, manifest.raw,
                 keepDir, dropKept, sync = { timed("sync") { sync() } }, onLog = onLog)
         }
+    }
+
+    /**
+     * Replaces the rootfs with a downloaded base + engine pair. User /root is
+     * carried; system packages outside it are not. The caller stops the engine
+     * and checks the idle gate first.
+     */
+    internal fun installContainer(
+        baseArchive: File,
+        engineArchive: File,
+        runtimeVersion: String,
+        abi: String,
+        sequence: Long,
+        onProgress: (Long, Long) -> Unit = { _, _ -> },
+    ): ContainerUpdateRecord {
+        settleReset(baseDir, retiredDir, keepDir, dropFailed = false, sync = sync)
+        return installContainerArchives(
+            base = baseDir,
+            baseArchive = baseArchive,
+            engineArchive = engineArchive,
+            runtimeVersion = runtimeVersion,
+            abi = abi,
+            sequence = sequence,
+            bundledVersion = manifest.runtimeVersion,
+            onProgress = onProgress,
+            sync = sync,
+        )
+    }
+
+    /** Restores the previous base/engine tree after a manual container update, keeping /root. */
+    internal fun rollbackContainer(): ContainerRollbackState {
+        settleReset(baseDir, retiredDir, keepDir, dropFailed = false, sync = sync)
+        return rollbackContainer(baseDir, sync = sync)
     }
 
     private inline fun <T> timed(phase: String, block: () -> T): T {
@@ -269,6 +315,7 @@ internal fun activateRootfs(
     dropKept: Boolean = false,
     sync: () -> Unit,
     syncDirectory: (File) -> Unit = ::syncDirectory,
+    keepOld: Boolean = false,
 ) {
     val rootfs = File(base, "rootfs")
     val staging = File(base, "staging")
@@ -292,7 +339,7 @@ internal fun activateRootfs(
         if (!carry.renameTo(home)) throw IllegalStateException("could not restore the user's home")
     }
     finishRootfsInstall(base, version, keep, dropKept, sync, syncDirectory)
-    retired.deleteRecursivelySafely()
+    if (!keepOld) retired.deleteRecursivelySafely()
 }
 
 private fun finishRootfsInstall(

@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.ccch1mneyyy.dsh_app.phone.Decision
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneAndroidShell
 import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
+import io.github.ccch1mneyyy.dsh_app.runtime.RootAccess
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -17,8 +18,10 @@ class AndroidShellController internal constructor(
 ) {
     constructor(context: Context, onChanged: () -> Unit = {}) : this(
         context = context,
-        rootUnlocked = { RootAccessGate.get(context).isUnlocked() },
-        refreshRootUnlocked = { RootAccessGate.get(context).refresh().unlocked },
+        // The Shell root backend is not gated by a host-root plugin: the app's own root
+        // grant (su) is the permission this channel needs, exactly as the phone root run.
+        rootUnlocked = { RootAccessGate.get(context).isUnlocked() || RootAccess.state(context).granted },
+        refreshRootUnlocked = { RootAccessGate.get(context).refresh().unlocked || RootAccess.state(context).granted },
         includePlatformBackends = true,
         onChanged = onChanged,
     )

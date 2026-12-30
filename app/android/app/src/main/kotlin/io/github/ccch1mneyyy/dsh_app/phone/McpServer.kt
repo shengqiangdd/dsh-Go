@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
+import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundPolicy
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.PhonePlanResult
 
 /** What a tool call returns to the model: one text block, optionally an image, and the MCP error flag. */
@@ -164,7 +165,9 @@ class McpServer(
         "capabilities" to mapOf(
             "tools" to mapOf("listChanged" to (unavailableTool != null)),
             "experimental" to mapOf(PhoneCaller.META_KEY to mapOf("v" to 1, "taskIsolation" to 1, "parallelLimit" to 1, "runLifecycle" to 1,
-                "backgroundParallelism" to mapOf("v" to 1, "maxLimit" to 3, "defaultLimit" to 1))),
+                "backgroundParallelism" to mapOf("v" to 1,
+                    "maxLimit" to BackgroundPolicy.MAX_PARALLEL_LIMIT,
+                    "defaultLimit" to BackgroundPolicy.DEFAULT_PARALLEL_LIMIT))),
         ),
         "serverInfo" to linkedMapOf("name" to "dsh-app-phone", "version" to serverVersion),
     )

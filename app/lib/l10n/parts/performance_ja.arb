@@ -9,6 +9,8 @@
   "performanceChoiceHint": "手動で選んだペットやエンジンの設定を優先します",
   "performanceCooling": "端末の温度が下がるまでエフェクトを軽減しています",
   "performanceEffects": "画面エフェクト",
+  "performanceSimplify": "画面エフェクトをまとめて簡素化",
+  "performanceSimplifyHint": "サウンド、触覚、ぼかし、すべてのモーション効果をオフにします。下の各項目から個別に戻せます",
   "performanceBlur": "ガラスぼかし",
   "performanceAnimations": "画面アニメーション",
   "performanceSystemMotion": "システムのアニメーション削除設定にも従います",

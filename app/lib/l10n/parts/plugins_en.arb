@@ -67,6 +67,39 @@
   "pluginsImportLocalTooLarge": "Package too large: max 32 MB compressed, 128 MB unpacked.",
   "pluginsImportLocalReadFailed": "Couldn’t read or save the package. Pick the file again.",
   "pluginsImportLocalOnly": "Can only import to this phone",
+  "pluginsInstallByLink": "Install from link",
+  "pluginsLinkHint": "Paste an npm package name, a Git repository link or a .tgz download link",
+  "pluginsLinkInvalid": "Enter an npm package name, a Git repository link or a .tgz download link.",
+  "pluginsLinkCheck": "Check",
+  "pluginsLinkChecking": "Checking…",
+  "pluginsLinkConfirm": "Installs on {host}. The plugin code runs in that engine; only install packages you trust.",
+  "@pluginsLinkConfirm": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLinkUnsupported": "This host can’t inspect plugins. Update DSH on the host first.",
+  "pluginsLinkInspectFailed": "Check failed: {message}",
+  "@pluginsLinkInspectFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLinkRefusedInvalid": "Invalid address",
+  "pluginsLinkRefusedAlready": "Already installed",
+  "pluginsLinkRefusedNotFound": "Plugin package not found",
+  "pluginsLinkRefusedNotPackage": "Not an npm package",
+  "pluginsLinkRefusedNotBundle": "Not a DSH plugin package",
+  "pluginsLinkRefusedNetwork": "Network unavailable",
+  "pluginsLinkRefusedUnknown": "Couldn’t read this package",
+  "pluginsLinkKindNpm": "npm package",
+  "pluginsLinkKindGit": "Git repository",
+  "pluginsLinkKindTarball": "Tarball",
+  "pluginsLinkKindOther": "Plugin package",
   "pluginsReplaceSkill": "Replace skill with the same name",
   "pluginsReplaceContent": "Replace existing content",
   "pluginsSafeModeInstallBlocked": "Can’t install plugins in Safe mode",
@@ -448,6 +481,25 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "pluginsInstallFromClipboard": "Install from clipboard",
+  "pluginsRollback": "Roll back to previous version",
+  "pluginsRollbackTitle": "Roll back {name} to the previous version?",
+  "pluginsRollbackBody": "It will reinstall: {spec}. The current version is replaced and plugin settings may change.",
+  "pluginsRollbackAction": "Roll back",
+  "@pluginsRollbackTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@pluginsRollbackBody": {
+    "placeholders": {
+      "spec": {
+        "type": "String"
       }
     }
   }

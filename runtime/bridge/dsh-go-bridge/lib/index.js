@@ -39,6 +39,7 @@ import { EXEC_HOST_CHANNEL_PATH } from './exec-hosts/channel.js';
 import { createExecHostRoutes } from './exec-hosts/routes.js';
 import { AGENTS_CHANNEL_PATH, AGENTS_ROOT, createAgentRoutes } from './agents/routes.js';
 import { mountAgentHost } from './agents/remote.js';
+import { createDshProviderCommands } from './agents/dsh-providers.js';
 import { mountHostTerminals } from './terminals/mount.js';
 import { createDshAsk } from './agents/dsh-ask.js';
 
@@ -182,19 +183,38 @@ function parseReport(body) {
   return report;
 }
 
+const BODY_TIMEOUT_MS = 30_000;
+
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     if (req.aborted || req.destroyed) return reject(new Error("request body was interrupted"));
     const chunks = [];
     let size = 0;
-    let over = false;
-    req.on("data", (chunk) => {
+    let settled = false;
+    const settle = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      req.off("data", onData);
+      req.off("end", onEnd);
+      req.off("error", onError);
+      if (error) {
+        // Stop reading at once: an oversized or stalled body must not hold the connection.
+        req.pause();
+        reject(error);
+      } else resolve(Buffer.concat(chunks));
+    };
+    const onData = (chunk) => {
       size += chunk.length;
-      if (size > limit) over = true;
-      else if (!over) chunks.push(chunk);
-    });
-    req.on("end", () => (over ? reject(Object.assign(new Error("body too large"), { status: 413 })) : resolve(Buffer.concat(chunks))));
-    req.on("error", reject);
+      if (size > limit) settle(Object.assign(new Error("body too large"), { status: 413 }));
+      else chunks.push(chunk);
+    };
+    const onEnd = () => settle(null);
+    const onError = (error) => settle(error);
+    const timer = setTimeout(() => settle(Object.assign(new Error("request body timed out"), { status: 408 })), BODY_TIMEOUT_MS);
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", onError);
   });
 }
 
@@ -462,9 +482,11 @@ export function apply(ctx, config) {
       let status = 0;
       try {
         const url = new URL(CANARY, webCtx.webServer.getOrigin());
+        // Only this machine's own loopback may skip certificate checks; anything else keeps TLS verification.
+        const ownLoopback = ["127.0.0.1", "localhost", "::1", "[::1]"].includes(url.hostname);
         status = await new Promise((resolve) => {
           const fetchOwn = url.protocol === "https:" ? httpsGet : httpGet;
-          const req = fetchOwn(url, { agent: false, timeout: 3000, rejectUnauthorized: false }, (res) => {
+          const req = fetchOwn(url, { agent: false, timeout: 3000, ...(ownLoopback ? { rejectUnauthorized: false } : {}) }, (res) => {
             res.resume();
             resolve(res.statusCode ?? 0);
           });
@@ -510,7 +532,11 @@ export function apply(ctx, config) {
 
     const nativeRoutes = createNativeRoutes(native, { beginUsage: usage.beginPlugin });
     const execHostRoutes = createExecHostRoutes(webCtx, { enabled: options.appExecHosts === true, send });
-    const agentRoutes = createAgentRoutes({ send, getHub: agentHost.getHub });
+    const agentRoutes = createAgentRoutes({
+      send,
+      getHub: agentHost.getHub,
+      commands: createDshProviderCommands(ctx, agentHost.getHub),
+    });
     let webDisposed = false;
     let pluginConfigPromise;
     let sessionDeletionPromise;

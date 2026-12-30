@@ -45,6 +45,8 @@ Export a diagnostics bundle when reporting bugs (version, device, bounded engine
 - **tawcroot fast launch** (on by default) and **Direct local engine launch** (off by default): under **Developer options** in **Diagnostics** (mutually exclusive). If either fails, the app falls back to compatible launch automatically without counting as a failed start or entering Safe mode, and reports the cause (**tawcroot failed to start** / **Direct launch failed** / **Fallback reason**). To retry, stop the engine first, then re-enable the switch.
 - **Tidying plugin files**: switching launch modes or upgrading may show **Tidying plugin files** once while converting hard links or old layouts into ordinary files; if storage is short it reports the deficit or uses compatible launch without losing files.
 
+**Run engine as root** is also under **Developer options**, off by default. When it is on, the app starts PRoot through `su -c`, so the container runs as real uid 0. The first enable asks your root manager for permission; a denial or timeout leaves the switch off. Root and Safe mode are mutually exclusive, and direct launch and tawcroot are paused while root is on. Root processes cannot be cleaned up as the app identity, so stopping the engine asks su to kill the exact tree for this rootfs. Turning the switch off restores the app identity on the next start; the app hands files written as root back to its own UID before stopping or reinstalling.
+
 ## The app can chat, but headless reports MISSING_CREDENTIAL
 
 `dsh --profile headless` runs a standalone one-shot task without the interactive credential store or DeepSeek account service, so it does not reuse the app's sign-in or saved keys.

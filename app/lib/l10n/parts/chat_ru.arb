@@ -13,6 +13,7 @@
   "chatQueuedAfterTurn": "В очереди · после этого хода",
   "chatSteering": "Корректировка",
   "chatQueued": "В очереди",
+  "chatQueuedCount": "{count, plural, one{{count} сообщение в очереди} few{{count} сообщения в очереди} many{{count} сообщений в очереди} other{{count} сообщения в очереди}}",
   "chatStoppingTurn": "Остановка хода",
   "chatSending": "Отправка",
   "chatSendNow": "Отправить сейчас",
@@ -447,5 +448,13 @@
   "chatRetrying": "Повтор…",
   "chatContinuing": "Продолжение…",
   "chatHtmlPage": "Веб-страница",
-  "chatHtmlFixMessage": "На странице «{title}» возникли ошибки:\n{errors}\nИсправьте их и снова выдайте полный HTML."
+  "chatHtmlFixMessage": "На странице «{title}» возникли ошибки:\n{errors}\nИсправьте их и снова выдайте полный HTML.",
+  "chatSendDefaultTitle": "Отправка во время генерации",
+  "chatSendDefaultQueue": "Следующий ход",
+  "chatSendDefaultSteer": "Вмешаться",
+  "chatSendDefaultHint": "Обычная отправка во время ответа по умолчанию ставится в очередь на следующий ход; выберите «Вмешаться», чтобы применить её на следующем шаге, или «Спрашивать каждый раз», чтобы выбирать при каждой отправке. Долгое нажатие на кнопку отправки по-прежнему позволяет выбрать способ для одного сообщения.",
+  "chatSendDefaultAsk": "Спрашивать каждый раз",
+  "agentRunningHintAsk": "Выберите способ отправки",
+  "sendConversationTitle": "Способ отправки в этом чате",
+  "sendConversationGlobal": "Как в общих настройках"
 }

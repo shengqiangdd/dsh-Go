@@ -351,7 +351,9 @@ export async function readPosixLoginShellEnv({
   const shell = ALLOWED_POSIX_SHELLS.has(name) ? rawShell : (platform === 'darwin' ? '/bin/zsh' : '/bin/sh');
   const shellName = basename(shell).toLowerCase();
   const mark = `__dsh_go_env_${randomBytes(6).toString('hex')}__`;
-  const script = `${shellSingleQuote(execPath)} -e 'process.stdout.write(process.env.DSH_GO_ENV_MARK+JSON.stringify(process.env)+process.env.DSH_GO_ENV_MARK)'`;
+  // The child inherits the sentinel used to delimit its output; stringifying
+  // that environment verbatim would cut the JSON at the sentinel itself.
+  const script = `${shellSingleQuote(execPath)} -e 'const clean={...process.env};delete clean.DSH_GO_ENV_MARK;delete clean.DSH_GO_SHELL_PROBE;process.stdout.write(process.env.DSH_GO_ENV_MARK+JSON.stringify(clean)+process.env.DSH_GO_ENV_MARK)'`;
 
   const attempts = (shellName === 'zsh' || shellName === 'bash')
     ? [['-i', '-l', '-c', script], ['-l', '-c', script]]

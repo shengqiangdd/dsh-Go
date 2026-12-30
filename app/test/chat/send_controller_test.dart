@@ -6,6 +6,7 @@ import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/send_behavior_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -325,10 +326,30 @@ void main() {
       expect(client.cancels, 0);
     });
 
-    test('running: "now" steers into the turn', () async {
+    test('running: a plain send queues for the next turn by default', () async {
       client.events.add(const SessionStatusEvent('s1', true));
       await settle();
       expect(state().running, isTrue);
+
+      await chat().send('用 pnpm');
+      expect(client.prompts.single.mode, PromptMode.queue);
+      expect(state().pending.single.mode, SendMode.queue);
+    });
+
+    test('running: explicit steer still joins the current turn', () async {
+      client.events.add(const SessionStatusEvent('s1', true));
+      await settle();
+      expect(state().running, isTrue);
+
+      await chat().send('用 pnpm', mode: SendMode.steer);
+      expect(client.prompts.single.mode, PromptMode.steer);
+      expect(state().pending.single.mode, SendMode.steer);
+    });
+
+    test('running: a conversation override can switch the default to steer', () async {
+      client.events.add(const SessionStatusEvent('s1', true));
+      await settle();
+      await container.read(runningSendOverrideProvider.notifier).set('s1', RunningSendDefault.steer);
 
       await chat().send('用 pnpm');
       expect(client.prompts.single.mode, PromptMode.steer);
@@ -391,7 +412,7 @@ void main() {
       client.promptResult = gate;
       final sending = chat().send('现在停止');
       await settle();
-      expect(state().pending.single.mode, SendMode.steer);
+      expect(state().pending.single.mode, SendMode.queue);
 
       // Back on screen or reconnected: a new follow makes this send the old
       // one's business. Its answer can never be matched to the bubble again.
@@ -408,7 +429,7 @@ void main() {
       await settle();
       expect(await chat().send('现在停止'), isTrue);
       await settle();
-      expect(state().pending.single.mode, SendMode.steer);
+      expect(state().pending.single.mode, SendMode.queue);
 
       // The Host's own baseline says it holds nothing and never echoed it.
       client.events.add(
@@ -427,7 +448,7 @@ void main() {
       await settle();
       final pending = state().pending.single;
       expect(pending.failed, isTrue);
-      expect(pending.mode, SendMode.steer);
+      expect(pending.mode, SendMode.queue);
     });
   });
 

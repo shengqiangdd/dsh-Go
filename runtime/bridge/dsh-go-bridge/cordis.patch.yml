@@ -188,3 +188,8 @@
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true
+# --- shared rows end ---
+# DSH Go reuses the official DSH Web right-sidebar browser. Web profiles ship it
+# disabled; enable it here so the app does not carry a second browser UI.
+- id: ui-sidebar-browser
+  disabled: false

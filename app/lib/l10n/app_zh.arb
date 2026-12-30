@@ -1973,6 +1973,9 @@
   "agentCustomAdd": "添加 Agent",
   "agentCustomAdding": "正在添加…",
   "agentCustomLoadFailed": "没能读取自定义 Agent",
+  "agentCustomBadRequest": "请填写名称和可执行命令",
+  "agentCustomSettingsInvalid": "自定义 Agent 配置无法读取",
+  "agentCustomUnknown": "这个自定义 Agent 已经不存在",
   "agentCustomPresets": "常用",
   "agentCustomCommand": "命令",
   "agentCustomCommandHelper": "在主机上运行，要先在主机上装好它。",
@@ -2233,6 +2236,55 @@
   "agentSettingsUpdate": "更新",
   "agentSettingsUpdateHint": "这个版本太旧，更新到 DSH Go 适配的版本",
   "agentSettingsUpdating": "正在更新…",
+  "agentSettingsUpdateLatest": "更新到最新版",
+  "agentSettingsUpdateLatestHint": "从上游获取这个 Agent 的最新工具版本",
+  "agentSettingsUpdateNotStarted": "更新没有开始（正在更新或主机未连接）",
+  "agentSettingsInstallNotStarted": "安装没有开始（正在安装或主机未连接）",
+  "agentSettingsUpToDate": "已是最新版本",
+  "agentSettingsLastUpdate": "上次更新",
+  "agentSettingsCheckAgain": "重新检查",
+  "agentBackendUpdateAvailable": "有更新",
+  "agentSettingsCheckingUpdate": "正在检查更新…",
+  "agentSettingsUpdateAvailable": "有新版本 {version}",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "当前 {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "检查更新失败：{detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "已更新到 {version}",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "更新失败：{detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "安装",
   "agentSettingsUpdateUnsupported": "这台主机上没法自动更新 {name}",
   "@agentSettingsUpdateUnsupported": {
@@ -2319,6 +2371,60 @@
       }
     }
   },
+  "agentsUpdateAll": "更新全部",
+  "agentsUpdateAllCount": "更新全部（{count}）",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentsUpdateSelectedCount": "更新（{count}）",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentsUpdateSelectAll": "全选",
+  "agentsUpdateClearAll": "取消全选",
+  "agentsUpdateAllDone": "已更新 {count} 个 Agent",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentsUpdateAllFailed": "已更新 {count} 个 Agent，{failed} 个失败",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "agentsUpdateAllFailedNames": "失败：{names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "agentsUpdateAllSkipped": "{count} 个更新没有开始（正在更新或主机未连接）",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agentsInUse": "使用中",
   "agentsUse": "用它聊天",
   "agentsNote": "编程 Agent 在这台主机上运行，各用自己的账号或 API Key。",
@@ -2399,6 +2505,31 @@
   "@agentLimitsFailed": {
     "placeholders": {
       "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsDshModel": "从 DSH 更新模型",
+  "agentSettingsDshModelHint": "把 DSH 已配置的模型提供商交给这个 Agent，由本机自动转换协议",
+  "agentSettingsDshModelEmpty": "DSH 还没有可用的模型提供商",
+  "agentSettingsDshModelKeyMissing": "这个 DSH 提供商没有可用的 API Key",
+  "agentSettingsDshModelUnsupported": "这个 DSH 提供商的协议暂不支持",
+  "agentSettingsDshModelNotFound": "找不到这个 DSH 提供商",
+  "agentSettingsDshModelModelsMissing": "这个 DSH 提供商没有可用模型",
+  "agentSettingsDshModelUnavailable": "DSH 提供商设置当前不可用",
+  "agentSettingsDshModelNoKey": "{name} 没有可透传的 API Key",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsDshModelPickModel": "选择模型",
+  "agentSettingsDshModelUpdated": "已把 {name} 交给这个 Agent",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -3818,6 +3949,14 @@
   "chatQueuedAfterTurn": "排队中 · 本轮结束后发送",
   "chatSteering": "插话中",
   "chatQueued": "排队中",
+  "chatQueuedCount": "{count} 条排队消息",
+  "@chatQueuedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chatStoppingTurn": "正在停止本轮",
   "chatSending": "发送中",
   "chatSendNow": "立即发送",
@@ -4891,6 +5030,14 @@
       }
     }
   },
+  "chatSendDefaultTitle": "生成中直接发送",
+  "chatSendDefaultQueue": "下一轮",
+  "chatSendDefaultSteer": "插话",
+  "chatSendDefaultHint": "生成中直接发送时默认排队到下一轮；选「插话」则在下一步生效，选「每次询问」则每次先选。长按发送键仍可临时选择。",
+  "chatSendDefaultAsk": "每次询问",
+  "agentRunningHintAsk": "发送时选择方式",
+  "sendConversationTitle": "本对话发送方式",
+  "sendConversationGlobal": "跟随全局",
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",
@@ -11091,9 +11238,19 @@
   "marketNoFilteredPlugins": "没有符合筛选条件的插件",
   "marketSourcePro": "DSH Market Pro",
   "marketSourceDshfind": "dshfind",
+  "marketSourceOpen": "开放插件市场",
+  "marketSourceAwesome": "Awesome DSH Plugin",
+  "marketSourceDshMarket": "DSH Market",
+  "marketSourceHub": "DSH Plugin Hub",
+  "marketSourceGithub": "GitHub 探测",
   "marketSwitchSource": "切换数据源",
   "marketSourceNotePro": "第三方社区目录由 Bruce Van 以 MIT 协议维护，非 DSH Go 官方服务，收录不代表安全审查。",
   "marketSourceNoteDshfind": "第三方社区目录来自 dshfind，非 DSH Go 官方服务，收录不代表安全审查。",
+  "marketSourceNoteOpen": "第三方社区目录来自 dshopen.org（Open Plugin Market），非 DSH Go 官方服务，收录不代表安全审查。",
+  "marketSourceNoteAwesome": "第三方社区目录来自 Awesome DSH Plugin / dshmarket.com，非 DSH Go 官方服务，收录不代表安全审查。",
+  "marketSourceNoteDshMarket": "第三方社区目录来自 DSH Market（dsh-market/dsh-market），与 Awesome DSH Plugin 同源，非 DSH Go 官方服务，收录不代表安全审查。",
+  "marketSourceNoteHub": "第三方社区目录来自 DSH Plugin Hub（dsh-plugin.org），非 DSH Go 官方服务，收录不代表安全审查。",
+  "marketSourceNoteGithub": "实时搜索 GitHub 上带 dsh-plugin 主题且仓库名含 dsh 的项目；Git 源安装默认分支，未固定提交，第三方仓库未经审查，安装前请核对源码与权限。",
   "marketOfficialEmpty": "官方目录暂时没有插件",
   "marketTagsTitle": "标签",
   "marketFeaturesTitle": "适配能力",
@@ -11855,6 +12012,8 @@
   "performanceChoiceHint": "手动选择的宠物和引擎设置优先",
   "performanceCooling": "正在减少效果，降温后恢复",
   "performanceEffects": "界面效果",
+  "performanceSimplify": "一键精简界面效果",
+  "performanceSimplifyHint": "关闭音效、触感、模糊和全部动效；之后仍可在下方逐项打开",
   "performanceBlur": "玻璃模糊",
   "performanceAnimations": "界面动效",
   "performanceSystemMotion": "同时遵循系统的移除动画设置",
@@ -12583,6 +12742,12 @@
   "phoneTawcHint": "默认开启，下次启动生效，与「直接启动」二选一。启动提速约 3 倍，装包和 apt 也更快；失败会自动回退兼容启动。\n\n关闭后的首次启动需把硬链接整理回普通文件，耗时略长。",
   "phoneTawcFailedHint": "tawcroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。",
   "phoneTawcUnavailable": "当前安装包不含 tawcroot，或系统低于 Android 10",
+  "phoneRootEngine": "以 root 运行引擎",
+  "phoneRootHint": "下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。",
+  "phoneRootUnavailable": "未检测到可用的 su（设备未 root 或管理器不可用）",
+  "phoneRootPermissionLost": "root 授权已失效，下次启动会退回应用身份；关掉再打开可重新授权。",
+  "phoneRootSafeHint": "安全模式始终以应用身份启动；恢复正常模式后应用此选项。",
+  "phoneRootChangeFailed": "未能开启 root（授权被拒绝或超时）。",
   "phoneLaunchTawcroot": "tawcroot",
   "phoneTawcLaunchFailed": "tawcroot 未启动成功",
   "phoneTawcUnsupported": "这次的启动参数 tawcroot 还不支持，暂用兼容启动",
@@ -12848,6 +13013,23 @@
   "phoneIosSetupHint": "保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。",
   "phoneIosReturnHint": "任务完成后回到当前对话，并停止手机操控服务。",
   "phoneIosNeedsSetup": "运行器未就绪，请检查本机引擎和开发者环境配置。",
+  "phoneRootLaunchTitle": "Root 启动方式",
+  "phoneRootLaunchHint": "需停止引擎后切换。chroot 直接以 root 进入容器，少一层 PRoot 转换；设备或内核不支持时会自动回退到 root PRoot。",
+  "phoneRootLaunchFallback": "chroot 暂不可用，已回退 root PRoot；重新选择 chroot 可再试。",
+  "phoneLaunchChroot": "chroot 启动",
+  "phoneChrootCheck": "检测 chroot 兼容性",
+  "phoneChrootChecking": "正在检测（可能需要 root 授权）…",
+  "phoneChrootCheckHint": "检查 su、toybox unshare/chroot/mount 与 chroot 预检；不会重启引擎。",
+  "phoneChrootCheckOk": "chroot 可用",
+  "phoneChrootCheckFailed": "chroot 不可用：{reason}",
+  "@phoneChrootCheckFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneLastStartup": "上次启动",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",
@@ -13611,6 +13793,39 @@
   "pluginsImportLocalTooLarge": "插件包过大：压缩包上限 32 MB，解压后上限 128 MB。",
   "pluginsImportLocalReadFailed": "读写插件包失败，请重新选择文件。",
   "pluginsImportLocalOnly": "只能导入到本机",
+  "pluginsInstallByLink": "从链接安装",
+  "pluginsLinkHint": "粘贴 npm 包名、Git 仓库链接或 .tgz 下载链接",
+  "pluginsLinkInvalid": "请输入 npm 包名、Git 仓库链接或 .tgz 下载链接。",
+  "pluginsLinkCheck": "检查",
+  "pluginsLinkChecking": "正在检查…",
+  "pluginsLinkConfirm": "将安装到 {host}。插件代码会在该引擎中运行，请只安装可信来源的包。",
+  "@pluginsLinkConfirm": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLinkUnsupported": "当前主机不支持检查插件，请先更新主机端 DSH。",
+  "pluginsLinkInspectFailed": "检查失败：{message}",
+  "@pluginsLinkInspectFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLinkRefusedInvalid": "地址格式不对",
+  "pluginsLinkRefusedAlready": "已经安装过了",
+  "pluginsLinkRefusedNotFound": "找不到这个插件包",
+  "pluginsLinkRefusedNotPackage": "不是 npm 包",
+  "pluginsLinkRefusedNotBundle": "不是 DSH 插件包",
+  "pluginsLinkRefusedNetwork": "网络不可用",
+  "pluginsLinkRefusedUnknown": "无法读取这个包",
+  "pluginsLinkKindNpm": "npm 包",
+  "pluginsLinkKindGit": "Git 仓库",
+  "pluginsLinkKindTarball": "压缩包",
+  "pluginsLinkKindOther": "插件包",
   "pluginsReplaceSkill": "替换同名技能",
   "pluginsReplaceContent": "替换现有内容",
   "pluginsSafeModeInstallBlocked": "安全模式下不能安装插件",
@@ -14435,6 +14650,25 @@
     }
   },
   "connectorsStateCredentials": "缺少凭据",
+  "pluginsInstallFromClipboard": "从剪贴板安装",
+  "pluginsRollback": "回滚到上一版本",
+  "pluginsRollbackTitle": "把 {name} 回滚到上一版本？",
+  "@pluginsRollbackTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsRollbackBody": "将重新安装：{spec}。当前版本会被替换，插件设置可能变化。",
+  "@pluginsRollbackBody": {
+    "placeholders": {
+      "spec": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsRollbackAction": "回滚",
   "plugslotsSurfaceComposerTools": "加号面板",
   "plugslotsSurfaceSessionActions": "对话操作",
   "plugslotsSurfaceTurnNote": "回合尾注",
@@ -16518,6 +16752,58 @@
   "phoneRuntimeUpgradeInterrupted": "运行时升级中途断了，数据和恢复现场都在。请重新安装试试；还不行就导出诊断联系维护者，别重置或删恢复目录。",
   "phoneRuntimeUpgradeSymlink": "检测到系统路径被自定义软链替换，已暂停更新以防出错，原环境完好。请先备份再联系维护者。",
   "phoneRuntimeUpgradeRunning": "旧引擎或后台进程还没完全停下，更新未开始。先停掉本机引擎等它清完再试，不用重置环境。",
+  "containerUpdateCurrent": "容器版本",
+  "containerUpdateCheck": "检查容器更新",
+  "containerUpdateHint": "当前 Ubuntu {version}。更新会替换基础系统并保留 /root，系统级 apt/pip 包和 /root 以外的修改不会保留。",
+  "@containerUpdateHint": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "containerUpdateChecking": "正在检查容器更新…",
+  "containerUpdateAvailable": "更新容器到 {version}",
+  "@containerUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "containerUpdateUpToDate": "容器已是最新版本",
+  "containerUpdateDownloading": "正在下载容器…",
+  "containerUpdateInstalling": "正在更新容器…",
+  "containerUpdateConfirmTitle": "更新容器到 {version}？",
+  "@containerUpdateConfirmTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "containerUpdateConfirmBody": "容器会替换为新的 Ubuntu 基础系统并保留 /root（对话、工作区、设置与插件）；/root 以外的 apt/pip 包和系统修改会被清除。更新前会停止本机引擎，请先结束正在进行的对话。",
+  "containerUpdateBusy": "请先结束正在进行的对话或后台任务，再更新容器。",
+  "containerUpdateFailed": "容器更新失败：{error}",
+  "@containerUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "containerUpdateRetry": "重试容器更新",
+  "containerUpdateAction": "更新",
+  "containerUpdateVersionTitle": "选择容器版本",
+  "containerUpdateChannelTitle": "容器更新通道",
+  "containerUpdateChannelStable": "稳定",
+  "containerUpdateChannelBeta": "测试",
+  "containerUpdateBackupHint": "更新前会把 apt/pip 包列表备份到 /root/.dsh/container-backup/，方便更新后重装。",
+  "containerRollbackTitle": "回滚到上一个容器",
+  "containerRollbackBody": "恢复更新前的 base 和引擎，并保留当前 /root；更新后新装的系统软件需要重装。回滚期间引擎会停止。",
+  "containerRollbackAction": "回滚",
+  "containerUpdateFeedTitle": "本地容器更新 feed",
+  "containerUpdateFeedHint": "调试用：填写自定义 update.json 地址；留空保存即恢复官方 feed。",
   "schemaDocumentationTitle": "字段说明",
   "schemaDocumentationOverview": "概述",
   "schemaDocumentationEach": "每一项",
@@ -17815,6 +18101,10 @@
   "slimPickTitle": "哪些用不上？",
   "slimPickMessage": "勾上的会先收起来，数据都留着，随时能在 设置 › 界面 里打开。",
   "slimPickConfirm": "收起所选",
+  "slimPowerTitle": "精简省电模式",
+  "slimPowerHint": "隐藏伙伴、酒馆、桌宠等非核心入口，关闭音效、触感与动效，并跟随系统刷新率；核心对话、插件和引擎能力不受影响。关闭会恢复开启前的设置。",
+  "slimPowerAutoTitle": "低电量或高温时自动精简",
+  "slimPowerAutoHint": "开启后，系统低电量/省电模式或设备过热时自动启用精简省电，条件恢复后还原；手动切换不会被覆盖。",
   "porchTab": "门廊",
   "porchTitle": "门廊",
   "porchPulse": "此刻 {online} 位同频 · 今天 {today} 位来过海边",
@@ -18082,6 +18372,7 @@
   "porchSharePulseHint": "只发匿名心跳，每天换号，不记 IP",
   "porchHidden": "深潜隐身",
   "porchHiddenHint": "撤下名片、停掉心跳，手账本照旧留着",
+  "porchMailPaused": "信箱暂时停用，结契和串门暂停，名片仍可使用。",
   "porchFailOffline": "连不上海面，稍后再试",
   "porchFailInviteInvalid": "这不是结契码",
   "porchFailInviteExpired": "这个结契码过期了，请朋友再发一个",
@@ -21727,6 +22018,8 @@
     }
   },
   "updateTileUpToDate": "已是最新",
+  "updateTileForkBuild": "自定义构建，不检查官方更新",
+  "updateForkBuildNotice": "当前是自定义构建，官方 App 更新已关闭；请手动安装新的测试包。",
   "updateTileUnavailable": "暂时检查不了",
   "updateUpToDate": "已是最新版本",
   "updateCheckUnavailable": "暂时检查不了更新，稍后再试",
@@ -24414,6 +24707,7 @@
     }
   },
   "webTargetTabMissing": "没找到这个标签页，可能它的插件没开",
+  "browserTitle": "浏览器",
   "workshopTitle": "创意工坊",
   "workshopSubtitle": "大家做的主题、宠物和伙伴，挑喜欢的装上",
   "workshopEntrySubtitle": "找别人做的宠物和伙伴",

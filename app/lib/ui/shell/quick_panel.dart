@@ -3,12 +3,18 @@
 // opens them the way the drawer does; what each page requires stays with the
 // page. Which ones and in what order: 设置 › 界面 (quick_panel_items_sheet.dart).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../performance/performance_state.dart';
 import '../../state/chat_reveal.dart';
 import '../../state/quick_panel_state.dart';
+import '../../state/slim_mode_state.dart';
+import '../../state/slim_power.dart';
 import '../common/pressable.dart';
 import '../plugins/native/native_drawer_seams.dart' show nativeQuickPanelEntries;
 import '../session/agent_conversation_panel.dart';
@@ -23,6 +29,7 @@ import 'drawer/drawer_destination.dart';
 extension DrawerDestinationLook on DrawerDestination {
   IconData get icon => switch (this) {
     DrawerDestination.web => AppIcons.webApp,
+    DrawerDestination.browser => AppIcons.browser,
     DrawerDestination.remote => AppIcons.remoteHosts,
     DrawerDestination.plugins => AppIcons.plugin,
     DrawerDestination.engine => AppIcons.engine,
@@ -33,6 +40,7 @@ extension DrawerDestinationLook on DrawerDestination {
 
   String label(L10n l10n) => switch (this) {
     DrawerDestination.web => l10n.commonWeb,
+    DrawerDestination.browser => l10n.browserTitle,
     DrawerDestination.remote => l10n.commonRemoteHost,
     DrawerDestination.plugins => l10n.hubPlugins,
     DrawerDestination.engine => l10n.hubSettingsEngine,
@@ -120,6 +128,7 @@ class QuickPanel extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   children: [
                     for (final destination in items) _Row(destination: destination, onTap: () => onOpen(destination)),
+                    const _SlimPowerRow(),
                     ...nativeQuickPanelEntries(context, ref, onClose: onClose),
                   ],
                 ),
@@ -186,6 +195,66 @@ class _Row extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One-tap slim/low-power toggle, without leaving the chat.
+class _SlimPowerRow extends ConsumerWidget {
+  const _SlimPowerRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final slim = ref.watch(slimModeProvider);
+    final prefs = ref.watch(performancePrefsProvider);
+    final defaults = ref.watch(performanceDefaultsProvider);
+    return ValueListenableBuilder<FeelPrefs>(
+      valueListenable: Feel.prefs,
+      builder: (context, feel, _) {
+        final active = slimPowerActive(slim: slim, prefs: prefs, defaults: defaults, feel: feel);
+        return Semantics(
+          button: true,
+          toggled: active,
+          label: l10n.slimPowerTitle,
+          child: Pressable(
+            scale: 0.985,
+            behavior: HitTestBehavior.translucent,
+            child: InkWell(
+              key: const ValueKey('quick-panel-slim-power'),
+              onTap: () => unawaited(applySlimPower(ref, !active)),
+              splashFactory: rowSplash(context),
+              customBorder: Squircle.border(AppShape.md),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.lowPower, size: 20, color: theme.colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l10n.slimPowerTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.4),
+                        ),
+                      ),
+                      Icon(
+                        active ? Icons.check_circle : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: active ? theme.colorScheme.primary : theme.colorScheme.outline,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

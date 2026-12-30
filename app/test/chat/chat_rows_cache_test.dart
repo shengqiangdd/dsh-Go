@@ -19,6 +19,7 @@ Object toolShape(ToolChatItem t) =>
 Object shape(ChatRow row) => switch (row) {
   UserRow(:final item) => (row.key, item),
   PendingRow(:final prompt) => (row.key, prompt),
+  PendingQueueRow(:final prompts) => (row.key, prompts),
   AssistantRow(:final item, :final showActions, :final footnote) => (
     row.key,
     item.id,

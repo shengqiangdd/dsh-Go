@@ -116,6 +116,19 @@ class ModelChannelActions {
     changes: false,
   );
 
+  /// DSH model providers the Host can pass on to an external agent.
+  Future<List<DshModelProvider>> dshProviders() =>
+      _ask((channel) => channel.dshModelProviders(), changes: false);
+
+  /// Refreshes the Host's DSH-backed channel and gives it to [backend].
+  Future<ModelChannel> useDshProvider({
+    required String backend,
+    required String provider,
+    String? model,
+  }) => _ask(
+    (channel) => channel.useDshModelProvider(backend: backend, provider: provider, model: model),
+  );
+
   /// Asks the service whether it answers, and how fast: a saved [channelId],
   /// or the draft's address and key.
   Future<ModelChannelTestResult> test({

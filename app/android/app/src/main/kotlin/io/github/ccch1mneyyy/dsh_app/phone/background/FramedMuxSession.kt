@@ -22,7 +22,7 @@ internal class FramedMuxSession<R>(
 ) : Closeable {
     data class Reply<R>(val id: Long, val value: R)
     private val lock = Any()
-    private val writer = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(3),
+    private val writer = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(BackgroundPolicy.MAX_PARALLEL_LIMIT),
         { job -> Thread(job, "dsh-mux-writer").apply { isDaemon = true } })
     private val deadlines = deadlineMs?.let { ScheduledThreadPoolExecutor(1, { job ->
         Thread(job, "dsh-mux-deadline").apply { isDaemon = true }
@@ -41,7 +41,7 @@ internal class FramedMuxSession<R>(
         val timer = try {
             synchronized(lock) {
                 if (closed || nextId == Long.MAX_VALUE) throw IOException("deviceUnavailable")
-                check(pending.size < 3)
+                check(pending.size < BackgroundPolicy.MAX_PARALLEL_LIMIT)
                 val id = nextId++
                 pending[id] = future
                 // Register and queue in one order. Caller interruption cannot break this writer.

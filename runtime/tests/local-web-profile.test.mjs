@@ -109,6 +109,22 @@ test('the generated local overlay enables bridge app execution hosts', async t =
   assert.equal(rows.find(row => row.id === 'dsh-go-bridge').config.appExecHosts, true);
 });
 
+test('the generated local overlay enables the official right-sidebar browser', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'local-web-overlay-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const overlay = join(dir, 'local.patch.yml');
+  await writeFile(overlay, files['etc/dsh-app/dsh-web.patch.yml']);
+  const context = { dir, home: dir, patchPath: join(dir, 'cordis.patch.yml'),
+    overlayPaths: [overlay], telemetryDisabledEnv: undefined };
+  const profile = { dir, layers: [], patches: [] };
+  const base = [{ insert: [{ id: 'ui-sidebar-browser',
+    name: '@deepseek-ai/dsh-client-ui-sidebar-browser', disabled: true }] }];
+  const rows = composeEntries([base, readProfilePatches('dsh', context, profile)]);
+  assert.equal(rows.find(row => row.id === 'ui-sidebar-browser')?.disabled, false);
+  const bundlePatch = await readFile(new URL('../bridge/dsh-go-bridge/cordis.patch.yml', import.meta.url), 'utf8');
+  assert.match(bundlePatch, /- id: ui-sidebar-browser\n  disabled: false/);
+});
+
 test('safe startup keeps the official reset, then adds the bundle in the isolated rescue profile', async t => {
   const f = await fixture(t, 'safe', { dependencies: { custom: '1.0.0' },
     dsh: { profile: { bundles: ['custom-bundle'] } } });

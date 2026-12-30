@@ -13,6 +13,8 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/connection_state.dart';
+import '../../state/hosts_state.dart';
+import '../../state/model_channels_state.dart';
 import '../bots/bot_sheets.dart' show confirmDelete;
 import '../chat/agent/agent_mark.dart';
 import '../common/app_sheet.dart';
@@ -46,7 +48,22 @@ Future<T> _withChannel<T>(HostConnection connection, Future<T> Function(AgentCha
   }
 }
 
-String _reason(Object error) => error is DshException ? error.message : '$error';
+String agentCustomErrorReason(L10n l10n, Object error) {
+  if (error is DshRemoteException) {
+    final code = error.code.startsWith('agent-backends/')
+        ? error.code.substring('agent-backends/'.length)
+        : error.code;
+    switch (code) {
+      case 'bad-request':
+        return l10n.agentCustomBadRequest;
+      case 'custom-agents-invalid':
+        return l10n.agentCustomSettingsInvalid;
+      case 'unknown-custom-agent':
+        return l10n.agentCustomUnknown;
+    }
+  }
+  return agentDetectErrorReason(l10n, error);
+}
 
 /// Splits a command line at spaces; '…' and "…" keep theirs. Backslashes
 /// stay as typed (Windows paths).
@@ -99,10 +116,12 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
 
   void _changed() {
     ref.invalidate(_customAgentsProvider);
+    ref.invalidate(modelChannelsProvider);
     ref.read(agentBackendsRefreshProvider.notifier).refresh();
   }
 
   Future<void> _add() async {
+    final host = ref.read(activeHostProvider);
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) return;
     final added = await showAppSheet<AgentCustomAgent>(
@@ -111,7 +130,7 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
       isScrollControlled: true,
       builder: (_) => _AddAgentSheet(connection: connection),
     );
-    if (added != null && mounted) {
+    if (added != null && mounted && ref.read(activeHostProvider) == host) {
       ref.read(agentBackendsScanProvider.notifier).recordCustomAgent(added);
       _changed();
     }
@@ -125,6 +144,7 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
 
   Future<void> _remove(AgentCustomAgent agent) async {
     final l10n = context.l10n;
+    final host = ref.read(activeHostProvider);
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) return;
     final sure = await confirmDelete(
@@ -132,19 +152,26 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
       title: l10n.agentCustomRemoveTitle(agent.label),
       body: l10n.agentCustomRemoveBody,
     );
-    if (!sure || !mounted) return;
+    if (!sure || !mounted || ref.read(activeHostProvider) != host) return;
     setState(() => _removing.add(agent.id));
     try {
       await _withChannel(connection, (channel) => channel.removeCustomAgent(agent.id));
     } catch (error) {
       if (!mounted) return;
       setState(() => _removing.remove(agent.id));
+      if (ref.read(activeHostProvider) != host) return;
       ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(l10n.agentCustomRemoveFailed(_reason(error)))));
+          ?.showSnackBar(
+            SnackBar(content: Text(l10n.agentCustomRemoveFailed(agentCustomErrorReason(l10n, error)))),
+          );
+      return;
+    }
+    if (!mounted) return;
+    if (ref.read(activeHostProvider) != host) {
+      setState(() => _removing.remove(agent.id));
       return;
     }
     Feel.thud();
-    if (!mounted) return;
     // The chat should not stay on an agent that is gone.
     if (ref.read(agentBackendChoiceProvider) == agent.id) {
       unawaited(ref.read(agentBackendChoiceProvider.notifier).select(null));
@@ -197,7 +224,7 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
           AsyncError(:final error) => FeatureMessage(
             icon: AppIcons.error,
             title: l10n.agentCustomLoadFailed,
-            body: agentDetectErrorReason(l10n, error),
+            body: agentCustomErrorReason(l10n, error),
             action: (l10n.commonRetry, () => ref.invalidate(_customAgentsProvider)),
           ),
           AsyncData() => const FeatureOffline(),
@@ -320,9 +347,10 @@ class _AddAgentSheetState extends State<_AddAgentSheet> {
       if (mounted) Navigator.of(context).pop(created);
     } catch (error) {
       if (!mounted) return;
+      final l10n = context.l10n;
       setState(() {
         _saving = false;
-        _error = _reason(error);
+        _error = agentCustomErrorReason(l10n, error);
       });
     }
   }

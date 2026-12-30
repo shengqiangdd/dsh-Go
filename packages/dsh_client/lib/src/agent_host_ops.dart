@@ -321,6 +321,38 @@ class ModelChannel {
   final bool hasKey;
 }
 
+/// One DSH model provider the bridge can hand to an external agent. The Host
+/// never sends its key or endpoint here; [hasKey] says whether it can be
+/// passed on at all.
+class DshModelProvider {
+  const DshModelProvider({
+    required this.id,
+    required this.name,
+    required this.api,
+    this.models = const [],
+    this.hasKey = false,
+  });
+
+  factory DshModelProvider.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return DshModelProvider(
+      id: asString(map['id']) ?? '',
+      name: asString(map['name']) ?? asString(map['id']) ?? '',
+      api: asString(map['api']) ?? '',
+      models: asStringList(map['models']),
+      hasKey: asBool(map['hasKey']) ?? false,
+    );
+  }
+
+  final String id;
+  final String name;
+
+  /// DSH wire protocol, e.g. `anthropic-messages` or `openai-completions`.
+  final String api;
+  final List<String> models;
+  final bool hasKey;
+}
+
 /// An agent a channel can be handed to. [many]: it holds several at once
 /// (pi); otherwise it runs on one, or on its own [account] sign-in.
 class ModelChannelTarget {
@@ -390,7 +422,7 @@ class ModelChannelTarget {
 }
 
 class ModelChannels {
-  const ModelChannels({this.channels = const [], this.targets = const [], this.gateway});
+  const ModelChannels({this.channels = const [], this.targets = const [], this.gateway, this.dshProviders = false});
 
   factory ModelChannels.fromJson(Object? json) {
     final map = asMapOrEmpty(json);
@@ -399,12 +431,16 @@ class ModelChannels {
       channels: asListOrEmpty(map['channels']).map(ModelChannel.fromJson).toList(growable: false),
       targets: asListOrEmpty(map['targets']).map(ModelChannelTarget.fromJson).toList(growable: false),
       gateway: gatewayMap == null ? null : AgentGatewayStatus.fromJson(gatewayMap),
+      dshProviders: asBool(map['dshProviders']) ?? false,
     );
   }
 
   final List<ModelChannel> channels;
   final List<ModelChannelTarget> targets;
   final AgentGatewayStatus? gateway;
+
+  /// This Host can pass DSH model providers to an external agent.
+  final bool dshProviders;
 
   /// The channel [backend] runs on, for an agent that runs on one.
   ModelChannel? usedBy(String backend) => channels.where((channel) => channel.uses.contains(backend)).firstOrNull;
@@ -510,14 +546,61 @@ class AgentCustomAgent {
 }
 
 class AgentInstallResult {
-  const AgentInstallResult({required this.ok, this.tail = const []});
+  const AgentInstallResult({
+    required this.ok,
+    this.tail = const [],
+    this.updated = false,
+    this.version,
+    this.latest,
+  });
 
   factory AgentInstallResult.fromJson(Object? json) {
     final map = asMapOrEmpty(json);
-    return AgentInstallResult(ok: map['ok'] == true, tail: asStringList(map['tail']));
+    return AgentInstallResult(
+      ok: map['ok'] == true,
+      tail: asStringList(map['tail']),
+      updated: asBool(map['updated']) ?? false,
+      version: asString(map['version']),
+      latest: asString(map['latest']),
+    );
   }
 
   final bool ok;
+  final List<String> tail;
+
+  /// True when an update installed a newer version; false when already current.
+  final bool updated;
+
+  /// The version now on the host, and the newest version offered.
+  final String? version;
+  final String? latest;
+}
+
+/// What an update check found without installing anything.
+class AgentUpdateInfo {
+  const AgentUpdateInfo({
+    required this.ok,
+    this.current,
+    this.latest,
+    this.updateAvailable = false,
+    this.tail = const [],
+  });
+
+  factory AgentUpdateInfo.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return AgentUpdateInfo(
+      ok: map['ok'] == true,
+      current: asString(map['current']),
+      latest: asString(map['latest']),
+      updateAvailable: asBool(map['updateAvailable']) ?? false,
+      tail: asStringList(map['tail']),
+    );
+  }
+
+  final bool ok;
+  final String? current;
+  final String? latest;
+  final bool updateAvailable;
   final List<String> tail;
 }
 

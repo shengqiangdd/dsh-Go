@@ -9,6 +9,8 @@
   "performanceChoiceHint": "Your pet and engine choices take priority",
   "performanceCooling": "Reducing effects until the device cools",
   "performanceEffects": "Interface effects",
+  "performanceSimplify": "Simplify interface effects",
+  "performanceSimplifyHint": "Turn off sounds, haptics, blur and every motion effect; each can be turned back on below",
   "performanceBlur": "Glass blur",
   "performanceAnimations": "Interface animation",
   "performanceSystemMotion": "Also follows the system's remove animations setting",

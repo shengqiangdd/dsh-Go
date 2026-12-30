@@ -3184,6 +3184,15 @@ class L10nZh extends L10n {
   String get agentCustomLoadFailed => '没能读取自定义 Agent';
 
   @override
+  String get agentCustomBadRequest => '请填写名称和可执行命令';
+
+  @override
+  String get agentCustomSettingsInvalid => '自定义 Agent 配置无法读取';
+
+  @override
+  String get agentCustomUnknown => '这个自定义 Agent 已经不存在';
+
+  @override
   String get agentCustomPresets => '常用';
 
   @override
@@ -3550,6 +3559,58 @@ class L10nZh extends L10n {
   String get agentSettingsUpdating => '正在更新…';
 
   @override
+  String get agentSettingsUpdateLatest => '更新到最新版';
+
+  @override
+  String get agentSettingsUpdateLatestHint => '从上游获取这个 Agent 的最新工具版本';
+
+  @override
+  String get agentSettingsUpdateNotStarted => '更新没有开始（正在更新或主机未连接）';
+
+  @override
+  String get agentSettingsInstallNotStarted => '安装没有开始（正在安装或主机未连接）';
+
+  @override
+  String get agentSettingsUpToDate => '已是最新版本';
+
+  @override
+  String get agentSettingsLastUpdate => '上次更新';
+
+  @override
+  String get agentSettingsCheckAgain => '重新检查';
+
+  @override
+  String get agentBackendUpdateAvailable => '有更新';
+
+  @override
+  String get agentSettingsCheckingUpdate => '正在检查更新…';
+
+  @override
+  String agentSettingsUpdateAvailable(String version) {
+    return '有新版本 $version';
+  }
+
+  @override
+  String agentSettingsUpdateCurrent(String version) {
+    return '当前 $version';
+  }
+
+  @override
+  String agentSettingsCheckUpdateFailed(String detail) {
+    return '检查更新失败：$detail';
+  }
+
+  @override
+  String agentSettingsUpdated(String version) {
+    return '已更新到 $version';
+  }
+
+  @override
+  String agentSettingsUpdateFailed(String detail) {
+    return '更新失败：$detail';
+  }
+
+  @override
   String get agentSettingsInstall => '安装';
 
   @override
@@ -3673,6 +3734,45 @@ class L10nZh extends L10n {
   String agentsReady(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 个可用');
     return '$_temp0';
+  }
+
+  @override
+  String get agentsUpdateAll => '更新全部';
+
+  @override
+  String agentsUpdateAllCount(int count) {
+    return '更新全部（$count）';
+  }
+
+  @override
+  String agentsUpdateSelectedCount(int count) {
+    return '更新（$count）';
+  }
+
+  @override
+  String get agentsUpdateSelectAll => '全选';
+
+  @override
+  String get agentsUpdateClearAll => '取消全选';
+
+  @override
+  String agentsUpdateAllDone(int count) {
+    return '已更新 $count 个 Agent';
+  }
+
+  @override
+  String agentsUpdateAllFailed(int count, int failed) {
+    return '已更新 $count 个 Agent，$failed 个失败';
+  }
+
+  @override
+  String agentsUpdateAllFailedNames(String names) {
+    return '失败：$names';
+  }
+
+  @override
+  String agentsUpdateAllSkipped(int count) {
+    return '$count 个更新没有开始（正在更新或主机未连接）';
   }
 
   @override
@@ -3814,6 +3914,43 @@ class L10nZh extends L10n {
   @override
   String agentLimitsFailed(String detail) {
     return '没能改：$detail';
+  }
+
+  @override
+  String get agentSettingsDshModel => '从 DSH 更新模型';
+
+  @override
+  String get agentSettingsDshModelHint => '把 DSH 已配置的模型提供商交给这个 Agent，由本机自动转换协议';
+
+  @override
+  String get agentSettingsDshModelEmpty => 'DSH 还没有可用的模型提供商';
+
+  @override
+  String get agentSettingsDshModelKeyMissing => '这个 DSH 提供商没有可用的 API Key';
+
+  @override
+  String get agentSettingsDshModelUnsupported => '这个 DSH 提供商的协议暂不支持';
+
+  @override
+  String get agentSettingsDshModelNotFound => '找不到这个 DSH 提供商';
+
+  @override
+  String get agentSettingsDshModelModelsMissing => '这个 DSH 提供商没有可用模型';
+
+  @override
+  String get agentSettingsDshModelUnavailable => 'DSH 提供商设置当前不可用';
+
+  @override
+  String agentSettingsDshModelNoKey(String name) {
+    return '$name 没有可透传的 API Key';
+  }
+
+  @override
+  String get agentSettingsDshModelPickModel => '选择模型';
+
+  @override
+  String agentSettingsDshModelUpdated(String name) {
+    return '已把 $name 交给这个 Agent';
   }
 
   @override
@@ -6214,6 +6351,11 @@ class L10nZh extends L10n {
   String get chatQueued => '排队中';
 
   @override
+  String chatQueuedCount(int count) {
+    return '$count 条排队消息';
+  }
+
+  @override
   String get chatStoppingTurn => '正在停止本轮';
 
   @override
@@ -7679,6 +7821,30 @@ class L10nZh extends L10n {
   String chatHtmlFixMessage(String title, String errors) {
     return '网页「$title」运行出错：\n$errors\n请修复后重新给出完整的 HTML。';
   }
+
+  @override
+  String get chatSendDefaultTitle => '生成中直接发送';
+
+  @override
+  String get chatSendDefaultQueue => '下一轮';
+
+  @override
+  String get chatSendDefaultSteer => '插话';
+
+  @override
+  String get chatSendDefaultHint => '生成中直接发送时默认排队到下一轮；选「插话」则在下一步生效，选「每次询问」则每次先选。长按发送键仍可临时选择。';
+
+  @override
+  String get chatSendDefaultAsk => '每次询问';
+
+  @override
+  String get agentRunningHintAsk => '发送时选择方式';
+
+  @override
+  String get sendConversationTitle => '本对话发送方式';
+
+  @override
+  String get sendConversationGlobal => '跟随全局';
 
   @override
   String get commonCancel => '取消';
@@ -18015,6 +18181,21 @@ class L10nZh extends L10n {
   String get marketSourceDshfind => 'dshfind';
 
   @override
+  String get marketSourceOpen => '开放插件市场';
+
+  @override
+  String get marketSourceAwesome => 'Awesome DSH Plugin';
+
+  @override
+  String get marketSourceDshMarket => 'DSH Market';
+
+  @override
+  String get marketSourceHub => 'DSH Plugin Hub';
+
+  @override
+  String get marketSourceGithub => 'GitHub 探测';
+
+  @override
   String get marketSwitchSource => '切换数据源';
 
   @override
@@ -18022,6 +18203,23 @@ class L10nZh extends L10n {
 
   @override
   String get marketSourceNoteDshfind => '第三方社区目录来自 dshfind，非 DSH Go 官方服务，收录不代表安全审查。';
+
+  @override
+  String get marketSourceNoteOpen => '第三方社区目录来自 dshopen.org（Open Plugin Market），非 DSH Go 官方服务，收录不代表安全审查。';
+
+  @override
+  String get marketSourceNoteAwesome => '第三方社区目录来自 Awesome DSH Plugin / dshmarket.com，非 DSH Go 官方服务，收录不代表安全审查。';
+
+  @override
+  String get marketSourceNoteDshMarket =>
+      '第三方社区目录来自 DSH Market（dsh-market/dsh-market），与 Awesome DSH Plugin 同源，非 DSH Go 官方服务，收录不代表安全审查。';
+
+  @override
+  String get marketSourceNoteHub => '第三方社区目录来自 DSH Plugin Hub（dsh-plugin.org），非 DSH Go 官方服务，收录不代表安全审查。';
+
+  @override
+  String get marketSourceNoteGithub =>
+      '实时搜索 GitHub 上带 dsh-plugin 主题且仓库名含 dsh 的项目；Git 源安装默认分支，未固定提交，第三方仓库未经审查，安装前请核对源码与权限。';
 
   @override
   String get marketOfficialEmpty => '官方目录暂时没有插件';
@@ -19387,6 +19585,12 @@ class L10nZh extends L10n {
 
   @override
   String get performanceEffects => '界面效果';
+
+  @override
+  String get performanceSimplify => '一键精简界面效果';
+
+  @override
+  String get performanceSimplifyHint => '关闭音效、触感、模糊和全部动效；之后仍可在下方逐项打开';
 
   @override
   String get performanceBlur => '玻璃模糊';
@@ -20963,6 +21167,24 @@ class L10nZh extends L10n {
   String get phoneTawcUnavailable => '当前安装包不含 tawcroot，或系统低于 Android 10';
 
   @override
+  String get phoneRootEngine => '以 root 运行引擎';
+
+  @override
+  String get phoneRootHint => '下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。';
+
+  @override
+  String get phoneRootUnavailable => '未检测到可用的 su（设备未 root 或管理器不可用）';
+
+  @override
+  String get phoneRootPermissionLost => 'root 授权已失效，下次启动会退回应用身份；关掉再打开可重新授权。';
+
+  @override
+  String get phoneRootSafeHint => '安全模式始终以应用身份启动；恢复正常模式后应用此选项。';
+
+  @override
+  String get phoneRootChangeFailed => '未能开启 root（授权被拒绝或超时）。';
+
+  @override
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
@@ -21448,6 +21670,38 @@ class L10nZh extends L10n {
 
   @override
   String get phoneIosNeedsSetup => '运行器未就绪，请检查本机引擎和开发者环境配置。';
+
+  @override
+  String get phoneRootLaunchTitle => 'Root 启动方式';
+
+  @override
+  String get phoneRootLaunchHint => '需停止引擎后切换。chroot 直接以 root 进入容器，少一层 PRoot 转换；设备或内核不支持时会自动回退到 root PRoot。';
+
+  @override
+  String get phoneRootLaunchFallback => 'chroot 暂不可用，已回退 root PRoot；重新选择 chroot 可再试。';
+
+  @override
+  String get phoneLaunchChroot => 'chroot 启动';
+
+  @override
+  String get phoneChrootCheck => '检测 chroot 兼容性';
+
+  @override
+  String get phoneChrootChecking => '正在检测（可能需要 root 授权）…';
+
+  @override
+  String get phoneChrootCheckHint => '检查 su、toybox unshare/chroot/mount 与 chroot 预检；不会重启引擎。';
+
+  @override
+  String get phoneChrootCheckOk => 'chroot 可用';
+
+  @override
+  String phoneChrootCheckFailed(String reason) {
+    return 'chroot 不可用：$reason';
+  }
+
+  @override
+  String get phoneLastStartup => '上次启动';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -22681,6 +22935,67 @@ class L10nZh extends L10n {
   String get pluginsImportLocalOnly => '只能导入到本机';
 
   @override
+  String get pluginsInstallByLink => '从链接安装';
+
+  @override
+  String get pluginsLinkHint => '粘贴 npm 包名、Git 仓库链接或 .tgz 下载链接';
+
+  @override
+  String get pluginsLinkInvalid => '请输入 npm 包名、Git 仓库链接或 .tgz 下载链接。';
+
+  @override
+  String get pluginsLinkCheck => '检查';
+
+  @override
+  String get pluginsLinkChecking => '正在检查…';
+
+  @override
+  String pluginsLinkConfirm(String host) {
+    return '将安装到 $host。插件代码会在该引擎中运行，请只安装可信来源的包。';
+  }
+
+  @override
+  String get pluginsLinkUnsupported => '当前主机不支持检查插件，请先更新主机端 DSH。';
+
+  @override
+  String pluginsLinkInspectFailed(String message) {
+    return '检查失败：$message';
+  }
+
+  @override
+  String get pluginsLinkRefusedInvalid => '地址格式不对';
+
+  @override
+  String get pluginsLinkRefusedAlready => '已经安装过了';
+
+  @override
+  String get pluginsLinkRefusedNotFound => '找不到这个插件包';
+
+  @override
+  String get pluginsLinkRefusedNotPackage => '不是 npm 包';
+
+  @override
+  String get pluginsLinkRefusedNotBundle => '不是 DSH 插件包';
+
+  @override
+  String get pluginsLinkRefusedNetwork => '网络不可用';
+
+  @override
+  String get pluginsLinkRefusedUnknown => '无法读取这个包';
+
+  @override
+  String get pluginsLinkKindNpm => 'npm 包';
+
+  @override
+  String get pluginsLinkKindGit => 'Git 仓库';
+
+  @override
+  String get pluginsLinkKindTarball => '压缩包';
+
+  @override
+  String get pluginsLinkKindOther => '插件包';
+
+  @override
   String get pluginsReplaceSkill => '替换同名技能';
 
   @override
@@ -23846,6 +24161,25 @@ class L10nZh extends L10n {
 
   @override
   String get connectorsStateCredentials => '缺少凭据';
+
+  @override
+  String get pluginsInstallFromClipboard => '从剪贴板安装';
+
+  @override
+  String get pluginsRollback => '回滚到上一版本';
+
+  @override
+  String pluginsRollbackTitle(String name) {
+    return '把 $name 回滚到上一版本？';
+  }
+
+  @override
+  String pluginsRollbackBody(String spec) {
+    return '将重新安装：$spec。当前版本会被替换，插件设置可能变化。';
+  }
+
+  @override
+  String get pluginsRollbackAction => '回滚';
 
   @override
   String get plugslotsSurfaceComposerTools => '加号面板';
@@ -26853,6 +27187,87 @@ class L10nZh extends L10n {
   String get phoneRuntimeUpgradeRunning => '旧引擎或后台进程还没完全停下，更新未开始。先停掉本机引擎等它清完再试，不用重置环境。';
 
   @override
+  String get containerUpdateCurrent => '容器版本';
+
+  @override
+  String get containerUpdateCheck => '检查容器更新';
+
+  @override
+  String containerUpdateHint(String version) {
+    return '当前 Ubuntu $version。更新会替换基础系统并保留 /root，系统级 apt/pip 包和 /root 以外的修改不会保留。';
+  }
+
+  @override
+  String get containerUpdateChecking => '正在检查容器更新…';
+
+  @override
+  String containerUpdateAvailable(String version) {
+    return '更新容器到 $version';
+  }
+
+  @override
+  String get containerUpdateUpToDate => '容器已是最新版本';
+
+  @override
+  String get containerUpdateDownloading => '正在下载容器…';
+
+  @override
+  String get containerUpdateInstalling => '正在更新容器…';
+
+  @override
+  String containerUpdateConfirmTitle(String version) {
+    return '更新容器到 $version？';
+  }
+
+  @override
+  String get containerUpdateConfirmBody =>
+      '容器会替换为新的 Ubuntu 基础系统并保留 /root（对话、工作区、设置与插件）；/root 以外的 apt/pip 包和系统修改会被清除。更新前会停止本机引擎，请先结束正在进行的对话。';
+
+  @override
+  String get containerUpdateBusy => '请先结束正在进行的对话或后台任务，再更新容器。';
+
+  @override
+  String containerUpdateFailed(String error) {
+    return '容器更新失败：$error';
+  }
+
+  @override
+  String get containerUpdateRetry => '重试容器更新';
+
+  @override
+  String get containerUpdateAction => '更新';
+
+  @override
+  String get containerUpdateVersionTitle => '选择容器版本';
+
+  @override
+  String get containerUpdateChannelTitle => '容器更新通道';
+
+  @override
+  String get containerUpdateChannelStable => '稳定';
+
+  @override
+  String get containerUpdateChannelBeta => '测试';
+
+  @override
+  String get containerUpdateBackupHint => '更新前会把 apt/pip 包列表备份到 /root/.dsh/container-backup/，方便更新后重装。';
+
+  @override
+  String get containerRollbackTitle => '回滚到上一个容器';
+
+  @override
+  String get containerRollbackBody => '恢复更新前的 base 和引擎，并保留当前 /root；更新后新装的系统软件需要重装。回滚期间引擎会停止。';
+
+  @override
+  String get containerRollbackAction => '回滚';
+
+  @override
+  String get containerUpdateFeedTitle => '本地容器更新 feed';
+
+  @override
+  String get containerUpdateFeedHint => '调试用：填写自定义 update.json 地址；留空保存即恢复官方 feed。';
+
+  @override
   String get schemaDocumentationTitle => '字段说明';
 
   @override
@@ -29070,6 +29485,18 @@ class L10nZh extends L10n {
   String get slimPickConfirm => '收起所选';
 
   @override
+  String get slimPowerTitle => '精简省电模式';
+
+  @override
+  String get slimPowerHint => '隐藏伙伴、酒馆、桌宠等非核心入口，关闭音效、触感与动效，并跟随系统刷新率；核心对话、插件和引擎能力不受影响。关闭会恢复开启前的设置。';
+
+  @override
+  String get slimPowerAutoTitle => '低电量或高温时自动精简';
+
+  @override
+  String get slimPowerAutoHint => '开启后，系统低电量/省电模式或设备过热时自动启用精简省电，条件恢复后还原；手动切换不会被覆盖。';
+
+  @override
   String get porchTab => '门廊';
 
   @override
@@ -29435,6 +29862,9 @@ class L10nZh extends L10n {
 
   @override
   String get porchHiddenHint => '撤下名片、停掉心跳，手账本照旧留着';
+
+  @override
+  String get porchMailPaused => '信箱暂时停用，结契和串门暂停，名片仍可使用。';
 
   @override
   String get porchFailOffline => '连不上海面，稍后再试';
@@ -35328,6 +35758,12 @@ class L10nZh extends L10n {
   String get updateTileUpToDate => '已是最新';
 
   @override
+  String get updateTileForkBuild => '自定义构建，不检查官方更新';
+
+  @override
+  String get updateForkBuildNotice => '当前是自定义构建，官方 App 更新已关闭；请手动安装新的测试包。';
+
+  @override
   String get updateTileUnavailable => '暂时检查不了';
 
   @override
@@ -38362,6 +38798,9 @@ class L10nZh extends L10n {
 
   @override
   String get webTargetTabMissing => '没找到这个标签页，可能它的插件没开';
+
+  @override
+  String get browserTitle => '浏览器';
 
   @override
   String get workshopTitle => '创意工坊';

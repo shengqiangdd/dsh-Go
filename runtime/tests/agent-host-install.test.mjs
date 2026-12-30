@@ -29,8 +29,13 @@ if (args[0] === 'config') {
   return;
 }
 if (args[0] === 'root') { console.log(path.join(root, 'global', 'node_modules')); return; }
-const packages = args.filter(arg => ['@openai/codex@', '@earendil-works/pi-coding-agent@', 'pi-acp@'].some(prefix => arg.startsWith(prefix)));
-const id = packages.some(p => p.startsWith('@openai/')) ? 'codex' : 'pi';
+if (args[0] === 'view') {
+  const latest = JSON.parse(process.env.LATEST || '{}');
+  console.log(JSON.stringify(latest[args[1]] ?? '9.9.9'));
+  return;
+}
+const packages = args.filter(arg => ['@openai/codex@', '@earendil-works/pi-coding-agent@', 'pi-acp@', '@anthropic-ai/claude-agent-sdk@'].some(prefix => arg.startsWith(prefix)));
+const id = packages.some(p => p.startsWith('@anthropic-ai/')) ? 'claude' : packages.some(p => p.startsWith('@openai/')) ? 'codex' : 'pi';
 if (process.env.STUBBORN) {
   process.on('SIGTERM', () => {});
   fs.writeFileSync(path.join(root, id + '.pid'), String(process.pid));
@@ -44,10 +49,12 @@ for (const spec of packages) {
   const split = spec.lastIndexOf('@');
   const pkg = spec.slice(0, split), version = spec.slice(split + 1);
   if (process.env.SKIP_PACKAGE === pkg) continue;
-  const dir = path.join(root, 'global', 'node_modules', pkg);
+  const globalInstall = args.includes('--global');
+  const installRoot = globalInstall ? root : process.cwd();
+  const dir = path.join(installRoot, globalInstall ? 'global' : '', 'node_modules', pkg);
   fs.mkdirSync(dir, {recursive:true});
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({name:pkg,version}));
-  const command = pkg === '@openai/codex' ? 'codex' : pkg === 'pi-acp' ? 'pi-acp' : 'pi';
+  const command = pkg === '@openai/codex' ? 'codex' : pkg === 'pi-acp' ? 'pi-acp' : pkg === '@anthropic-ai/claude-agent-sdk' ? 'claude' : 'pi';
   if (process.env.SKIP_COMMAND === command) continue;
   fs.writeFileSync(path.join(root, 'bin', command + (process.platform === 'win32' ? '.cmd' : '')), '', {mode:0o755});
 }
@@ -105,17 +112,18 @@ async function fixture(body, options = {}) {
       })});
       try {${body}} finally {await hub.dispose();await diagnosticLog.close();}
     `;
-    const { stdout } = await run(process.execPath, ['--input-type=module', '-e', script], {
+    const result = await run(process.execPath, ['--input-type=module', '-e', script], {
       timeout: 20_000,
       env: {
         ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH')),
-        PATH: bin, FIXTURE_ROOT: root,
+        PATH: bin, FIXTURE_ROOT: root, LATEST: JSON.stringify(options.latest ?? {}),
         SKIP_PACKAGE: options.skipPackage ?? '', SKIP_COMMAND: options.skipCommand ?? '',
         STUBBORN: options.stubborn ? '1' : '', OLD_DETECT: options.oldDetect ? '1' : '',
         EXTRA_OUTPUT: options.output ?? '',
         ...(options.agy ? Object.fromEntries(['TMPDIR', 'TMP', 'TEMP'].map(name => [name, join(root, 'tmp')])) : {}),
       },
     });
+    const stdout = typeof result === 'string' ? result : result.stdout;
     const calls = readFileSync(join(root, 'calls'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
     return { ...JSON.parse(stdout.trim()), calls };
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -311,3 +319,85 @@ for (const bridge of [false, true]) {
     assert.deepEqual([r.installed, r.temp], [false, []]);
   });
 }
+
+for (const bridge of [false, true]) {
+  test(`${bridge ? 'bridge' : 'host'} update installs a newer Codex and leaves an up-to-date one alone`, async () => {
+    const current = await fixture(`
+      await hub.install('codex');
+      console.log(JSON.stringify({result: await hub.update('codex')}));
+    `, { bridge, latest: { '@openai/codex': '0.177.4' } });
+    assert.equal(current.result.ok, true);
+    assert.equal(current.result.updated, false);
+    assert.equal(current.result.version, '0.177.4');
+    assert.equal(current.calls.filter(call => call.args[0] === 'install').length, 1);
+
+    const newer = await fixture(`
+      await hub.install('codex');
+      console.log(JSON.stringify({result: await hub.update('codex')}));
+    `, { bridge, latest: { '@openai/codex': '0.177.5' } });
+    assert.equal(newer.result.ok, true);
+    assert.equal(newer.result.updated, true);
+    assert.equal(newer.result.version, '0.177.5');
+    const installs = newer.calls.filter(call => call.args[0] === 'install');
+    assert.equal(installs.length, 2);
+    assert.ok(installs.at(-1).args.includes('@openai/codex@0.177.5'));
+  });
+}
+
+for (const bridge of [false, true]) {
+  test(`${bridge ? 'bridge' : 'host'} update-check reports the newest Codex without installing it`, async () => {
+    const r = await fixture(`
+      await hub.install('codex');
+      console.log(JSON.stringify({result: await hub.checkUpdate('codex')}));
+    `, { bridge, latest: { '@openai/codex': '0.177.5' } });
+    assert.deepEqual(r.result, { ok: true, current: '0.177.4', latest: '0.177.5', updateAvailable: true });
+    assert.equal(r.calls.filter(call => call.args[0] === 'install').length, 1);
+  });
+}
+
+test('update resolves each Pi package separately', async () => {
+  const r = await fixture(`console.log(JSON.stringify({result: await hub.update('acp:pi')}));`, {
+    bridge: true,
+    latest: { '@earendil-works/pi-coding-agent': '1.11.0', 'pi-acp': '0.0.37' },
+  });
+  assert.equal(r.result.ok, true);
+  assert.equal(r.result.updated, true);
+  assert.equal(r.result.version, '1.11.0');
+  const install = r.calls.find(call => call.args[0] === 'install');
+  assert.ok(install.args.includes('@earendil-works/pi-coding-agent@1.11.0'));
+  assert.ok(install.args.includes('pi-acp@0.0.37'));
+});
+
+test('update resolves the Claude SDK package', async () => {
+  const current = await fixture(`
+    await hub.install('claude');
+    console.log(JSON.stringify({result: await hub.update('claude')}));
+  `, { bridge: true, latest: { '@anthropic-ai/claude-agent-sdk': '0.3.346' } });
+  assert.equal(current.result.ok, true);
+  assert.equal(current.result.updated, false);
+  assert.equal(current.result.version, '0.3.346');
+  assert.equal(current.calls.filter(call => call.args[0] === 'install').length, 1);
+
+  const r = await fixture(`
+    await hub.install('claude');
+    console.log(JSON.stringify({result: await hub.update('claude')}));
+  `, { bridge: true, latest: { '@anthropic-ai/claude-agent-sdk': '0.3.400' } });
+  assert.equal(r.result.ok, true);
+  assert.equal(r.result.updated, true);
+  assert.equal(r.result.version, '0.3.400');
+  const installs = r.calls.filter(call => call.args[0] === 'install');
+  assert.equal(installs.length, 2);
+  assert.ok(installs.at(-1).args.includes('@anthropic-ai/claude-agent-sdk@0.3.400'));
+});
+
+test('update installs the agy release named by its manifest', async t => {
+  const r = await fixture(`
+    const result = await hub.update('acp:agy');
+    const installed = fs.existsSync(agyDir) ? fs.readdirSync(agyDir) : [];
+    console.log(JSON.stringify({result, installed}));
+  `, { bridge: true, agy: await agyServer(t) });
+  assert.equal(r.result.ok, true);
+  assert.equal(r.result.updated, true);
+  assert.equal(r.result.version, '9.9.9');
+  assert.deepEqual(r.installed, ['agy']);
+});

@@ -3295,6 +3295,15 @@ class L10nEn extends L10n {
   String get agentCustomLoadFailed => 'Couldn\'t load custom agents';
 
   @override
+  String get agentCustomBadRequest => 'Add a name and a command';
+
+  @override
+  String get agentCustomSettingsInvalid => 'Custom agent settings could not be read';
+
+  @override
+  String get agentCustomUnknown => 'This custom agent no longer exists';
+
+  @override
   String get agentCustomPresets => 'Common';
 
   @override
@@ -3663,6 +3672,58 @@ class L10nEn extends L10n {
   String get agentSettingsUpdating => 'Updating…';
 
   @override
+  String get agentSettingsUpdateLatest => 'Update to latest';
+
+  @override
+  String get agentSettingsUpdateLatestHint => 'Fetch this agent\'s newest tool version from upstream';
+
+  @override
+  String get agentSettingsUpdateNotStarted => 'Update didn\'t start (already updating or host offline)';
+
+  @override
+  String get agentSettingsInstallNotStarted => 'Install didn\'t start (already installing or host offline)';
+
+  @override
+  String get agentSettingsUpToDate => 'Already on the latest version';
+
+  @override
+  String get agentSettingsLastUpdate => 'Last update';
+
+  @override
+  String get agentSettingsCheckAgain => 'Check again';
+
+  @override
+  String get agentBackendUpdateAvailable => 'Update available';
+
+  @override
+  String get agentSettingsCheckingUpdate => 'Checking for updates…';
+
+  @override
+  String agentSettingsUpdateAvailable(String version) {
+    return 'New version $version';
+  }
+
+  @override
+  String agentSettingsUpdateCurrent(String version) {
+    return 'Current $version';
+  }
+
+  @override
+  String agentSettingsCheckUpdateFailed(String detail) {
+    return 'Couldn\'t check for updates: $detail';
+  }
+
+  @override
+  String agentSettingsUpdated(String version) {
+    return 'Updated to $version';
+  }
+
+  @override
+  String agentSettingsUpdateFailed(String detail) {
+    return 'Couldn\'t update: $detail';
+  }
+
+  @override
   String get agentSettingsInstall => 'Install';
 
   @override
@@ -3789,6 +3850,45 @@ class L10nEn extends L10n {
   String agentsReady(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ready', one: '1 ready');
     return '$_temp0';
+  }
+
+  @override
+  String get agentsUpdateAll => 'Update all';
+
+  @override
+  String agentsUpdateAllCount(int count) {
+    return 'Update all ($count)';
+  }
+
+  @override
+  String agentsUpdateSelectedCount(int count) {
+    return 'Update ($count)';
+  }
+
+  @override
+  String get agentsUpdateSelectAll => 'Select all';
+
+  @override
+  String get agentsUpdateClearAll => 'Clear all';
+
+  @override
+  String agentsUpdateAllDone(int count) {
+    return 'Updated $count agents';
+  }
+
+  @override
+  String agentsUpdateAllFailed(int count, int failed) {
+    return 'Updated $count agents; $failed failed';
+  }
+
+  @override
+  String agentsUpdateAllFailedNames(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String agentsUpdateAllSkipped(int count) {
+    return 'Updates not started: $count (already updating or host offline)';
   }
 
   @override
@@ -3939,6 +4039,44 @@ class L10nEn extends L10n {
   @override
   String agentLimitsFailed(String detail) {
     return 'Couldn\'t change it: $detail';
+  }
+
+  @override
+  String get agentSettingsDshModel => 'Use a DSH model';
+
+  @override
+  String get agentSettingsDshModelHint =>
+      'Hand one of DSH\'s configured model providers to this agent; the host converts protocols automatically';
+
+  @override
+  String get agentSettingsDshModelEmpty => 'DSH has no model provider to pass on yet';
+
+  @override
+  String get agentSettingsDshModelKeyMissing => 'This DSH provider has no usable API key';
+
+  @override
+  String get agentSettingsDshModelUnsupported => 'This DSH provider uses a protocol that isn\'t supported';
+
+  @override
+  String get agentSettingsDshModelNotFound => 'This DSH provider no longer exists';
+
+  @override
+  String get agentSettingsDshModelModelsMissing => 'This DSH provider lists no models';
+
+  @override
+  String get agentSettingsDshModelUnavailable => 'DSH provider settings are unavailable';
+
+  @override
+  String agentSettingsDshModelNoKey(String name) {
+    return '$name has no API key to pass on';
+  }
+
+  @override
+  String get agentSettingsDshModelPickModel => 'Choose a model';
+
+  @override
+  String agentSettingsDshModelUpdated(String name) {
+    return 'Handed $name to this agent';
   }
 
   @override
@@ -6466,6 +6604,17 @@ class L10nEn extends L10n {
   String get chatQueued => 'Queued';
 
   @override
+  String chatQueuedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count queued messages',
+      one: '1 queued message',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chatStoppingTurn => 'Stopping this turn';
 
   @override
@@ -8059,6 +8208,31 @@ class L10nEn extends L10n {
   String chatHtmlFixMessage(String title, String errors) {
     return 'The page “$title” hit errors:\n$errors\nPlease fix them and give the complete HTML again.';
   }
+
+  @override
+  String get chatSendDefaultTitle => 'Send while generating';
+
+  @override
+  String get chatSendDefaultQueue => 'Next turn';
+
+  @override
+  String get chatSendDefaultSteer => 'Steer';
+
+  @override
+  String get chatSendDefaultHint =>
+      'A plain send while a reply is running is queued for the next turn by default; choose Steer to apply it at the next step, or Ask each time to pick every time. Long-press send still lets you pick for one message.';
+
+  @override
+  String get chatSendDefaultAsk => 'Ask each time';
+
+  @override
+  String get agentRunningHintAsk => 'Choose send mode';
+
+  @override
+  String get sendConversationTitle => 'Send mode for this chat';
+
+  @override
+  String get sendConversationGlobal => 'Follow global';
 
   @override
   String get commonCancel => 'Cancel';
@@ -18851,6 +19025,21 @@ class L10nEn extends L10n {
   String get marketSourceDshfind => 'dshfind';
 
   @override
+  String get marketSourceOpen => 'Open Plugin Market';
+
+  @override
+  String get marketSourceAwesome => 'Awesome DSH Plugin';
+
+  @override
+  String get marketSourceDshMarket => 'DSH Market';
+
+  @override
+  String get marketSourceHub => 'DSH Plugin Hub';
+
+  @override
+  String get marketSourceGithub => 'GitHub Explorer';
+
+  @override
   String get marketSwitchSource => 'Switch source';
 
   @override
@@ -18860,6 +19049,26 @@ class L10nEn extends L10n {
   @override
   String get marketSourceNoteDshfind =>
       'Third-party community directory from dshfind. Not an official DSH Go service; listing is not a security review.';
+
+  @override
+  String get marketSourceNoteOpen =>
+      'Third-party community directory from dshopen.org (Open Plugin Market). Not an official DSH Go service; listing is not a security review.';
+
+  @override
+  String get marketSourceNoteAwesome =>
+      'Third-party community directory from Awesome DSH Plugin / dshmarket.com. Not an official DSH Go service; listing is not a security review.';
+
+  @override
+  String get marketSourceNoteDshMarket =>
+      'Third-party community directory from DSH Market (dsh-market/dsh-market), sharing the Awesome DSH Plugin catalog. Not an official DSH Go service; listing is not a security review.';
+
+  @override
+  String get marketSourceNoteHub =>
+      'Third-party community directory from DSH Plugin Hub (dsh-plugin.org). Not an official DSH Go service; listing is not a security review.';
+
+  @override
+  String get marketSourceNoteGithub =>
+      'Live GitHub search for repositories with the dsh-plugin topic and dsh in the name. Git installs follow the default branch, not a pinned commit; third-party repositories are not reviewed, so check the source and permissions before installing.';
 
   @override
   String get marketOfficialEmpty => 'No plugins in the official market yet';
@@ -20268,6 +20477,13 @@ class L10nEn extends L10n {
 
   @override
   String get performanceEffects => 'Interface effects';
+
+  @override
+  String get performanceSimplify => 'Simplify interface effects';
+
+  @override
+  String get performanceSimplifyHint =>
+      'Turn off sounds, haptics, blur and every motion effect; each can be turned back on below';
 
   @override
   String get performanceBlur => 'Glass blur';
@@ -21928,6 +22144,26 @@ class L10nEn extends L10n {
   String get phoneTawcUnavailable => 'tawcroot isn’t included in this build, or Android is below 10';
 
   @override
+  String get phoneRootEngine => 'Run engine as root';
+
+  @override
+  String get phoneRootHint =>
+      'Applies on next start: the engine launches through su and the container runs as real uid 0 with system-wide access. Requires a rooted device; the first enable asks the manager for permission.';
+
+  @override
+  String get phoneRootUnavailable => 'No usable su found (the device isn’t rooted, or the manager is unavailable)';
+
+  @override
+  String get phoneRootPermissionLost =>
+      'The root grant is gone; the next start uses the app identity. Turn the switch off and on to ask again.';
+
+  @override
+  String get phoneRootSafeHint => 'Safe mode always starts with the app identity. This choice applies in normal mode.';
+
+  @override
+  String get phoneRootChangeFailed => 'Could not enable root (permission denied or timed out).';
+
+  @override
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
@@ -22435,6 +22671,40 @@ class L10nEn extends L10n {
 
   @override
   String get phoneIosNeedsSetup => 'Runner not ready. Verify the local engine and developer setup.';
+
+  @override
+  String get phoneRootLaunchTitle => 'Root launch method';
+
+  @override
+  String get phoneRootLaunchHint =>
+      'Switch after stopping the engine. chroot enters the container directly as root with one less PRoot layer; unsupported devices or kernels fall back to root PRoot automatically.';
+
+  @override
+  String get phoneRootLaunchFallback => 'chroot is unavailable, so root PRoot is in use; choose chroot again to retry.';
+
+  @override
+  String get phoneLaunchChroot => 'chroot launch';
+
+  @override
+  String get phoneChrootCheck => 'Check chroot compatibility';
+
+  @override
+  String get phoneChrootChecking => 'Checking (root grant may be needed)…';
+
+  @override
+  String get phoneChrootCheckHint =>
+      'Checks su, toybox unshare/chroot/mount and the chroot preflight; does not restart the engine.';
+
+  @override
+  String get phoneChrootCheckOk => 'chroot available';
+
+  @override
+  String phoneChrootCheckFailed(String reason) {
+    return 'chroot unavailable: $reason';
+  }
+
+  @override
+  String get phoneLastStartup => 'Last startup';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -23715,6 +23985,67 @@ class L10nEn extends L10n {
   String get pluginsImportLocalOnly => 'Can only import to this phone';
 
   @override
+  String get pluginsInstallByLink => 'Install from link';
+
+  @override
+  String get pluginsLinkHint => 'Paste an npm package name, a Git repository link or a .tgz download link';
+
+  @override
+  String get pluginsLinkInvalid => 'Enter an npm package name, a Git repository link or a .tgz download link.';
+
+  @override
+  String get pluginsLinkCheck => 'Check';
+
+  @override
+  String get pluginsLinkChecking => 'Checking…';
+
+  @override
+  String pluginsLinkConfirm(String host) {
+    return 'Installs on $host. The plugin code runs in that engine; only install packages you trust.';
+  }
+
+  @override
+  String get pluginsLinkUnsupported => 'This host can’t inspect plugins. Update DSH on the host first.';
+
+  @override
+  String pluginsLinkInspectFailed(String message) {
+    return 'Check failed: $message';
+  }
+
+  @override
+  String get pluginsLinkRefusedInvalid => 'Invalid address';
+
+  @override
+  String get pluginsLinkRefusedAlready => 'Already installed';
+
+  @override
+  String get pluginsLinkRefusedNotFound => 'Plugin package not found';
+
+  @override
+  String get pluginsLinkRefusedNotPackage => 'Not an npm package';
+
+  @override
+  String get pluginsLinkRefusedNotBundle => 'Not a DSH plugin package';
+
+  @override
+  String get pluginsLinkRefusedNetwork => 'Network unavailable';
+
+  @override
+  String get pluginsLinkRefusedUnknown => 'Couldn’t read this package';
+
+  @override
+  String get pluginsLinkKindNpm => 'npm package';
+
+  @override
+  String get pluginsLinkKindGit => 'Git repository';
+
+  @override
+  String get pluginsLinkKindTarball => 'Tarball';
+
+  @override
+  String get pluginsLinkKindOther => 'Plugin package';
+
+  @override
   String get pluginsReplaceSkill => 'Replace skill with the same name';
 
   @override
@@ -24949,6 +25280,25 @@ class L10nEn extends L10n {
 
   @override
   String get connectorsStateCredentials => 'Missing credentials';
+
+  @override
+  String get pluginsInstallFromClipboard => 'Install from clipboard';
+
+  @override
+  String get pluginsRollback => 'Roll back to previous version';
+
+  @override
+  String pluginsRollbackTitle(String name) {
+    return 'Roll back $name to the previous version?';
+  }
+
+  @override
+  String pluginsRollbackBody(String spec) {
+    return 'It will reinstall: $spec. The current version is replaced and plugin settings may change.';
+  }
+
+  @override
+  String get pluginsRollbackAction => 'Roll back';
 
   @override
   String get plugslotsSurfaceComposerTools => 'Plus panel tools';
@@ -28130,6 +28480,90 @@ class L10nEn extends L10n {
       'Engine or leftover processes are still stopping, so the update hasn’t started. Stop the local engine, wait for cleanup, and retry—no need to reset.';
 
   @override
+  String get containerUpdateCurrent => 'Container version';
+
+  @override
+  String get containerUpdateCheck => 'Check for container updates';
+
+  @override
+  String containerUpdateHint(String version) {
+    return 'Current Ubuntu $version. An update replaces the base system and keeps /root; apt/pip packages and changes outside /root are not carried.';
+  }
+
+  @override
+  String get containerUpdateChecking => 'Checking for container updates…';
+
+  @override
+  String containerUpdateAvailable(String version) {
+    return 'Update container to $version';
+  }
+
+  @override
+  String get containerUpdateUpToDate => 'Container is up to date';
+
+  @override
+  String get containerUpdateDownloading => 'Downloading container…';
+
+  @override
+  String get containerUpdateInstalling => 'Updating container…';
+
+  @override
+  String containerUpdateConfirmTitle(String version) {
+    return 'Update container to $version?';
+  }
+
+  @override
+  String get containerUpdateConfirmBody =>
+      'The container will be replaced with a new Ubuntu base while keeping /root (chats, workspaces, settings and plugins). apt/pip packages and system changes outside /root will be removed. The local engine stops during the update; finish running conversations first.';
+
+  @override
+  String get containerUpdateBusy => 'Finish running conversations or background tasks before updating the container.';
+
+  @override
+  String containerUpdateFailed(String error) {
+    return 'Container update failed: $error';
+  }
+
+  @override
+  String get containerUpdateRetry => 'Retry container update';
+
+  @override
+  String get containerUpdateAction => 'Update';
+
+  @override
+  String get containerUpdateVersionTitle => 'Choose container version';
+
+  @override
+  String get containerUpdateChannelTitle => 'Container update channel';
+
+  @override
+  String get containerUpdateChannelStable => 'Stable';
+
+  @override
+  String get containerUpdateChannelBeta => 'Beta';
+
+  @override
+  String get containerUpdateBackupHint =>
+      'Before updating, apt/pip package lists are saved to /root/.dsh/container-backup/ so you can reinstall them afterwards.';
+
+  @override
+  String get containerRollbackTitle => 'Roll back to previous container';
+
+  @override
+  String get containerRollbackBody =>
+      'Restores the previous base and engine while keeping the current /root; system software installed after the update must be reinstalled. The engine stops during rollback.';
+
+  @override
+  String get containerRollbackAction => 'Roll back';
+
+  @override
+  String get containerUpdateFeedTitle => 'Local container update feed';
+
+  @override
+  String get containerUpdateFeedHint =>
+      'Debug only: enter a custom update.json URL; save empty to return to the official feed.';
+
+  @override
   String get schemaDocumentationTitle => 'Field descriptions';
 
   @override
@@ -30503,6 +30937,20 @@ class L10nEn extends L10n {
   String get slimPickConfirm => 'Put these away';
 
   @override
+  String get slimPowerTitle => 'Slim power mode';
+
+  @override
+  String get slimPowerHint =>
+      'Hides non-core areas (companion, tavern, pet and more), turns off sounds, haptics and motion effects, and lets the system choose the refresh rate. Core chat, plugins and engine stay available. Turning it off restores the settings from before it was enabled.';
+
+  @override
+  String get slimPowerAutoTitle => 'Auto slim on low battery or heat';
+
+  @override
+  String get slimPowerAutoHint =>
+      'When on, system low-battery/power-save or thermal pressure enables Slim power and restores it when conditions clear; manual choices are not overwritten.';
+
+  @override
   String get porchTab => 'Porch';
 
   @override
@@ -30873,6 +31321,9 @@ class L10nEn extends L10n {
 
   @override
   String get porchHiddenHint => 'Takes down your card and stops the heartbeat; your journal stays';
+
+  @override
+  String get porchMailPaused => 'Mailbox service is paused. Pairing and visits are unavailable. Cards still work.';
 
   @override
   String get porchFailOffline => 'Can\'t reach the surface — try again later';
@@ -37023,6 +37474,13 @@ class L10nEn extends L10n {
   String get updateTileUpToDate => 'Up to date';
 
   @override
+  String get updateTileForkBuild => 'Custom build — official updates off';
+
+  @override
+  String get updateForkBuildNotice =>
+      'This is a custom build, so official app updates are disabled; install new builds manually.';
+
+  @override
   String get updateTileUnavailable => 'Can’t check right now';
 
   @override
@@ -40224,6 +40682,9 @@ class L10nEn extends L10n {
 
   @override
   String get webTargetTabMissing => 'Couldn’t find this tab. Its plugin may be off.';
+
+  @override
+  String get browserTitle => 'Browser';
 
   @override
   String get workshopTitle => 'Workshop';

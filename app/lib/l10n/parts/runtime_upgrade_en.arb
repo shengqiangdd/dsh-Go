@@ -3,5 +3,57 @@
   "phoneRuntimeUpgradeManifest": "Couldn’t verify the runtime update manifest. Update paused and your environment is intact. Check the APK and contact the maintainer—don’t reset.",
   "phoneRuntimeUpgradeInterrupted": "Runtime upgrade was interrupted; your data and recovery files are safe. Try installing again—if it still fails, export diagnostics for the maintainer without resetting or deleting recovery folders.",
   "phoneRuntimeUpgradeSymlink": "Update paused because a system path uses a custom symlink. Your environment is intact—back it up and contact the maintainer.",
-  "phoneRuntimeUpgradeRunning": "Engine or leftover processes are still stopping, so the update hasn’t started. Stop the local engine, wait for cleanup, and retry—no need to reset."
+  "phoneRuntimeUpgradeRunning": "Engine or leftover processes are still stopping, so the update hasn’t started. Stop the local engine, wait for cleanup, and retry—no need to reset.",
+  "containerUpdateCurrent": "Container version",
+  "containerUpdateCheck": "Check for container updates",
+  "containerUpdateHint": "Current Ubuntu {version}. An update replaces the base system and keeps /root; apt/pip packages and changes outside /root are not carried.",
+  "containerUpdateChecking": "Checking for container updates…",
+  "containerUpdateAvailable": "Update container to {version}",
+  "containerUpdateUpToDate": "Container is up to date",
+  "containerUpdateDownloading": "Downloading container…",
+  "containerUpdateInstalling": "Updating container…",
+  "containerUpdateConfirmTitle": "Update container to {version}?",
+  "containerUpdateConfirmBody": "The container will be replaced with a new Ubuntu base while keeping /root (chats, workspaces, settings and plugins). apt/pip packages and system changes outside /root will be removed. The local engine stops during the update; finish running conversations first.",
+  "containerUpdateBusy": "Finish running conversations or background tasks before updating the container.",
+  "containerUpdateFailed": "Container update failed: {error}",
+  "containerUpdateRetry": "Retry container update",
+  "containerUpdateAction": "Update",
+  "@containerUpdateHint": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@containerUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@containerUpdateConfirmTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@containerUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "containerUpdateVersionTitle": "Choose container version",
+  "containerUpdateChannelTitle": "Container update channel",
+  "containerUpdateChannelStable": "Stable",
+  "containerUpdateChannelBeta": "Beta",
+  "containerUpdateBackupHint": "Before updating, apt/pip package lists are saved to /root/.dsh/container-backup/ so you can reinstall them afterwards.",
+  "containerRollbackTitle": "Roll back to previous container",
+  "containerRollbackBody": "Restores the previous base and engine while keeping the current /root; system software installed after the update must be reinstalled. The engine stops during rollback.",
+  "containerRollbackAction": "Roll back",
+  "containerUpdateFeedTitle": "Local container update feed",
+  "containerUpdateFeedHint": "Debug only: enter a custom update.json URL; save empty to return to the official feed."
 }

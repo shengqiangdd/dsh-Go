@@ -13,9 +13,11 @@ import '../../share_code/plugin_share.dart' show sharedPluginFromBundle;
 import '../../state/plugin_config/plugin_config_state.dart';
 import '../../links/plugin_links.dart' show marketPluginLink;
 import '../../state/market_stats.dart';
+import '../../state/plugins/plugin_history.dart';
 import '../../state/plugins_state.dart';
 import '../../state/runtime_capabilities_state.dart';
 import '../../update/version.dart';
+import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_navigator.dart';
@@ -676,7 +678,7 @@ class BundleSheet extends ConsumerWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: _action(context, host, bundle, job, gone),
+            child: _actions(context, host, bundle, job, gone),
           ),
         ),
       ],
@@ -768,6 +770,83 @@ class BundleSheet extends ConsumerWidget {
       icon: const Icon(AppIcons.delete, size: 18),
       label: Text(l10n.hubPluginUninstall),
       onPressed: () => unawaited(removePluginBundle(context, bundle, ownerRoute: ownerRoute)),
+    );
+  }
+
+  Widget _actions(
+    BuildContext context,
+    PluginHost? host,
+    PluginBundle bundle,
+    PluginInstallJob? job,
+    bool gone,
+  ) {
+    final action = _action(context, host, bundle, job, gone);
+    final rollback = FutureBuilder<List<String>>(
+      future: PluginInstallHistory.specs(bundle.name),
+      builder: (context, snapshot) {
+        final specs = snapshot.data;
+        if (specs == null ||
+            specs.length < 2 ||
+            host == null ||
+            gone ||
+            !host.canInstall ||
+            host.safeMode ||
+            host.installRefused ||
+            (job?.isActive ?? false)) {
+          return const SizedBox.shrink();
+        }
+        final previous = specs[1];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OutlinedButton.icon(
+            key: const ValueKey('plugin-rollback'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            icon: const Icon(AppIcons.history, size: 18),
+            label: Text(context.l10n.pluginsRollback),
+            onPressed: () => unawaited(_confirmRollback(context, host, bundle, previous)),
+          ),
+        );
+      },
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [rollback, action],
+    );
+  }
+
+  Future<void> _confirmRollback(
+    BuildContext context,
+    PluginHost host,
+    PluginBundle bundle,
+    String previous,
+  ) async {
+    final l10n = context.l10n;
+    final title = bundle.title();
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.pluginsRollbackTitle(title)),
+        content: Text(l10n.pluginsRollbackBody(previous)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(
+            key: const ValueKey('plugin-rollback-confirm'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.pluginsRollbackAction),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await runPluginInstall(
+      context,
+      PluginInstallRequest(
+        name: bundle.name,
+        spec: previous,
+        title: title,
+        replaceInstalled: true,
+      ),
     );
   }
 }

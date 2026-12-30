@@ -4,7 +4,6 @@
 
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart' hide SettingsSection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +11,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_settings_state.dart';
+import '../../state/hosts_state.dart';
 import '../common/discard_guard.dart';
 import '../common/smooth_size.dart';
 import '../features/feature_widgets.dart';
@@ -45,6 +45,7 @@ class AgentInstructionFilePage extends ConsumerStatefulWidget {
 class _AgentInstructionFilePageState extends ConsumerState<AgentInstructionFilePage> {
   final _text = TextEditingController();
   late final AgentChatController _controller = ref.read(agentChatProvider.notifier);
+  late final HostRef _host;
 
   /// What the Host has; the page is unsaved while the field differs.
   var _clean = '';
@@ -56,6 +57,7 @@ class _AgentInstructionFilePageState extends ConsumerState<AgentInstructionFileP
   @override
   void initState() {
     super.initState();
+    _host = ref.read(activeHostProvider);
     if (widget.exists) unawaited(_load());
   }
 
@@ -72,13 +74,16 @@ class _AgentInstructionFilePageState extends ConsumerState<AgentInstructionFileP
     });
     try {
       final text = await _controller.instructionFile(widget.path);
-      if (!mounted) return;
+      if (!mounted || ref.read(activeHostProvider) != _host) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
       setState(() {
         _text.text = _clean = text;
         _loading = false;
       });
     } catch (error) {
-      if (mounted) {
+      if (mounted && ref.read(activeHostProvider) == _host) {
         setState(() {
           _loadError = error;
           _loading = false;
@@ -89,6 +94,7 @@ class _AgentInstructionFilePageState extends ConsumerState<AgentInstructionFileP
 
   Future<void> _save() async {
     final l10n = context.l10n;
+    if (!mounted || ref.read(activeHostProvider) != _host) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _saving = true;
@@ -96,18 +102,25 @@ class _AgentInstructionFilePageState extends ConsumerState<AgentInstructionFileP
     });
     try {
       await _controller.saveInstructionFile(widget.path, _text.text);
+      if (!mounted || ref.read(activeHostProvider) != _host) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       Feel.finished();
       // A new file is there now.
       ref.invalidate(agentInventoryProvider(widget.backendId));
       _clean = _text.text;
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || ref.read(activeHostProvider) != _host) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       setState(() {
         _saving = false;
         _error = agentOpUnsupported(error)
             ? l10n.agentInventoryUpdateHostHint
-            : l10n.agentInstructionSaveFailed(error is DshException ? error.message : '$error');
+            : l10n.agentInstructionSaveFailed(agentDetectErrorReason(l10n, error));
       });
     }
   }

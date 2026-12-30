@@ -203,10 +203,31 @@ npx wrangler r2 object put dshgo-share/beta/update.json --file prev-channel.json
 |---|---|---|
 | `download/<版本>/<文件>` | `SHA256SUMS` 里的每个文件（APK、补丁）、`SHA256SUMS`、这一版的 `update.json` | `public, max-age=31536000, immutable`：同一版本永远不换文件 |
 | `update.json` | 最新正式版的清单（schema 1，`release_assets.py` 的内容 + 更新日志的 `notes` / `notesByLocale`，`assets.*.url` 是上面的绝对地址，`patches` 原样）；预发布版不换它 | `public, max-age=300` |
+| `engine/<abi>/<归档>` | 引擎层归档，文件名带 `runtimeVersion`（`engine-<abi>-<runtimeVersion>.tar.xz`） | `public, max-age=31536000, immutable` |
+| `engine/<abi>/SHA256SUMS`、`engine/<abi>/update.json` | 引擎层更新 feed（schema 1，见 `docs/design/engine-auto-update.md`）与它的校验和 | `public, max-age=300` |
 
 - 页面上：`wrangler.jsonc` 的 `DL_BASE_URL`（`https://dl.chimneys.ai/`）配了、且这一版的 `routes` 有 `dl`，海外按钮（经 `/download/get` 计数）才 302 到这里；否则还是 `/download/<版本>/<文件>`。Worker 的 `/download/<版本>/<文件>` 一直保留，给已经发出去的链接。
 - 脚本：`publish-release.sh` 默认就传（`DL_BUCKET` 默认 `dshgo-dl`，`DL_BASE_URL` 默认读 `wrangler.jsonc`），`--no-dl` 跳过。用的是 R2 那把 token 派生的 S3 凭据，token 要有账号级的 Workers R2 Storage:Edit。
 - **一次性开通**（后台操作，脚本不建）：R2 新建桶 `dshgo-dl`，在桶的设置里给它连接自定义域名 `dl.chimneys.ai`（DNS 记录由 Cloudflare 自动建）；不要开 `r2.dev` 公开地址。之后 `curl -I https://dl.chimneys.ai/update.json` 是 404 就对了，第一次发版后变成 200。
+
+### 引擎层更新（不改 APK）
+
+只换 `ENGINE_PATHS` 的引擎层（DSH、Node、桥接、`etc/dsh-app`），不要求用户更新 APK；设计与客户端流程见 `docs/design/engine-auto-update.md`。
+
+1. 用 `RUNTIME_LAYERS=1 runtime/build-runtime.sh <abi>` 构建（产出 `base-<abi>.tar.xz` + `engine-<abi>.tar.xz` 和 schema 2 manifest）。移动端默认不带可选的 LibreOffice 文档转换组件（约省 62 MB 归档）；确实需要随包携带时加 `RUNTIME_KEEP_OFFICE=1`。
+2. 生成 feed（会沿用同目录上一份 `update.json` 的 sequence，并把引擎归档按版本名复制到旁边）：
+   ```sh
+   python3 tooling/engine_assets.py \
+     --manifest runtime/out/<abi>/assets/runtime/manifest.json \
+     --archive runtime/out/<abi>/assets/runtime/engine-<abi>.tar.xz \
+     --out engine/<abi>/update.json
+   ```
+3. 发布（先 `--dry-run` 看步骤；`CF_TOKEN_FILE` 与 `publish-release.sh` 同一把 R2 写权限 token）：
+   ```sh
+   CF_TOKEN_FILE=<token 文件> scripts/publish-engine.sh ../../engine
+   ```
+   脚本拒绝覆盖线上更靠前的 feed（线上 offer 必须是本地的子集），按归档、`SHA256SUMS`、`update.json` 的顺序上传，最后回下载核对。
+4. App 启动或回前台时按 24 小时节流检查 `https://dl.chimneys.ai/engine/<abi>/update.json`，匹配本机 `baseId` 且 `sequence` 更大就后台下载，等空闲（前台、无运行会话、无长任务、无手机操控任务、无 root 维护锁）时停引擎安装并自动重启。
 
 ### 开关：DOWNLOAD_ACCESS
 

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { argvSafetyError, assertShellSafe } from './safe-shell.mjs';
 
 export const shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
 
@@ -45,7 +46,10 @@ export function createCommands(config, paths) {
     if (!wrapper) {
       wrapper = `${bin}/shell-${createHash('sha256').update(shell).digest('hex').slice(0, 24)}`;
       const body = `#!${config.hostShell}\nexec ${shellQuote(`${bin}/guest`)} ${shellQuote(paths.executable(shell))} "$@"\n`;
-      fs.writeFileSync(wrapper, body, { mode: 0o700 });
+      // Replace through a fresh name: a pre-created symlink at the wrapper path must not redirect the write.
+      const staging = `${wrapper}.${process.pid}.tmp`;
+      fs.writeFileSync(staging, body, { mode: 0o700, flag: 'wx' });
+      fs.renameSync(staging, wrapper);
       shellWrappers.set(shell, wrapper);
     }
     return wrapper;
@@ -57,11 +61,20 @@ export function createCommands(config, paths) {
       return { file, args, options };
     }
     const out = { ...options };
+    const argvReason = argvSafetyError(file, args);
+    if (argvReason) {
+      const error = new Error(`已拦截危险 shell 命令：${argvReason}`);
+      error.code = 'ERR_DANGEROUS_COMMAND';
+      throw error;
+    }
     if (out.cwd !== undefined) out.cwd = paths.cwd(out.cwd);
     if (out.shell) {
+      const commandText = args.length ? [file, ...args].join(' ') : String(file);
+      assertShellSafe(commandText, out.cwd);
       out.shell = shellWrapper(out.shell === true ? undefined : out.shell);
       return { file, args, options: guestOptions(out) };
     }
+    checkShellInvocation(file, args, out);
     if (directBins.has(file) || file.startsWith(`${bin}/shell-`) || file === `${bin}/bash` || file === `${bin}/sh`) {
       return { file, args, options: file === `${bin}/node` || file === `${bin}/pnpm` || file === `${bin}/pnpx`
         ? nodeOptions(out) : guestOptions(out) };
@@ -79,6 +92,35 @@ export function createCommands(config, paths) {
     return { file: `${bin}/guest`, args: [executable, ...args], options: guestOptions(out) };
   }
   return { command, shellWrapper, guestOptions, nodeOptions };
+}
+
+function commandBasename(file) {
+  if (typeof file !== 'string') return '';
+  return file.slice(file.lastIndexOf('/') + 1).toLowerCase();
+}
+
+function checkShellInvocation(file, args, cwd) {
+  if (cwd?.shell) {
+    const commandText = args.length ? [file, ...args].join(' ') : String(file);
+    assertShellSafe(commandText, cwd.cwd);
+    return;
+  }
+  const name = commandBasename(file);
+  if (!['sh', 'bash', 'ash', 'zsh', 'dash', 'ksh', 'mksh', 'fish', 'su', 'busybox', 'toybox'].includes(name)) return;
+  for (let i = 0; i < args.length; i++) {
+    const value = args[i];
+    if (typeof value !== 'string') continue;
+    if (value === '-c' || value === '--command') {
+      const script = args[i + 1];
+      if (typeof script === 'string') assertShellSafe(script, cwd?.cwd);
+      return;
+    }
+    if (value.startsWith('-') && !value.startsWith('--') && value.includes('c') && value.length > 1) {
+      const script = args[i + 1];
+      if (typeof script === 'string') assertShellSafe(script, cwd?.cwd);
+      return;
+    }
+  }
 }
 
 /**
@@ -105,6 +147,13 @@ export function installCommands(config, paths) {
         return original[name](...arguments);
       }
       const plan = argumentsFor(file, args, options);
+      if (plan?.options?.shell) {
+        const commandText = plan.args?.length ? [plan.file, ...plan.args].join(' ') : String(plan.file);
+        assertShellSafe(commandText);
+      }
+      if (plan && typeof plan.file === 'string') {
+        checkShellInvocation(plan.file, Array.isArray(plan.args) ? plan.args : [], plan.options);
+      }
       return original[name](plan.file, plan.args, plan.options);
     };
   }
@@ -118,15 +167,21 @@ export function installCommands(config, paths) {
       return original.execFile(file, args, options, callback);
     }
     const plan = argumentsFor(file, args, options);
+    if (plan?.options?.shell) {
+      const commandText = plan.args?.length ? [plan.file, ...plan.args].join(' ') : String(plan.file);
+      assertShellSafe(commandText);
+    }
     return original.execFile(plan.file, plan.args, plan.options, callback);
   };
   cp.exec = function (command, options, callback) {
     if (typeof options === 'function') { callback = options; options = {}; }
+    if (typeof command === 'string') assertShellSafe(command);
     const out = { ...options, shell: adapter.shellWrapper(typeof options?.shell === 'string' ? options.shell : undefined) };
     if (out.cwd !== undefined) out.cwd = paths.cwd(out.cwd);
     return original.exec(command, adapter.guestOptions(out), callback);
   };
   cp.execSync = function (command, options) {
+    if (typeof command === 'string') assertShellSafe(command);
     const out = { ...options, shell: adapter.shellWrapper(typeof options?.shell === 'string' ? options.shell : undefined) };
     if (out.cwd !== undefined) out.cwd = paths.cwd(out.cwd);
     return original.execSync(command, adapter.guestOptions(out));

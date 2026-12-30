@@ -8,19 +8,22 @@ import org.junit.Test
 /** The whole 不打扰模式 admission model: mode, Android version, a connected channel, real occupancy. */
 class BackgroundAdmissionTest {
     private fun capacity(mode: String = "shizuku", androidOk: Boolean = true, busy: Boolean = false,
-                         peerLimit: Int = 3, configured: Int = 3) =
+                         peerLimit: Int = 5, configured: Int = 4) =
         BackgroundPolicy.capacity(mode, androidOk, busy, peerLimit, configured)
 
     @Test fun aConnectedChannelIsReadyAndHasSlotsWhateverItsHandshakeOmitted() {
         // A PROBE with only ok=true: no owner-scope, release-receipt, recovery or self-check fields.
+        assertEquals(4, BackgroundPolicy.DEFAULT_PARALLEL_LIMIT)
+        assertEquals(5, BackgroundPolicy.MAX_PARALLEL_LIMIT)
         assertEquals(1, backgroundRequestLimit(true, multiplexed = false))
-        assertEquals(3, backgroundRequestLimit(true, multiplexed = true))
+        assertEquals(5, backgroundRequestLimit(true, multiplexed = true))
         for (mode in listOf("shizuku", "sui", "root", "adb")) {
             assertNull(mode, BackgroundPolicy.unready(mode, androidOk = true, switching = false, channelReason = null))
-            assertEquals(BackgroundPolicy.Capacity(3, null), capacity(mode))
+            assertEquals(BackgroundPolicy.Capacity(4, null), capacity(mode))
         }
         assertEquals(BackgroundPolicy.Capacity(1, "transportSerial"), capacity(peerLimit = 1))
         assertEquals(BackgroundPolicy.Capacity(2, null), capacity(peerLimit = 3, configured = 2))
+        assertEquals(BackgroundPolicy.Capacity(3, "transportSerial"), capacity(peerLimit = 3))
     }
 
     @Test fun anUnconfirmedReleaseLeavesNoSlotBehind() {

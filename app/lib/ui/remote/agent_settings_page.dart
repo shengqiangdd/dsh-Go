@@ -17,7 +17,7 @@
 //   │ ✦ 技能与子代理                             5 个 › │
 //   ╰ ▤ 指令文件                                1 个 › ╯
 //   ╭ ⓘ 版本                                 2.0.30 ╮
-//   ╰ ↻ 检查更新                                      ╯
+//   ╰ ↻ 更新到最新版                                  ╯
 // ```
 
 import 'dart:async';
@@ -31,6 +31,7 @@ import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_install_state.dart';
 import '../../state/agent_settings_state.dart';
+import '../../state/hosts_state.dart';
 import '../../state/model_channels_state.dart';
 import '../bots/bots_page.dart' show BotTag;
 import '../chat/agent/agent_mark.dart';
@@ -44,6 +45,7 @@ import '../common/status_chip.dart';
 import '../common/think_glyph.dart';
 import '../features/feature_widgets.dart';
 import '../features/schedule_editor/schedule_pickers.dart';
+import '../forum/forum_widgets.dart';
 import '../providers/provider_widgets.dart' show ProviderDot;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -77,13 +79,32 @@ const _installable = {'claude', 'codex', 'acp:pi', 'acp:agy'};
 bool agentBackendCanInstall(AgentBackendInfo backend) =>
     _installable.contains(backend.id) || backend.installVersion != null;
 
+String dshProviderErrorReason(L10n l10n, Object error) {
+  if (error is! DshRemoteException) return '$error';
+  final code = error.code.startsWith('agent-backends/') ? error.code.substring('agent-backends/'.length) : error.code;
+  return switch (code) {
+    'dsh-provider-key-missing' => l10n.agentSettingsDshModelKeyMissing,
+    'dsh-provider-unsupported' => l10n.agentSettingsDshModelUnsupported,
+    'dsh-provider-not-found' => l10n.agentSettingsDshModelNotFound,
+    'dsh-provider-models-missing' => l10n.agentSettingsDshModelModelsMissing,
+    'dsh-provider-unavailable' => l10n.agentSettingsDshModelUnavailable,
+    _ => error.message,
+  };
+}
+
 /// Installs [backend] on the active Host and says how it went, if whoever
 /// asked is still on screen (the install itself carries on either way).
 Future<void> installAgentWithNotice(BuildContext context, WidgetRef ref, AgentBackendInfo backend) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
-  final failure = await ref.read(agentInstallsProvider.notifier).install(backend);
-  if (!context.mounted) return;
+  final host = ref.read(activeHostProvider);
+  final outcome = await ref.read(agentInstallsProvider.notifier).install(backend);
+  if (!context.mounted || ref.read(activeHostProvider) != host) return;
+  if (!outcome.started) {
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.agentSettingsInstallNotStarted)));
+    return;
+  }
+  final failure = outcome.failure;
   if (failure == null) Feel.finished();
   messenger?.showSnackBar(
     SnackBar(
@@ -92,6 +113,31 @@ Future<void> installAgentWithNotice(BuildContext context, WidgetRef ref, AgentBa
       ),
     ),
   );
+}
+
+/// Fetches [backend]'s newest tool version and says whether it changed, if
+/// whoever asked is still on screen (the update carries on either way).
+Future<void> updateAgentWithNotice(BuildContext context, WidgetRef ref, AgentBackendInfo backend) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final l10n = context.l10n;
+  final host = ref.read(activeHostProvider);
+  final outcome = await ref.read(agentInstallsProvider.notifier).update(backend);
+  if (!context.mounted || ref.read(activeHostProvider) != host) return;
+  if (!outcome.started) {
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.agentSettingsUpdateNotStarted)));
+    return;
+  }
+  if (outcome.failure == null) {
+    Feel.finished();
+    final message = outcome.updated
+        ? (outcome.version == null ? l10n.agentSettingsUpdateLatest : l10n.agentSettingsUpdated(outcome.version!))
+        : l10n.agentSettingsUpToDate;
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
+  } else {
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.agentSettingsUpdateFailed(outcome.failure!))),
+    );
+  }
 }
 
 class AgentSettingsPage extends ConsumerStatefulWidget {
@@ -121,13 +167,78 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
   /// still has to sign in does that first.
   Future<void> _use(BuildContext context, AgentBackendInfo backend) async {
     final navigator = Navigator.of(context);
+    final host = ref.read(activeHostProvider);
     if (backend.signInMissing) {
       unawaited(navigator.push(AgentSignInPage.route(_id, choose: true)));
       return;
     }
     Feel.tick();
     await ref.read(agentBackendChoiceProvider.notifier).select(_id);
-    if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
+    if (!navigator.mounted || ref.read(activeHostProvider) != host) return;
+    navigator.popUntil((route) => route.isFirst);
+  }
+
+  /// Hands this agent one of the DSH engine's configured model providers.
+  Future<void> _useDshModel(BuildContext context) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final actions = ref.read(modelChannelActionsProvider);
+    final host = ref.read(activeHostProvider);
+    final List<DshModelProvider> providers;
+    try {
+      providers = await actions.dshProviders();
+    } catch (error) {
+      if (!context.mounted || ref.read(activeHostProvider) != host) return;
+      messenger?.showSnackBar(
+        SnackBar(content: Text(dshProviderErrorReason(l10n, error))),
+      );
+      return;
+    }
+    if (!context.mounted || ref.read(activeHostProvider) != host) return;
+    if (providers.isEmpty) {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.agentSettingsDshModelEmpty)));
+      return;
+    }
+    final picked = await showChoiceSheet<String>(
+      context,
+      title: l10n.agentSettingsDshModel,
+      selected: '',
+      choices: [
+        for (final provider in providers)
+          Choice(
+            provider.id,
+            provider.name,
+            subtitle: provider.hasKey ? provider.api : l10n.agentSettingsDshModelNoKey(provider.name),
+          ),
+      ],
+    );
+    if (picked == null || !context.mounted || ref.read(activeHostProvider) != host) return;
+    final provider = providers.firstWhere((each) => each.id == picked);
+    String? model;
+    if (provider.models.length > 1) {
+      model = await showChoiceSheet<String>(
+        context,
+        title: l10n.agentSettingsDshModelPickModel,
+        selected: '',
+        choices: [for (final name in provider.models) Choice(name, name)],
+      );
+      if (model == null || !context.mounted || ref.read(activeHostProvider) != host) return;
+    } else if (provider.models.isNotEmpty) {
+      model = provider.models.first;
+    }
+    try {
+      await actions.useDshProvider(backend: _id, provider: picked, model: model);
+      if (!context.mounted || ref.read(activeHostProvider) != host) return;
+      ref.invalidate(agentApiKeysProvider(_id));
+      ref.read(agentBackendsRefreshProvider.notifier).refresh();
+      Feel.finished();
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.agentSettingsDshModelUpdated(provider.name))));
+    } catch (error) {
+      if (!context.mounted || ref.read(activeHostProvider) != host) return;
+      messenger?.showSnackBar(
+        SnackBar(content: Text(dshProviderErrorReason(l10n, error))),
+      );
+    }
   }
 
   @override
@@ -138,6 +249,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final connection = ref.watch(agentBackendsConnectionProvider);
     final snapshot = ref.watch(agentBackendsProvider);
     final backend = snapshot.value?.backends.where((b) => b.id == _id).firstOrNull;
+    final canUpdateTools = snapshot.value?.updates == true;
     if (backend == null) {
       return AppPage.list(
         title: l10n.agentSettingsTitle,
@@ -193,6 +305,16 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final channels = ref.watch(modelChannelsProvider).value;
     final current = ref.watch(agentBackendChoiceProvider) == _id;
     final canInstall = agentBackendCanInstall(backend);
+    final updateCheck = canUpdateTools && canInstall && backend.installed && !backend.isChecking
+        ? ref.watch(agentUpdateCheckProvider(_id))
+        : null;
+    final lastUpdate = ref.watch(agentLastUpdateProvider)[_id];
+    final updateInfo = updateCheck?.value?.info;
+    final checkedAt = updateCheck?.value?.at;
+    final checkingUpdate = updateCheck?.isLoading == true;
+    final checkUnsupported = updateCheck?.hasError == true && agentOpUnsupported(updateCheck?.error);
+    final updateFailed = !checkUnsupported && (updateCheck?.hasError == true || updateInfo?.ok == false);
+    final updateAvailable = updateInfo != null && updateInfo.ok && updateInfo.updateAvailable;
     final allowOverride = !_id.startsWith('acp:custom-');
     final source = agentSourceLabel(l10n, backend.source);
     final isStale = backend.stale;
@@ -266,14 +388,25 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ListPageRow(
                       key: const ValueKey('agent-update-stale'),
                       icon: AppIcons.refresh,
-                      title: installing ? l10n.agentSettingsUpdating : l10n.agentSettingsUpdate,
+                      title: installing
+                          ? l10n.agentSettingsUpdating
+                          : canUpdateTools
+                          ? l10n.agentSettingsUpdateLatest
+                          : l10n.agentSettingsUpdate,
                       subtitle: installing && progress.isNotEmpty
                           ? progress
-                          : (backend.diagnostic ?? l10n.agentSettingsUpdateHint),
+                          : (backend.diagnostic
+                              ?? (canUpdateTools ? l10n.agentSettingsUpdateLatestHint : l10n.agentSettingsUpdateHint)),
                       subtitleMaxLines: 3,
                       trailing: installing ? const AgentRowSpinner() : null,
                       chevron: false,
-                      onTap: installing ? null : () => unawaited(installAgentWithNotice(context, ref, backend)),
+                      onTap: installing
+                          ? null
+                          : () => unawaited(
+                              canUpdateTools
+                                  ? updateAgentWithNotice(context, ref, backend)
+                                  : installAgentWithNotice(context, ref, backend),
+                            ),
                     ),
                   ],
                 )
@@ -372,6 +505,15 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       subtitleMaxLines: 2,
                       onTap: () => push(AgentApiKeysPage.route(_id)),
                     ),
+                  if (channels?.dshProviders == true)
+                    ListPageRow(
+                      key: const ValueKey('agent-settings-dsh-model'),
+                      icon: AppIcons.model,
+                      title: l10n.agentSettingsDshModel,
+                      subtitle: l10n.agentSettingsDshModelHint,
+                      subtitleMaxLines: 2,
+                      onTap: () => unawaited(_useDshModel(context)),
+                    ),
                 ],
               ),
               gap,
@@ -380,14 +522,93 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
               ListPageCard(
                 children: [
                   ListPageRow(icon: AppIcons.info, title: l10n.commonVersion, value: backend.version ?? '—'),
-                  // Only a missing or too-old agent: installing pins DSH Go's version, which
-                  // would take a newer one the host already has back down.
-                  if (_installable.contains(_id) && (installing || backend.stale))
+                  if (canInstall && !backend.isChecking && canUpdateTools && updateCheck != null)
+                    ListPageRow(
+                      key: const ValueKey('agent-update-latest'),
+                      icon: AppIcons.refresh,
+                      title: installing
+                          ? l10n.agentSettingsUpdating
+                          : checkingUpdate
+                          ? l10n.agentSettingsUpdateLatest
+                          : updateFailed
+                          ? l10n.agentSettingsUpdateLatest
+                          : updateAvailable
+                          ? l10n.agentSettingsUpdateLatest
+                          : checkUnsupported
+                          ? l10n.agentSettingsUpdateLatest
+                          : updateInfo?.ok == true
+                          ? l10n.agentSettingsUpToDate
+                          : l10n.agentSettingsUpdateLatest,
+                      subtitle: [
+                        installing && progress.isNotEmpty
+                            ? progress
+                            : checkingUpdate
+                            ? l10n.agentSettingsCheckingUpdate
+                            : updateFailed
+                            ? l10n.agentSettingsCheckUpdateFailed(
+                                updateInfo?.ok == false
+                                    ? (updateInfo!.tail.isEmpty ? '' : updateInfo.tail.last)
+                                    : agentDetectErrorReason(l10n, updateCheck.error!),
+                              )
+                            : updateAvailable
+                            ? [
+                                l10n.agentSettingsUpdateAvailable(updateInfo.latest ?? ''),
+                                if (updateInfo.current != null)
+                                  l10n.agentSettingsUpdateCurrent(updateInfo.current!),
+                              ].join(' · ')
+                            : checkUnsupported
+                            ? l10n.agentSettingsUpdateLatestHint
+                            : updateInfo?.ok == true
+                            ? (updateInfo!.current == null
+                                ? ''
+                                : l10n.agentSettingsUpdateCurrent(updateInfo.current!))
+                            : l10n.agentSettingsUpdateLatestHint,
+                        if (checkedAt != null && !installing && !checkingUpdate) forumAgo(checkedAt),
+                      ].where((part) => part.isNotEmpty).join(' · '),
+                      subtitleMaxLines: 3,
+                      trailing: installing || checkingUpdate
+                          ? const AgentRowSpinner()
+                          : Tooltip(
+                              message: updateAvailable || checkUnsupported
+                                  ? l10n.agentSettingsUpdate
+                                  : l10n.agentSettingsCheckAgain,
+                              child: Icon(
+                                updateAvailable || checkUnsupported ? AppIcons.download : AppIcons.refresh,
+                                size: 18,
+                                color: colors.textTertiary,
+                              ),
+                            ),
+                      chevron: false,
+                      onTap: installing || checkingUpdate
+                          ? null
+                          : updateAvailable
+                          ? () => unawaited(updateAgentWithNotice(context, ref, backend))
+                          : checkUnsupported
+                          ? () => unawaited(updateAgentWithNotice(context, ref, backend))
+                          : () => ref.invalidate(agentUpdateCheckProvider(_id)),
+                    ),
+                  if (lastUpdate != null && backend.installed)
+                    ListPageRow(
+                      key: const ValueKey('agent-last-update'),
+                      icon: AppIcons.history,
+                      title: l10n.agentSettingsLastUpdate,
+                      subtitle: [
+                        [lastUpdate.from, lastUpdate.to].whereType<String>().join(' → '),
+                        if (lastUpdate.at != null) forumAgo(lastUpdate.at),
+                      ].where((part) => part.isNotEmpty).join(' · '),
+                      chevron: false,
+                    ),
+                  if (!canUpdateTools && _installable.contains(_id) && (installing || backend.stale))
                     ListPageRow(
                       icon: AppIcons.refresh,
                       title: installing ? l10n.agentSettingsUpdating : l10n.agentSettingsUpdate,
                       subtitle: installing && progress.isNotEmpty ? progress : l10n.agentSettingsUpdateHint,
-                      trailing: installing ? const AgentRowSpinner() : null,
+                      trailing: installing
+                          ? const AgentRowSpinner()
+                          : Tooltip(
+                              message: l10n.agentSettingsUpdate,
+                              child: Icon(AppIcons.download, size: 18, color: colors.textTertiary),
+                            ),
                       chevron: false,
                       onTap: installing ? null : () => unawaited(installAgentWithNotice(context, ref, backend)),
                     ),
@@ -443,6 +664,7 @@ class _NewChatDefaults extends ConsumerWidget {
       String? Function(AgentOption option)? subtitleOf,
       required FutureOr<void> Function(String? picked) onPicked,
     }) async {
+      final host = ref.read(activeHostProvider);
       final picked = await showChoiceSheet<String>(
         context,
         title: title,
@@ -462,7 +684,12 @@ class _NewChatDefaults extends ConsumerWidget {
             ),
         ],
       );
-      if (picked == null || picked == (current ?? '') || !context.mounted) return;
+      if (picked == null ||
+          picked == (current ?? '') ||
+          !context.mounted ||
+          ref.read(activeHostProvider) != host) {
+        return;
+      }
       Feel.tick();
       await onPicked(picked.isEmpty ? null : picked);
     }
@@ -527,7 +754,9 @@ class _NewChatDefaults extends ConsumerWidget {
                       labelOf: (o) => o.label,
                       subtitleOf: (o) => agentModeSubtitle(l10n, backendId, o),
                       onPicked: (mode) async {
+                        final host = ref.read(activeHostProvider);
                         if (agentModeIsBypass(mode) && !await confirmRisk(context, RiskNotices.fullAccess)) return;
+                        if (ref.read(activeHostProvider) != host) return;
                         await controller.pick(mode: mode);
                       },
                     ),

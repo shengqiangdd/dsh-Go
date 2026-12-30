@@ -299,7 +299,14 @@ final islandHostProvider = Provider<IslandHost>((ref) {
 /// rebuilt whenever the pool changes.
 final liveIslandBudgetProvider = Provider<IslandBudget>((ref) {
   final host = ref.watch(islandHostProvider);
-  void changed() => ref.invalidateSelf();
+  void changed() {
+    // The host can notify while a widget is building (a view attaches during
+    // layout); invalidate after that frame so Riverpod never marks it dirty
+    // mid-build.
+    scheduleMicrotask(() {
+      if (ref.mounted) ref.invalidateSelf();
+    });
+  }
   host.addListener(changed);
   ref.onDispose(() => host.removeListener(changed));
   final active = ref.watch(activeHostProvider);

@@ -35,7 +35,7 @@ import { bundledClaude, claudeSdkInstalledVersion, useInstalledClaudeSdk } from 
 import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
-import { installationOf, installAgent } from './agent-install.js';
+import { compareVersions, installationOf, installAgent, latestInstallationOf } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
 import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
@@ -1111,17 +1111,46 @@ export class AgentHub {
     }
   }
 
-  /** Each backend owns one install job; joining callers share only that job's progress. */
-  async install(backendId, onProgress) {
+  /** Each backend owns one install or update job; joining callers share only that job's progress. */
+  install(backendId, onProgress) {
+    return this.#installJob(backendId, onProgress, false);
+  }
+
+  /** Fetch the newest upstream tool version and install it unless the host is already there. */
+  update(backendId, onProgress) {
+    return this.#installJob(backendId, onProgress, true);
+  }
+
+  /** Read the installed and newest upstream versions without installing anything. */
+  async checkUpdate(backendId) {
+    const { module, backends } = await this.#backends();
+    const backend = backends.get(backendId);
+    if (!backend || !installationOf(backendId, module)) throw new AgentError('unsupported', `${backendId} has nothing to update`);
+    if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
+    const plan = await this.#updatePlan(backend, module);
+    if (plan.failure) return { ok: false, tail: [plan.failure] };
+    if (!plan.spec?.version) throw new AgentError('unsupported', `${backend.id} has nothing to update`);
+    return {
+      ok: true,
+      ...(plan.current ? { current: plan.current } : {}),
+      latest: plan.spec.version,
+      updateAvailable: !plan.current || compareVersions(plan.current, plan.spec.version) < 0,
+    };
+  }
+
+  async #installJob(backendId, onProgress, update) {
     const { module, backends } = await this.#backends();
     const backend = backends.get(backendId);
     if (!backend || !installationOf(backendId, module)) throw new AgentError('unsupported', `${backendId} has nothing to install`);
     if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
     let job = this.#installing.get(backendId);
+    if (job && job.update !== update) {
+      throw new AgentError('busy', update ? 'an install is already running for this agent' : 'an update is already running for this agent');
+    }
     if (!job) {
-      job = { listeners: new Set(), progress: undefined };
+      job = { listeners: new Set(), progress: undefined, update };
       this.#installing.set(backendId, job);
-      job.promise = this.#installBackend(backend, module, job).finally(() => {
+      job.promise = (update ? this.#updateBackend(backend, module, job) : this.#installBackend(backend, module, job)).finally(() => {
         this.#invalidateDetection(backendId);
         this.#catalogs.delete(backendId);
         this.#installing.delete(backendId);
@@ -1135,9 +1164,43 @@ export class AgentHub {
     finally { job.listeners.delete(onProgress); }
   }
 
-  async #installBackend(backend, module, job) {
+  async #updatePlan(backend, module) {
+    const envSnapshot = await this.#cliEnv.resolve().catch(() => undefined);
+    const current = backend.id === 'claude'
+      ? claudeSdkInstalledVersion(this.#dataRoot)
+      : await this.listSnapshot({ only: [backend.id], refresh: true })
+        .then(snapshot => snapshot.backends.find(row => row.id === backend.id)?.version)
+        .catch(() => undefined);
+    try {
+      const spec = await latestInstallationOf(backend.id, module, { signal: this.#stopInstall.signal, env: envSnapshot?.env });
+      if (!spec) throw new AgentError('unsupported', `${backend.id} has nothing to update`);
+      return { current, spec };
+    } catch (error) {
+      if (error instanceof AgentError) throw error;
+      return { current, failure: cleanAgentDiagnostic(error.message ?? error) };
+    }
+  }
+
+  async #updateBackend(backend, module, job) {
+    const plan = await this.#updatePlan(backend, module);
+    if (plan.failure) return { ok: false, tail: [plan.failure] };
+    const { current, spec } = plan;
+    if (current && spec.version && compareVersions(current, spec.version) >= 0) {
+      return { ok: true, updated: false, version: current, latest: spec.version };
+    }
+    const result = await this.#installBackend(backend, module, job, spec);
+    return {
+      ...result,
+      updated: result.ok,
+      ...(result.ok ? { version: spec.version } : current ? { version: current } : {}),
+      latest: spec.version,
+    };
+  }
+
+  async #installBackend(backend, module, job, spec) {
     const envSnapshot = await this.#cliEnv.resolve().catch(() => undefined);
     const result = await installAgent(backend.id, module, this.#dataRoot, {
+      ...(spec ? { spec } : {}),
       env: envSnapshot?.env,
       signal: this.#stopInstall.signal,
       installTimeoutMs: this.#installTimeoutMs,

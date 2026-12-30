@@ -1,6 +1,5 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/chat/widgets/user_bubble.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,16 +60,16 @@ void main() {
         _visible(tester, find.text(l10n.chatQueuedAfterTurn), 320);
         final labels = [l10n.chatSendNow, l10n.chatSwitchToSteer, l10n.chatWithdraw];
         for (final label in labels) {
-          _visible(tester, find.widgetWithText(TextButton, label), 320);
-          _visible(tester, find.text(label), 320);
+          _visible(tester, find.byTooltip(label), 320);
+          expect(find.text(label), findsNothing);
         }
-        await tester.tap(find.text(l10n.chatSendNow));
+        await tester.tap(find.byTooltip(l10n.chatSendNow));
         await h.settle(tester);
         expect(h.sentNow.single.inboxId, 'queued-item');
-        await tester.tap(find.text(l10n.chatSwitchToSteer));
+        await tester.tap(find.byTooltip(l10n.chatSwitchToSteer));
         await h.settle(tester);
         expect(h.client.calls, ['steer:queued-item']);
-        await tester.tap(find.text(l10n.chatWithdraw));
+        await tester.tap(find.byTooltip(l10n.chatWithdraw));
         await h.settle(tester);
         expect(h.withdrawn.single.inboxId, 'queued-item');
         expect(tester.takeException(), isNull);
@@ -85,11 +84,11 @@ void main() {
       final l10n = appL10n;
       final label = running ? l10n.chatSteerNextStep : l10n.chatUnsent;
       _visible(tester, find.text(label), 320);
-      expect(find.text(l10n.chatSwitchToSteer), findsNothing);
+      expect(find.byTooltip(l10n.chatSwitchToSteer), findsNothing);
       final send = running ? l10n.chatSendNow : l10n.commonSend;
       for (final action in [send, l10n.chatWithdraw]) {
-        _visible(tester, find.widgetWithText(TextButton, action), 320);
-        await tester.tap(find.text(action));
+        _visible(tester, find.byTooltip(action), 320);
+        await tester.tap(find.byTooltip(action));
         await h.settle(tester);
       }
       expect(h.sentNow.single.inboxId, 'queued-item');
@@ -106,7 +105,7 @@ void main() {
     final centers = [
       tester.getCenter(find.text(l10n.chatQueuedAfterTurn)),
       for (final label in [l10n.chatSendNow, l10n.chatSwitchToSteer, l10n.chatWithdraw])
-        tester.getCenter(find.widgetWithText(TextButton, label)),
+        tester.getCenter(find.byTooltip(label)),
     ];
     for (var i = 1; i < centers.length; i++) {
       expect(centers[i].dy, closeTo(centers.first.dy, 0.01));

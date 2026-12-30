@@ -20,6 +20,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -186,22 +187,41 @@ class _WebHomeState extends ConsumerState<WebHome> {
     void onSession(String? id) => _onSession(link, id);
     final Widget page = switch (access) {
       LocalDshWeb() => LocalWebScreen(key: ObjectKey(link), handle: _handle, link: link, onSession: onSession),
-      SshDshWeb(:final url, :final hostName) => WebViewPage(
-        // A new forward (reconnect) or layout switch: a new page.
-        key: ValueKey((link, url, phoneLayout)),
-        url: url,
-        title: context.l10n.webTitle,
-        subtitle: hostName,
-        externalDisabledReason: context.l10n.webSshAppOnly,
-        // Android suspends the page in the background and its socket drops.
-        reloadAfterBackground: const Duration(seconds: 60),
-        dshWeb: true,
-        phoneLayout: phoneLayout,
-        leading: _handle,
-        root: true,
-        link: link,
-        onSession: onSession,
-      ),
+      ComputerDshWeb(:final url, :final hostName) =>
+        Platform.isLinux || Platform.isWindows
+            ? _NoWeb(reason: context.l10n.webHostUnavailable, handle: _handle)
+            : WebViewPage(
+                key: ValueKey((link, url, phoneLayout)),
+                url: url,
+                title: context.l10n.webTitle,
+                subtitle: hostName,
+                externalDisabledReason: context.l10n.webLocalAppOnly,
+                dshWeb: true,
+                phoneLayout: phoneLayout,
+                leading: _handle,
+                root: true,
+                link: link,
+                onSession: onSession,
+              ),
+      SshDshWeb(:final url, :final hostName) =>
+        Platform.isWindows
+            ? _NoWeb(reason: context.l10n.webHostUnavailable, handle: _handle)
+            : WebViewPage(
+                // A new forward (reconnect) or layout switch: a new page.
+                key: ValueKey((link, url, phoneLayout)),
+                url: url,
+                title: context.l10n.webTitle,
+                subtitle: hostName,
+                externalDisabledReason: context.l10n.webSshAppOnly,
+                // Android suspends the page in the background and its socket drops.
+                reloadAfterBackground: const Duration(seconds: 60),
+                dshWeb: true,
+                phoneLayout: phoneLayout,
+                leading: _handle,
+                root: true,
+                link: link,
+                onSession: onSession,
+              ),
       // A new Noise session (a reconnect): a new page and lease.
       RelayDshWeb(:final carrier, :final session) => RemoteWebPage(
         key: ObjectKey(session),

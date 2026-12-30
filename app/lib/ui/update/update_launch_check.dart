@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../runtime/engine_update_controller.dart';
 import '../../state/notify_state.dart' show launchNoticeShownProvider;
 import '../../state/update_state.dart';
 import 'update_sheet.dart';
@@ -55,6 +56,9 @@ class _UpdateLaunchCheckState extends ConsumerState<UpdateLaunchCheck> {
     // Share the check and the presentation across launch and resume triggers.
     _running = true;
     try {
+      // The engine-layer check is independent of the APK update flow: it
+      // downloads in the background and only installs when the phone is idle.
+      unawaited(ref.read(engineUpdateProvider.notifier).checkAndDownloadIfDue());
       final offer = await ref.read(appUpdateProvider.notifier).autoCheckIfDue();
       if (!offer || !mounted || !_foreground) return;
       // Don't cover a page or sheet the person is in, or interrupt typing (raw

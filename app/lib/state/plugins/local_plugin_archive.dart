@@ -79,7 +79,8 @@ class LocalPluginArchive {
             if (parts.first != 'package' ||
                 parts.where((part) => part.isNotEmpty).any((part) => part == '.' || part == '..') ||
                 entry.name.contains(r'\') ||
-                entry.isSymbolicLink) {
+                entry.isSymbolicLink ||
+                entry.isHardLink) {
               throw LocalPluginArchiveProblem.invalid;
             }
             if (parts.where((part) => part.isNotEmpty).join('/') != 'package/package.json') return;

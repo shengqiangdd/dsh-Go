@@ -8,6 +8,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'agent_backend_state.dart';
+import 'hosts_state.dart';
 
 /// The agent sessions alive on the active Host. Read without detecting any
 /// agent (detecting one may start it), so it is cheap to ask again; watched
@@ -37,11 +38,13 @@ final agentHostSettingsProvider = FutureProvider.autoDispose<AgentHostSettings?>
 
 /// Sets one of the Host's limits or scan toggles. Null when set, else what went wrong.
 Future<String?> setAgentHostSettings(WidgetRef ref, {int? idleMinutes, int? maxLive, bool? scanWsl}) async {
+  final host = ref.read(activeHostProvider);
   final connection = ref.read(agentBackendsConnectionProvider);
   if (connection == null) return '';
   final channel = connection.client.openAgentChannel();
   try {
     await channel.settings(idleMinutes: idleMinutes, maxLive: maxLive, scanWsl: scanWsl);
+    if (ref.read(activeHostProvider) != host) return null;
     ref.invalidate(agentHostSettingsProvider);
     return null;
   } on DshException catch (error) {
@@ -55,6 +58,7 @@ Future<String?> setAgentHostSettings(WidgetRef ref, {int? idleMinutes, int? maxL
 /// process stops; what was said stays, and a later message picks it up
 /// again). Null when they ended, else the first failure in a line.
 Future<String?> endAgentSessions(WidgetRef ref, Iterable<String> keys, {bool all = false}) async {
+  final host = ref.read(activeHostProvider);
   final connection = ref.read(agentBackendsConnectionProvider);
   if (connection == null) return '';
   final channel = connection.client.openAgentChannel();
@@ -82,7 +86,7 @@ Future<String?> endAgentSessions(WidgetRef ref, Iterable<String> keys, {bool all
     failure ??= error.message;
   } finally {
     unawaited(channel.dispose());
-    ref.invalidate(agentLiveProvider);
+    if (ref.read(activeHostProvider) == host) ref.invalidate(agentLiveProvider);
   }
   return failure;
 }

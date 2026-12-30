@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_settings_state.dart';
+import '../../state/hosts_state.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_title_bar.dart';
@@ -171,6 +172,7 @@ class AgentInventoryPage extends ConsumerWidget {
   /// A server's actions in the open session: reconnect it, turn it on or off.
   Future<void> _mcpActions(BuildContext context, WidgetRef ref, String name, {required bool off}) async {
     final l10n = context.l10n;
+    final host = ref.read(activeHostProvider);
     final caps = ref.read(agentChatProvider).capabilities;
     final controller = ref.read(agentChatProvider.notifier);
     SettingsTile action(BuildContext sheet, IconData icon, String title, Future<void> Function() run) =>
@@ -203,16 +205,18 @@ class AgentInventoryPage extends ConsumerWidget {
         ),
       ),
     );
-    if (run == null) return;
+    if (run == null || !context.mounted || ref.read(activeHostProvider) != host) return;
     try {
       await run();
     } on DshException catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(l10n.agentMcpActionFailed(error.message))));
+            ?.showSnackBar(SnackBar(content: Text(l10n.agentMcpActionFailed(agentDetectErrorReason(l10n, error)))));
       }
     }
-    if (context.mounted) ref.invalidate(agentInventoryProvider(backendId));
+    if (context.mounted && ref.read(activeHostProvider) == host) {
+      ref.invalidate(agentInventoryProvider(backendId));
+    }
   }
 
   List<Widget> _mcp(

@@ -21,7 +21,7 @@ import android.os.Process
 class PrivilegedDisplayService(context: Context) : IPrivilegedDisplay.Stub() {
     private val core = PrivilegedDisplayHost(context)
     private val appUid = context.applicationInfo.uid
-    private val calls = PrivilegedCalls(3)
+    private val calls = PrivilegedCalls(BackgroundPolicy.MAX_PARALLEL_LIMIT)
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         if (code == SHIZUKU_DESTROY_TRANSACTION) {

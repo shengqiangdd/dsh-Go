@@ -107,9 +107,9 @@ class CompanionAlwaysOnPlugin : FlutterPlugin, ActivityAware, PluginRegistry.Act
         syncPowerReceiver()
     }
 
-    /** Only register power broadcasts while always-on is active, and never subscribe to noisy ACTION_BATTERY_CHANGED ticks. */
+    /** Keep the low-battery/power-save broadcasts while the app is attached; never subscribe to noisy battery ticks. */
     private fun syncPowerReceiver() {
-        val want = CompanionAlwaysOnState.read(context).enabled || CompanionAlwaysOnService.running
+        val want = true
         if (want && !powerReceiverRegistered) {
             val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             context.registerReceiver(powerReceiver, IntentFilter().apply {

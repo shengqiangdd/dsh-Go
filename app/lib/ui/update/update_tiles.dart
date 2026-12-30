@@ -35,8 +35,10 @@ class AppUpdateTiles extends ConsumerWidget {
           tint: tint ?? 0,
           spot: Spots.updateCheck,
           value: _value(context, update),
-          onTap: update.check == UpdateCheckPhase.checking ? null : () => unawaited(checkForUpdates(context, ref)),
-          chevron: update.check != UpdateCheckPhase.checking,
+          onTap: update.check == UpdateCheckPhase.checking || update.check == UpdateCheckPhase.disabled
+              ? null
+              : () => unawaited(checkForUpdates(context, ref)),
+          chevron: update.check != UpdateCheckPhase.checking && update.check != UpdateCheckPhase.disabled,
         ),
         const SizedBox(height: 2),
         SettingsSwitchTile(
@@ -77,6 +79,7 @@ class AppUpdateTiles extends ConsumerWidget {
     return switch (update.check) {
       UpdateCheckPhase.upToDate => Text(l10n.updateTileUpToDate),
       UpdateCheckPhase.unavailable => Text(l10n.updateTileUnavailable, style: TextStyle(color: colors.textTertiary)),
+      UpdateCheckPhase.disabled => Text(l10n.updateTileForkBuild, style: TextStyle(color: colors.textTertiary)),
       _ => null,
     };
   }

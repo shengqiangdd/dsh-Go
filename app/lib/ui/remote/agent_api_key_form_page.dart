@@ -13,7 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../state/agent_backend_state.dart' show agentBackendsConnectionProvider;
+import '../../state/agent_backends_scan_state.dart';
+import '../../state/connection_state.dart';
+import '../../state/hosts_state.dart';
 import '../../state/providers_state.dart' show normalizeProviderKey;
 import '../common/capsule_chip.dart';
 import '../common/discard_guard.dart';
@@ -95,12 +97,16 @@ class _AgentApiKeyFormPageState extends ConsumerState<AgentApiKeyFormPage> with 
 
   late final Listenable _edits = Listenable.merge([_url, _key, _model, _label]);
   late String _clean;
+  late HostRef _host;
+  HostConnection? _connection;
 
   String _signature() => jsonEncode([_preset?.name, _url.text, _key.text, _model.text, _label.text, _api]);
 
   @override
   void initState() {
     super.initState();
+    _host = ref.read(activeHostProvider);
+    _connection = ref.read(agentBackendsConnectionProvider);
     final existing = widget.existing;
     if (_endpoint) {
       _fill(null);
@@ -169,7 +175,9 @@ class _AgentApiKeyFormPageState extends ConsumerState<AgentApiKeyFormPage> with 
       _modelError = _endpoint && model.isEmpty ? l10n.agentEndpointModelsMissing : null;
       _error = null;
     });
-    final connection = ref.read(agentBackendsConnectionProvider);
+    final connection = ref.read(activeHostProvider) == _host
+        ? ref.read(agentBackendsConnectionProvider)
+        : _connection;
     if (key.isEmpty || _urlError != null || _modelError != null || connection == null) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _saving = true);
@@ -195,7 +203,7 @@ class _AgentApiKeyFormPageState extends ConsumerState<AgentApiKeyFormPage> with 
           case DshRemoteException(code: 'agent-backends/api-key-invalid'):
             _keyError = l10n.agentApiKeyInvalid;
           default:
-            _error = l10n.agentApiKeySaveFailed(error.message);
+            _error = l10n.agentApiKeySaveFailed(agentDetectErrorReason(l10n, error));
         }
       });
     } finally {

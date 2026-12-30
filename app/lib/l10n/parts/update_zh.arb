@@ -31,6 +31,8 @@
     }
   },
   "updateTileUpToDate": "已是最新",
+  "updateTileForkBuild": "自定义构建，不检查官方更新",
+  "updateForkBuildNotice": "当前是自定义构建，官方 App 更新已关闭；请手动安装新的测试包。",
   "updateTileUnavailable": "暂时检查不了",
   "updateUpToDate": "已是最新版本",
   "updateCheckUnavailable": "暂时检查不了更新，稍后再试",

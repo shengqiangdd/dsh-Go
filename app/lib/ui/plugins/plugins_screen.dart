@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
@@ -14,6 +15,7 @@ import '../../state/android_features.dart';
 import '../../state/hosts_state.dart';
 import '../../state/market_stats.dart';
 import '../../state/plugins/local_plugin_archive.dart';
+import '../../state/plugins/plugin_spec.dart';
 import '../../state/plugins_state.dart';
 import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
@@ -26,6 +28,7 @@ import 'installed_tab.dart';
 import 'market_disclaimer.dart';
 import 'market_tab.dart';
 import 'plugin_actions.dart';
+import 'plugin_link_install_sheet.dart';
 
 enum PluginsTab { installed, market }
 
@@ -221,6 +224,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
             (host?.canInstall ?? false)
         ? host
         : null;
+    final linkHost = _tab == PluginsTab.installed && (host?.canInstall ?? false) ? host : null;
     return AppPage(
       title: l10n.pluginsTitle,
       subtitle: Text(_subtitle(host)),
@@ -246,17 +250,32 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
             ),
           ),
         ),
-        if (importHost != null)
+        if (linkHost != null || importHost != null)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: _importing ? null : () => unawaited(_importLocal(importHost)),
-                  icon: const Icon(AppIcons.folderOpen, size: 18),
-                  label: Text(_importing ? l10n.pluginsInstalling : l10n.pluginsImportLocal),
-                ),
+              child: Wrap(
+                spacing: 4,
+                children: [
+                  if (linkHost != null)
+                    TextButton.icon(
+                      onPressed: _importing ? null : () => unawaited(showPluginLinkInstallSheet(context)),
+                      icon: const Icon(AppIcons.link, size: 18),
+                      label: Text(l10n.pluginsInstallByLink),
+                    ),
+                  if (linkHost != null)
+                    TextButton.icon(
+                      onPressed: _importing ? null : () => unawaited(_installFromClipboard()),
+                      icon: const Icon(AppIcons.paste, size: 18),
+                      label: Text(l10n.pluginsInstallFromClipboard),
+                    ),
+                  if (importHost != null)
+                    TextButton.icon(
+                      onPressed: _importing ? null : () => unawaited(_importLocal(importHost)),
+                      icon: const Icon(AppIcons.folderOpen, size: 18),
+                      label: Text(_importing ? l10n.pluginsInstalling : l10n.pluginsImportLocal),
+                    ),
+                ],
               ),
             ),
           ),
@@ -268,6 +287,17 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         },
       ],
     );
+  }
+
+  Future<void> _installFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty || normalizePluginSpec(text) == null) {
+      showBriefNotice(context, context.l10n.pluginsLinkInvalid);
+      return;
+    }
+    await showPluginLinkInstallSheet(context, initialText: text);
   }
 
   static String _subtitle(PluginHost? host) {

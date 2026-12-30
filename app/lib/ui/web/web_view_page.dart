@@ -771,6 +771,7 @@ class _WebViewPageState extends State<WebViewPage> {
       _gone = false;
       _generation++;
       _targetSent = false;
+      _targetReported = false;
       _bgFor = null;
       _open();
     });
@@ -798,6 +799,12 @@ class _WebViewPageState extends State<WebViewPage> {
   /// Whether [WebViewPage.openTarget] was handed to the page already.
   bool _targetSent = false;
 
+  /// Whether the bridge answered for [WebViewPage.openTarget] (success, a
+  /// miss, or a conversation hop that will finish after its reload). Until it
+  /// does, another load of the page asks again: the token redirect can finish
+  /// a page before DSH Web has mounted and the target call is lost with it.
+  bool _targetReported = false;
+
   /// Whether DSH Web's own sidebar drawer is up (the seat marker steps aside
   /// while it is): reported by `assets/web/dsh_web_sidebar.js`.
   bool _sidebarOpen = false;
@@ -824,7 +831,8 @@ class _WebViewPageState extends State<WebViewPage> {
         }
       }
       final target = widget.openTarget;
-      if (_targetSent || target == null || target.isHome) return;
+      if (target == null || target.isHome) return;
+      if (_targetSent && _targetReported) return;
       _targetSent = true;
       await _controller.runJavaScript(target.openScript);
     } catch (_) {
@@ -893,7 +901,9 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   void _onOpened(JavaScriptMessage message) {
-    final problem = DshWebOpenResult.parse(message.message)?.problem;
+    final result = DshWebOpenResult.parse(message.message);
+    if (result != null) _targetReported = true;
+    final problem = result?.problem;
     if (problem == null || !mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(problem)));
   }

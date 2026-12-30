@@ -10,6 +10,8 @@
   "updateTileSkipped": "Пропущено: {version}",
   "updateTileNewVersion": "Новая: {version}",
   "updateTileUpToDate": "Актуальная версия",
+  "updateTileForkBuild": "Сборка форка — официальные обновления отключены",
+  "updateForkBuildNotice": "Это сборка форка, поэтому официальные обновления приложения отключены; новые сборки устанавливайте вручную.",
   "updateTileUnavailable": "Не удалось проверить",
   "updateUpToDate": "Установлена последняя версия",
   "updateCheckUnavailable": "Сейчас не удалось проверить обновления. Повторите позже.",

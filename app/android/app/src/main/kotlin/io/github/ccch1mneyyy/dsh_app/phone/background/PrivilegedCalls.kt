@@ -16,7 +16,7 @@ internal class PrivilegedCalls(private val limit: Int = 1) {
     @Volatile private var retired = false
     @Volatile var destroyConfirmed = false
         private set
-    init { require(limit in 1..3) }
+    init { require(limit in 1..BackgroundPolicy.MAX_PARALLEL_LIMIT) }
 
     // Read by registry admission too; beforeSend may itself enter registry/Tasks while holding lock.
     fun alive(): Boolean = !retired

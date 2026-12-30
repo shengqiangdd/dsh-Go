@@ -302,7 +302,12 @@ class RootFsServiceTest {
         fake.putSymlink("/data/local/tmp/tree/link", "/data/local/tmp/victim")
         val fs = RootFsService(fake)
 
-        for (protected in listOf("/", "/system", "/vendor", "/data", "/proc", "/sys", "/dev", "/data/..")) {
+        for (protected in listOf(
+            "/", "/system", "/vendor", "/data", "/proc", "/sys", "/dev", "/data/..",
+            "/storage/emulated/0", "/data/media/0", "/sdcard", "/sdcard/Download",
+            "/sdcard/DCIM", "/sdcard/Pictures", "/sdcard/Documents", "/sdcard/Movies",
+            "/sdcard/Music", "/sdcard/Android", "/data/local/tmp",
+        )) {
             expectCode("protectedPath") { fs.delete(protected, recursive = true) }
         }
 

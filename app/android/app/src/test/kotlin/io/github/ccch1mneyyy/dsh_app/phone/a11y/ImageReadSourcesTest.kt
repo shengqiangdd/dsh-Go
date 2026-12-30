@@ -17,6 +17,16 @@ class ImageReadSourcesTest {
         windows, emptyList(), false, box, "example.a", false, false, false,
         takenAt = 0L, imageWindows = metadata,
     )
+
+    @Test fun skippedImageMetadataNeverClaimsImageSources() {
+        val source = Capture(
+            emptyList(), emptyList(), false, box, "example.a", false, false, false,
+            takenAt = 0L,
+            imageWindows = listOf(CapturedImageWindow(1, app, "example.a")),
+            imageMetadataKnown = false,
+        )
+        assertNull(source.imagePackages)
+    }
     private fun shot(windowId: Int? = null, hidden: Set<Int> = emptySet(), bytes: ByteArray? = byteArrayOf(1)) =
         Shot(bytes, if (bytes == null) null else "image/jpeg", null, false, null,
             capturedWindowId = windowId, hiddenOverlayWindowIds = hidden)

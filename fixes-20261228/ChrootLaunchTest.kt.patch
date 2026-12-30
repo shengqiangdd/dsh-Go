@@ -1,0 +1,14 @@
+--- a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunchTest.kt
++++ b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunchTest.kt
+@@ -34,8 +34,9 @@
+         assertEquals("-t", plan[1])
+         assertEquals("4242", plan[2])
+         assertEquals("-m", plan[3])
+-        assertEquals("/system/bin/unshare", plan[4])
+-        assertEquals("-m", plan[5])
++        assertEquals("--", plan[4])
++        assertEquals("/system/bin/unshare", plan[5])
++        assertEquals("-m", plan[6])
+         val script = plan.last()
+         assertTrue(script.contains("/system/bin/mount -o bind '/proc' '${rootfs.canonicalPath}/proc'"))
+         assertTrue(script.contains("/system/bin/mount -o bind '/storage/emulated/0' '${rootfs.canonicalPath}/sdcard'"))

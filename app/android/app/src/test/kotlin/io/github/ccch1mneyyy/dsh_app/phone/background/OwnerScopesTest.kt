@@ -10,13 +10,13 @@ class OwnerScopesTest {
     private fun record(entry: OwnerScopes.Entry<Any, String>) =
         (entry as OwnerScopes.Entry.Acquired<Any, String>).record
 
-    @Test fun fourthOwnerNeverConstructsAResourceAndUnknownReleaseNeverInventsReceipt() {
+    @Test fun sixthOwnerNeverConstructsAResourceAndUnknownReleaseNeverInventsReceipt() {
         val table = OwnerScopes<Any, String>()
-        for (id in listOf("A", "B", "C")) table.leave(record(enter(table, id)))
+        for (id in listOf("A", "B", "C", "D", "E")) table.leave(record(enter(table, id)))
         var created = false
-        val fourth = table.enter("D", true, false, false) { created = true; Any() } as OwnerScopes.Entry.Refused<Any, String>
-        assertEquals("scopeCapacity", fourth.code); assertTrue(fourth.unknown); assertFalse(created)
-        val release = enter(table, "D", release = true) as OwnerScopes.Entry.Refused<Any, String>
+        val sixth = table.enter("F", true, false, false) { created = true; Any() } as OwnerScopes.Entry.Refused<Any, String>
+        assertEquals("scopeCapacity", sixth.code); assertTrue(sixth.unknown); assertFalse(created)
+        val release = enter(table, "F", release = true) as OwnerScopes.Entry.Refused<Any, String>
         assertTrue(release.unknown); assertEquals("identityChanged", release.code)
     }
 

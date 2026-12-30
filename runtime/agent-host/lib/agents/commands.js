@@ -134,6 +134,7 @@ export function createAgentCommands(hub, {
   attach = key => agentSnapshot(hub, key),
   push = () => {},
   catalog = async (backend, { cwd, locale }) => ({ sessions: await hub.sessions(backend, { cwd, locale }) }),
+  onInstalled = () => {},
 } = {}) {
   return {
     /** `defaults`: agent -> {model?, mode?, effort?}, for sessions agents open for each other. */
@@ -317,10 +318,17 @@ export function createAgentCommands(hub, {
       return { agents: await hub.customAgents() };
     },
     async 'custom-agent-add'(message) {
-      return hub.addCustomAgent(message.agent);
+      const result = await hub.addCustomAgent(message.agent);
+      try {
+        onInstalled?.();
+      } catch {}
+      return result;
     },
     async 'custom-agent-remove'(message) {
       await hub.removeCustomAgent(str(message.backend, 128) ?? '');
+      try {
+        onInstalled?.();
+      } catch {}
       return {};
     },
     async 'api-keys'(message) {
@@ -407,11 +415,18 @@ export function createAgentCommands(hub, {
       const snapshot = typeof hub.listSnapshot === 'function'
         ? await hub.listSnapshot(listOpts)
         : { backends: await hub.list(listOpts) };
-      return {
+      const result = {
         backends: snapshot.backends,
         live: hub.liveSessions(),
         ...(snapshot.wsl ? { wsl: snapshot.wsl } : {}),
+        ...(typeof hub.update === 'function' ? { updates: true } : {}),
       };
+      if (message.refresh === true) {
+        try {
+          onInstalled?.();
+        } catch {}
+      }
+      return result;
     },
     async 'backend-path-set'(message) {
       const backend = str(message.backend, 128);
@@ -419,7 +434,11 @@ export function createAgentCommands(hub, {
       if (message.path !== undefined && message.path !== null && typeof message.path !== 'string') {
         throw bad('path must be a string or null');
       }
-      return hub.setBackendPath(backend, message.path ?? null, { locale: message.lang });
+      const result = await hub.setBackendPath(backend, message.path ?? null, { locale: message.lang });
+      try {
+        onInstalled?.();
+      } catch {}
+      return result;
     },
     settings(message) {
       const { idleMinutes, maxLive, scanWsl } = message;
@@ -440,7 +459,23 @@ export function createAgentCommands(hub, {
     },
     async install(message) {
       const backend = str(message.backend, 128) ?? '';
-      return hub.install(backend, progress => push({ op: 'install-progress', backend, requestId: message.id, ...progress }));
+      const result = await hub.install(backend, progress => push({ op: 'install-progress', backend, requestId: message.id, ...progress }));
+      try {
+        onInstalled?.();
+      } catch {}
+      return result;
+    },
+    async update(message) {
+      const backend = str(message.backend, 128) ?? '';
+      const result = await hub.update(backend, progress => push({ op: 'install-progress', backend, requestId: message.id, ...progress }));
+      try {
+        onInstalled?.();
+      } catch {}
+      return result;
+    },
+    async 'update-check'(message) {
+      const backend = str(message.backend, 128) ?? '';
+      return hub.checkUpdate(backend);
     },
     async auth(message) {
       // With a backend: sign that CLI in on the host. With a key: a live session's own sign-in.

@@ -388,7 +388,8 @@ def patch_names(patches):
         sys.exit("%s: empty or duplicate patch order" % series)
     available = {os.path.relpath(os.path.join(root, name), patches).replace(os.sep, "/")
                  for root, _, files in os.walk(patches)
-                 for name in files if name.endswith(".diff")}
+                 for name in files
+                 if name.endswith(".diff") and "versions" not in os.path.relpath(root, patches).split(os.sep)}
     listed = set(names)
     if listed != available:
         sys.exit("%s: unlisted patches %s; unknown entries %s"
@@ -410,11 +411,17 @@ def select_dsh_patches(pins, directory, target):
     return names, sorted(order)
 
 
+def patch_source(directory, name, version):
+    """A version-specific rebase replaces one patch without forking its pins key."""
+    overlay = os.path.join(directory, "versions", version, name)
+    return overlay if os.path.isfile(overlay) else os.path.join(directory, name)
+
+
 def dsh_patch_inputs(pins, directory, names, target, version):
     inputs = {"schema": 1, "target": target, "dshVersion": version, "patches": []}
     for name in names:
         inputs["patches"].append({"name": name,
-            "sha256": hashlib.sha256(open(os.path.join(directory, name), "rb").read()).hexdigest(),
+            "sha256": hashlib.sha256(open(patch_source(directory, name, version), "rb").read()).hexdigest(),
             "pins": pins["patches"][name][version]})
     if any(name in names for name in ("dsh-session-persistence-jsonl.diff",
                                       "companion/dsh-session-persistence-jsonl.diff")):
@@ -436,7 +443,7 @@ def cmd_patch_dsh(args):
     names, all_names = select_dsh_patches(pins, args.patches, args.target)
     print("DSH patch target: %s; selected %d of %d declared patches" % (args.target, len(names), len(all_names)))
     created = set()
-    parsed = {name: parse_unified_diff(open(os.path.join(args.patches, name), encoding="utf-8", newline="").read(), created) for name in names}
+    parsed = {name: parse_unified_diff(open(patch_source(args.patches, name, args.dsh_version), encoding="utf-8", newline="").read(), created) for name in names}
 
     def read_input(rel):
         try:
@@ -899,13 +906,18 @@ ANDROID_DESKTOP_PACKAGES = {
 }
 
 
-def dsh_drop_reason(rel, abi, prune_dev):
+def dsh_drop_reason(rel, abi, prune_dev, prune_office=False):
     parts = rel.split("/")
     if parts[:2] == ["node_modules", "@deepseek-ai"] and len(parts) > 2:
         package, path = "/".join(parts[1:3]), "/".join(parts[3:])
         cpu = ABI[abi]["npm_cpu"]
         if package in ANDROID_DESKTOP_PACKAGES:
             return "desktop-package"
+        # The bundled LibreOffice engine is ~62 MB compressed, half the runtime
+        # archive, and is an optional dependency DSH reports as unavailable.
+        # Mobile builds drop it unless the build asks to keep Office conversion.
+        if prune_office and package.startswith("@deepseek-ai/libreoffice-kit-"):
+            return "office-package"
         if package.startswith("@deepseek-ai/libreoffice-kit-") and package != f"@deepseek-ai/libreoffice-kit-linux-{cpu}-glibc":
             return "foreign-platform-package"
         if package.startswith("@deepseek-ai/node-addon-system-"):
@@ -948,13 +960,13 @@ def dsh_drop_reason(rel, abi, prune_dev):
     return None
 
 
-def pnpm_drop_reason(rel, abi, prune_dev):
+def pnpm_drop_reason(rel, abi, prune_dev, prune_office=False):
     """pnpm bundles @reflink prebuilds for macOS/Windows only (none for Linux) and Windows .exe helpers."""
     parts = rel.split("/")
     for i in range(len(parts) - 1):
         if parts[i] == "@reflink" and parts[i + 1].startswith("reflink-") and not parts[i + 1].startswith("reflink-linux-"):
             return "foreign-binary"
-    return dsh_drop_reason(rel, abi, prune_dev)
+    return dsh_drop_reason(rel, abi, prune_dev, prune_office)
 
 
 PY_DROP_DIRS = ("test", "idlelib", "tkinter", "turtledemo", "lib2to3/tests")
@@ -1014,6 +1026,7 @@ def bridge_shared_rows():
     source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge", "dsh-go-bridge", "cordis.patch.yml")
     with open(source, encoding="utf-8") as patch:
         rows = patch.read().split("    # --- shared rows ---\n", 1)[1]
+    rows = rows.split("# --- shared rows end ---\n", 1)[0]
     # Local runtimes load the bridge by path; it is not a profile dependency.
     return rows.replace("name: dsh-go-bridge/companion/full-context",
                         "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE)
@@ -1109,6 +1122,11 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
                       "      - %s\n"
                       "      - %s\n" % (NPMMIRROR, NPMJS))
         if with_bridge:
+            patch += ("#\n"
+                      "# DSH Go reuses the official right-sidebar browser; the web profile ships it\n"
+                      "# disabled. The package is already part of dsh-web-app, so this adds no dependency.\n"
+                      "- id: ui-sidebar-browser\n"
+                      "  disabled: false\n")
             patch += ("#\n"
                       "# dsh-go-bridge: plugin inventory for the app (GET /dsh-go/v1/inventory), loaded by path.\n"
                       "# Do not also install dsh-go-bridge into a profile: two sources of one browser package\n"
@@ -1581,7 +1599,8 @@ def cmd_assemble(args):
             rel_dir = os.path.relpath(dirpath, src)
             rel_dir = "" if rel_dir == "." else rel_dir.replace(os.sep, "/")
             dest_dir = dest_root + ("/" + rel_dir if rel_dir else "")
-            if drop_reason(rel_dir + "/", abi, args.prune_dev_metadata) not in ("desktop-package", "foreign-platform-package"):
+            if drop_reason(rel_dir + "/", abi, args.prune_dev_metadata, args.prune_office) not in (
+                    "desktop-package", "foreign-platform-package", "office-package"):
                 entries[dest_dir] = Entry("dir", 0o755, origin=origin)
             for name in list(dirnames):
                 full = os.path.join(dirpath, name)
@@ -1593,7 +1612,7 @@ def cmd_assemble(args):
                 rel = (rel_dir + "/" if rel_dir else "") + name
                 dest = dest_root + "/" + rel
                 st = os.lstat(full)
-                reason = drop_reason(rel, abi, args.prune_dev_metadata)
+                reason = drop_reason(rel, abi, args.prune_dev_metadata, args.prune_office)
                 if reason:
                     drop(reason, rel, st.st_size if stat.S_ISREG(st.st_mode) else 0)
                     continue
@@ -1631,7 +1650,7 @@ def cmd_assemble(args):
         add_tree(os.path.join(args.pnpm_prefix, "node_modules", "pnpm"), "usr/local/lib/node_modules/pnpm",
                  "pnpm", pnpm_drop_reason)
     if args.bridge:
-        add_tree(args.bridge, DSH_GO_BRIDGE.lstrip("/"), "bridge", lambda rel, abi, prune: None)
+        add_tree(args.bridge, DSH_GO_BRIDGE.lstrip("/"), "bridge", lambda rel, abi, prune, office: None)
 
     # 4. dsh-app overlay (wins over everything above)
     for p, e in overlay_entries(runtime_info, with_python=bool(args.python), with_pnpm=bool(args.pnpm_prefix),
@@ -1990,6 +2009,8 @@ def main():
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--epoch", type=int, default=1767225600)
     p.add_argument("--prune-dev-metadata", action="store_true")
+    p.add_argument("--prune-office", action="store_true",
+                   help="drop the optional bundled LibreOffice platform package (mobile runtime)")
     p.add_argument("--deb", action="append", help="extra .deb to unpack and register (no maintainer scripts)")
     p.add_argument("--python", help="python-build-standalone install_only tarball -> /opt/python")
     p.add_argument("--bridge", help="dsh-go-bridge package dir -> " + DSH_GO_BRIDGE + " (+ overlay row)")

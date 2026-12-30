@@ -129,11 +129,8 @@ class _Plugins extends ConsumerWidget {
     final officialCatalog = official.value;
     final communityCatalog = community.value;
 
-    ItemEngagementStats resolvedStats(String pkg) => engagement.resolve(
-      pluginStatsTarget(pkg),
-      stats?.pluginStats(pkg),
-      snapshotGeneratedAt: stats?.generatedAt,
-    );
+    ItemEngagementStats resolvedStats(String pkg) =>
+        engagement.resolve(pluginStatsTarget(pkg), stats?.pluginStats(pkg), snapshotGeneratedAt: stats?.generatedAt);
 
     final List<Widget> rows;
     if (officialCatalog == null && communityCatalog == null) {
@@ -179,9 +176,7 @@ class _Plugins extends ConsumerWidget {
         ).take(5);
         matchedPairs = [for (final entry in ranked) (CommunityPlugin(name: entry.name), entry)];
       }
-      final matched = [
-        for (final (pick, entry) in matchedPairs) CommunityPluginRow(pick: pick, entry: entry),
-      ];
+      final matched = [for (final (pick, entry) in matchedPairs) CommunityPluginRow(pick: pick, entry: entry)];
       if (matched.isEmpty && picks.isNotEmpty && (official.isLoading || community.isLoading)) {
         rows = [for (final pick in picks) CommunityPluginRow(pick: pick, entry: null)];
       } else if (matched.isEmpty && picks.isNotEmpty && (official.hasError || community.hasError)) {
@@ -201,9 +196,15 @@ class _Plugins extends ConsumerWidget {
       }
     }
     if (rows.isEmpty) return const SizedBox.shrink();
-    final sourceName = source.id == CommunityMarketSourceId.dshMarketPro
-        ? l10n.marketSourcePro
-        : l10n.marketSourceDshfind;
+    final sourceName = switch (source.id) {
+      CommunityMarketSourceId.dshMarketPro => l10n.marketSourcePro,
+      CommunityMarketSourceId.dshfind => l10n.marketSourceDshfind,
+      CommunityMarketSourceId.dshOpen => l10n.marketSourceOpen,
+      CommunityMarketSourceId.awesomeDsh => l10n.marketSourceAwesome,
+      CommunityMarketSourceId.dshMarket => l10n.marketSourceDshMarket,
+      CommunityMarketSourceId.dshPluginHub => l10n.marketSourceHub,
+      CommunityMarketSourceId.githubTopic => l10n.marketSourceGithub,
+    };
     return SettingsSection(
       title: l10n.botsFeaturedPlugins,
       footer: Text(l10n.botsPluginSource(sourceName)),

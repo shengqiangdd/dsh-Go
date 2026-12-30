@@ -413,8 +413,9 @@ void main() {
       'fits': ['claude', 'acp:pi'], 'uses': ['claude']};
     socket.result = {'channels': [row], 'targets': [
       {'backend': 'claude', 'label': 'Claude Agent', 'installed': true, 'mode': 'one', 'account': 'missing'},
-      {'backend': 'acp:pi', 'label': 'Pi', 'installed': true, 'mode': 'many', 'account': 'unknown'}]};
+      {'backend': 'acp:pi', 'label': 'Pi', 'installed': true, 'mode': 'many', 'account': 'unknown'}], 'dshProviders': true};
     final all = await channel.modelChannels();
+    expect(all.dshProviders, isTrue);
     final one = all.channels.single;
     expect((one.keyTail, one.piProvider, one.dsh), ('wxyz', 'deepseek', 'custom-deepseek'));
     expect([one.fits, one.uses], [{'claude', 'acp:pi'}, {'claude'}]);
@@ -1010,6 +1011,63 @@ void main() {
       ('neg', null),
       ('ok', DateTime.fromMillisecondsSinceEpoch(validMs)),
     ]);
+  });
+
+  test('DSH model providers and use are sent over the agent channel', () async {
+    final (socket, channel) = fixture();
+    socket.result = {
+      'providers': [
+        {'id': 'gateway', 'name': 'Gateway', 'api': 'anthropic-messages', 'models': ['m1', 'm2'], 'hasKey': true},
+      ],
+    };
+    final providers = await channel.dshModelProviders();
+    expect(providers.single.id, 'gateway');
+    expect(providers.single.models, ['m1', 'm2']);
+    expect(providers.single.hasKey, isTrue);
+
+    socket.result = {
+      'provider': 'gateway',
+      'channel': {'id': 'dsh-gateway', 'name': 'DSH · Gateway', 'endpoints': {'anthropic': 'https://gw.example'}, 'models': ['m1'], 'uses': ['claude']},
+    };
+    final used = await channel.useDshModelProvider(backend: 'claude', provider: 'gateway', model: 'm1');
+    expect(used.id, 'dsh-gateway');
+    expect(socket.sent.map((request) => {...request}..remove('id')), [
+      {'op': 'dsh-providers'},
+      {'op': 'dsh-provider-use', 'backend': 'claude', 'provider': 'gateway', 'model': 'm1'},
+    ]);
+  });
+
+  test('updateBackend sends update and parses whether the tool changed', () async {
+    final (socket, channel) = fixture();
+    socket.result = {'ok': true, 'updated': true, 'version': '0.177.5', 'latest': '0.177.5'};
+    final result = await channel.updateBackend('codex');
+    expect(result.ok, isTrue);
+    expect(result.updated, isTrue);
+    expect((result.version, result.latest), ('0.177.5', '0.177.5'));
+    expect(socket.sent.single..remove('id'), {'op': 'update', 'backend': 'codex'});
+
+    socket.result = {'ok': true, 'updated': false, 'version': '0.177.5', 'latest': '0.177.5'};
+    final current = await channel.updateBackend('codex');
+    expect((current.ok, current.updated), (true, false));
+  });
+
+  test('AgentBackendsSnapshot keeps the update capability through the summary cache', () {
+    final snapshot = AgentBackendsSnapshot.fromJson({'backends': <Object?>[], 'live': <Object?>[], 'updates': true});
+    expect(snapshot.updates, isTrue);
+    expect(AgentBackendsSnapshot.fromJson(snapshot.toSummaryJson()).updates, isTrue);
+    expect(AgentBackendsSnapshot.fromJson({'backends': <Object?>[], 'live': <Object?>[]}).updates, isFalse);
+  });
+
+  test('checkUpdateBackend reports current and latest without installing', () async {
+    final (socket, channel) = fixture();
+    socket.result = {'ok': true, 'current': '0.177.4', 'latest': '0.177.5', 'updateAvailable': true};
+    final info = await channel.checkUpdateBackend('codex');
+    expect((info.ok, info.current, info.latest, info.updateAvailable), (true, '0.177.4', '0.177.5', true));
+    expect(socket.sent.single..remove('id'), {'op': 'update-check', 'backend': 'codex'});
+
+    socket.result = {'ok': false, 'tail': ['registry unavailable']};
+    final failed = await channel.checkUpdateBackend('codex');
+    expect((failed.ok, failed.tail), (false, ['registry unavailable']));
   });
 }
 

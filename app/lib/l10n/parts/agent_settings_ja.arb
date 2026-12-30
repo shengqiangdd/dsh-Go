@@ -13,6 +13,55 @@
   "agentSettingsUpdate": "更新",
   "agentSettingsUpdateHint": "このバージョンは古いため、DSH Go 対応バージョンに更新してください",
   "agentSettingsUpdating": "更新中…",
+  "agentSettingsUpdateLatest": "最新版に更新",
+  "agentSettingsUpdateLatestHint": "このエージェントの最新ツールバージョンを上流から取得します",
+  "agentSettingsUpdateNotStarted": "更新は開始されませんでした（更新中またはホスト未接続）",
+  "agentSettingsInstallNotStarted": "インストールは開始されませんでした（インストール中またはホスト未接続）",
+  "agentSettingsUpToDate": "すでに最新版です",
+  "agentSettingsLastUpdate": "前回の更新",
+  "agentSettingsCheckAgain": "再確認",
+  "agentBackendUpdateAvailable": "更新あり",
+  "agentSettingsCheckingUpdate": "更新を確認中…",
+  "agentSettingsUpdateAvailable": "新しいバージョン {version} があります",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "現在 {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "更新の確認に失敗しました：{detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "{version} に更新しました",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "更新できませんでした：{detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "インストール",
   "agentSettingsUpdateUnsupported": "このホストでは {name} を自動更新できません",
   "agentSettingsGone": "このホストにこのエージェントはもうありません",
@@ -50,6 +99,46 @@
   "agentApiKeysUnsupported": "このホストは APIキーにまだ対応していません。ホスト上の DSH Go を更新してからお試しください",
   "agentsTitle": "エージェント",
   "agentsReady": "{count, plural, other{{count}件利用可能}}",
+  "agentsUpdateAll": "すべて更新",
+  "agentsUpdateAllCount": "すべて更新（{count}）",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectedCount": "更新（{count}）",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectAll": "すべて選択",
+  "agentsUpdateClearAll": "選択を解除",
+  "agentsUpdateAllDone": "{count} 個のエージェントを更新しました",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailed": "{count} 個のエージェントを更新し、{failed} 個が失敗しました",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailedNames": "失敗：{names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": { "type": "String" }
+    }
+  },
+  "agentsUpdateAllSkipped": "{count} 件の更新は開始されませんでした（更新中またはホスト未接続）",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "agentsInUse": "使用中",
   "agentsUse": "チャットを始める",
   "agentsNote": "コーディングエージェントはこのホスト上で動作し、それぞれ独自のアカウントまたは APIキーを使用します。",
@@ -91,5 +180,26 @@
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes}分}}",
   "agentLimitsMax": "最大同時実行数",
   "agentLimitsNote": "待機中でかつどこでも開かれていないセッションのみ自動終了します。作業中や確認待ちのセッションは終了しません。",
-  "agentLimitsFailed": "変更できませんでした：{detail}"
+  "agentLimitsFailed": "変更できませんでした：{detail}",
+  "agentSettingsDshModel": "DSH のモデルを使う",
+  "agentSettingsDshModelHint": "DSH に設定済みのモデルプロバイダーをこのエージェントに渡します。プロトコルはホストが自動変換します",
+  "agentSettingsDshModelEmpty": "DSH に渡せるモデルプロバイダーはまだありません",
+  "agentSettingsDshModelKeyMissing": "この DSH プロバイダーには利用可能な API キーがありません",
+  "agentSettingsDshModelUnsupported": "この DSH プロバイダーのプロトコルはまだ対応していません",
+  "agentSettingsDshModelNotFound": "この DSH プロバイダーは見つかりません",
+  "agentSettingsDshModelModelsMissing": "この DSH プロバイダーには利用可能なモデルがありません",
+  "agentSettingsDshModelUnavailable": "DSH プロバイダー設定は現在利用できません",
+  "agentSettingsDshModelNoKey": "{name} に渡せる API キーがありません",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModelPickModel": "モデルを選択",
+  "agentSettingsDshModelUpdated": "{name} をこのエージェントに渡しました",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  }
 }

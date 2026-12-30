@@ -62,7 +62,7 @@ object PhonePlanParser {
             val name = string(input["do"], "$path.do", 16)
             val fields = when (name) {
                 "open" -> setOf("app", "url")
-                "tap" -> setOf("on", "long")
+                "tap" -> setOf("on", "long", "wait_screen", "reuse_screen")
                 "type" -> setOf("on", "text", "submit")
                 "scroll" -> setOf("on", "dir")
                 "key" -> setOf("key")
@@ -78,7 +78,9 @@ object PhonePlanParser {
                     PlanAction.Open(if (raw.containsKey("app")) OpenTarget.App(string(raw["app"], "$path.app", 512))
                         else OpenTarget.Url(string(raw["url"], "$path.url", 2048)))
                 }
-                "tap" -> PlanAction.Tap(selector(raw["on"], "$path.on"), bool(raw, "long", path))
+                "tap" -> PlanAction.Tap(selector(raw["on"], "$path.on"), bool(raw, "long", path),
+                    waitScreen = if (raw.containsKey("wait_screen")) bool(raw, "wait_screen", path) else true,
+                    reuseScreen = if (raw.containsKey("reuse_screen")) bool(raw, "reuse_screen", path) else false)
                 "type" -> {
                     val max = if (screen == PhoneScreen.BACKGROUND) MAX_BACKGROUND_TEXT_CHARS else MAX_TEXT_CHARS
                     val text = string(raw["text"], "$path.text", max, empty = true)

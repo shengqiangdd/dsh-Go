@@ -20,6 +20,14 @@
   "chatQueuedAfterTurn": "排队中 · 本轮结束后发送",
   "chatSteering": "插话中",
   "chatQueued": "排队中",
+  "chatQueuedCount": "{count} 条排队消息",
+  "@chatQueuedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chatStoppingTurn": "正在停止本轮",
   "chatSending": "发送中",
   "chatSendNow": "立即发送",
@@ -1092,5 +1100,13 @@
         "type": "String"
       }
     }
-  }
+  },
+  "chatSendDefaultTitle": "生成中直接发送",
+  "chatSendDefaultQueue": "下一轮",
+  "chatSendDefaultSteer": "插话",
+  "chatSendDefaultHint": "生成中直接发送时默认排队到下一轮；选「插话」则在下一步生效，选「每次询问」则每次先选。长按发送键仍可临时选择。",
+  "chatSendDefaultAsk": "每次询问",
+  "agentRunningHintAsk": "发送时选择方式",
+  "sendConversationTitle": "本对话发送方式",
+  "sendConversationGlobal": "跟随全局"
 }

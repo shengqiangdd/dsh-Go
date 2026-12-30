@@ -59,6 +59,7 @@ void main() {
         'session': 'session-1',
         'rightbar': 'terminal',
       });
+      expect(const DshWebTarget(rightbar: DshWebRightbar.browser).toJson(), {'rightbar': 'browser'});
       expect(const DshWebTarget(sidebar: true).toJson(), {'sidebar': true});
     });
 
@@ -96,6 +97,7 @@ void main() {
       for (final r in DshWebRightbar.values) {
         expect(js, contains("${r.key}: ["), reason: 'rightbar ${r.key}');
       }
+      expect(js, contains('data-sidebar-right-guide-entry='));
       expect(js, contains('window.__dshAppOpen = function'));
       expect(js, contains("'dsh.sessions.current'"));
     });

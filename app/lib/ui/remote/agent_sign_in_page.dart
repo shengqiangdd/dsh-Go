@@ -33,6 +33,7 @@ import '../../state/agent_backend_state.dart';
 import '../../state/agent_channel_switch.dart';
 import '../../state/agent_settings_state.dart';
 import '../../state/android_features.dart';
+import '../../state/hosts_state.dart';
 import '../../state/model_channels_state.dart';
 import '../common/app_dialog.dart';
 import '../common/expand_reveal.dart';
@@ -115,6 +116,7 @@ enum _Flow { none, starting, waiting, onHost, signedIn, failed }
 class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   static const _pollEvery = Duration(seconds: 2);
 
+  late final HostRef _host;
   AgentChannel? _channel;
   var _checking = true;
   String? _checkError;
@@ -157,6 +159,7 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   @override
   void initState() {
     super.initState();
+    _host = ref.read(activeHostProvider);
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) {
       _checking = false;
@@ -180,6 +183,8 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   }
 
   bool get _running => _flow == _Flow.starting || _flow == _Flow.waiting;
+
+  bool get _stale => !mounted || ref.read(activeHostProvider) != _host;
 
   /// Waiting for the code agy's Google page shows.
   bool get _pasting => _flow == _Flow.waiting && _job?.input == 'code';
@@ -206,25 +211,41 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   }
 
   Future<void> _check() async {
+    if (_stale) return;
     setState(() {
       _checking = true;
       _checkError = null;
     });
     try {
       final view = await _status();
-      if (mounted) {
+      if (!mounted) return;
+      if (_stale) {
         setState(() {
-          _view = view;
           _checking = false;
+          _view = null;
+          _checkError = null;
         });
+        return;
       }
+      setState(() {
+        _view = view;
+        _checking = false;
+        _checkError = null;
+      });
     } on DshException catch (error) {
-      if (mounted) {
+      if (!mounted) return;
+      if (_stale) {
         setState(() {
           _checking = false;
-          _checkError = error.message;
+          _view = null;
+          _checkError = null;
         });
+        return;
       }
+      setState(() {
+        _checking = false;
+        _checkError = agentDetectErrorReason(context.l10n, error);
+      });
     }
   }
 
@@ -239,12 +260,14 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   bool _hasChannels(ModelChannels? all) => all?.targets.any((target) => target.backend == _id) ?? false;
 
   void _changed() {
+    if (_stale) return;
     ref.invalidate(agentApiKeysProvider(_id));
     ref.invalidate(modelChannelsProvider);
     ref.read(agentBackendsRefreshProvider.notifier).refresh();
   }
 
   Future<void> _start({bool force = false}) async {
+    if (_stale) return;
     _timer?.cancel();
     _code.clear();
     setState(() {
@@ -257,7 +280,7 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
     try {
       _apply(await login);
     } on DshRemoteException catch (error) {
-      if (!mounted) return;
+      if (_stale) return;
       switch (error.code) {
         case 'agent-backends/auth-already-signed-in':
           _signedIn();
@@ -272,18 +295,19 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   }
 
   Future<void> _poll() async {
+    if (_stale) return;
     try {
       _apply(await _channel!.backendAuthStatus(_id, loginId: _job!.loginId));
     } on DshRemoteException catch (error) {
       _failWith(error);
     } on DshException {
       // A dropped link: the channel reconnects on the next poll, the login goes on meanwhile.
-      if (mounted) _timer = Timer(_pollEvery, _poll);
+      if (!_stale) _timer = Timer(_pollEvery, _poll);
     }
   }
 
   void _apply(AgentBackendAuthView job) {
-    if (!mounted || !_running) return;
+    if (_stale || !_running) return;
     final l10n = context.l10n;
     switch (job.state) {
       case 'starting' || 'waiting':
@@ -328,15 +352,21 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
   }
 
   void _signedIn() {
+    if (_stale) return;
     Feel.finished();
     _changed();
     setState(() => _flow = _Flow.signedIn);
-    unawaited(_status().then((view) => mounted ? setState(() => _view = view) : null, onError: (_) {}));
+    unawaited(
+      _status().then(
+        (view) => mounted && ref.read(activeHostProvider) == _host ? setState(() => _view = view) : null,
+        onError: (_) {},
+      ),
+    );
     if (widget.choose) _timer = Timer(const Duration(seconds: 1), _choose);
   }
 
   void _failWith(DshException error) {
-    if (!mounted) return;
+    if (_stale) return;
     final l10n = context.l10n;
     if (error is DshRemoteException && error.code == 'agent-backends/auth-busy') {
       _fail(l10n.agentLoginBusy);
@@ -345,15 +375,19 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
     }
   }
 
-  void _fail(String problem, [List<String> tail = const []]) => setState(() {
-    _flow = _Flow.failed;
-    _problem = problem;
-    _tail = tail;
-  });
+  void _fail(String problem, [List<String> tail = const []]) {
+    if (_stale) return;
+    setState(() {
+      _flow = _Flow.failed;
+      _problem = problem;
+      _tail = tail;
+    });
+  }
 
   /// The account, from a key or not yet signed in: switch to it, then sign it
   /// in when the Host can tell it is not.
   Future<void> _useAccount({required bool keyActive}) async {
+    if (_stale) return;
     if (keyActive) {
       setState(() => _busy = true);
       final channel = ref
@@ -373,12 +407,28 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
         }
       } on DshException catch (error) {
         if (!mounted) return;
+        if (_stale) {
+          setState(() {
+            _busy = false;
+            _view = null;
+          });
+          return;
+        }
         setState(() => _busy = false);
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(context.l10n.agentApiKeySwitchFailed(error.message))));
+            ?.showSnackBar(
+              SnackBar(content: Text(context.l10n.agentApiKeySwitchFailed(agentDetectErrorReason(context.l10n, error)))),
+            );
         return;
       }
       if (!mounted) return;
+      if (_stale) {
+        setState(() {
+          _busy = false;
+          _view = null;
+        });
+        return;
+      }
       _changed();
       setState(() => _busy = false);
       if (_view?.canLogin != true || _view?.auth != 'missing') {
@@ -398,6 +448,7 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
 
   /// Codex signs the current account out before the new one is in.
   Future<void> _switchAccount(String label) async {
+    if (_stale) return;
     final l10n = context.l10n;
     final ok = await showAppDialog<bool>(
       context: context,
@@ -410,26 +461,31 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
         ],
       ),
     );
-    if (ok == true && mounted) await _start(force: true);
+    if (ok == true && !_stale) await _start(force: true);
   }
 
   Future<void> _openKeys() async {
+    if (_stale) return;
     // A Host with channels for this agent has every route on one page; else its keys.
     final channels = _hasChannels(ref.read(modelChannelsProvider).value);
     await Navigator.of(context).push(channels ? ModelChannelsPage.route(_id) : AgentApiKeysPage.route(_id));
-    if (!mounted || !widget.choose) return;
+    if (!mounted || !widget.choose || ref.read(activeHostProvider) != _host) return;
     if (channels) {
       final all = await ref.read(modelChannelsProvider.future).catchError((_) => null);
       final target = all?.targets.where((t) => t.backend == _id).firstOrNull;
-      if (mounted && (target?.active != null || all?.usedBy(_id) != null)) _choose();
+      if (mounted &&
+          ref.read(activeHostProvider) == _host &&
+          (target?.active != null || all?.usedBy(_id) != null)) {
+        _choose();
+      }
       return;
     }
     final keys = await ref.read(agentApiKeysProvider(_id).future).catchError((_) => null);
-    if (mounted && keys?.active != null) _choose();
+    if (mounted && ref.read(activeHostProvider) == _host && keys?.active != null) _choose();
   }
 
   void _choose() {
-    if (!mounted) return;
+    if (_stale) return;
     final navigator = Navigator.of(context);
     unawaited(ref.read(agentBackendChoiceProvider.notifier).select(_id));
     navigator.pop();
@@ -464,16 +520,25 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
     final code =
         text.length < 512 &&
         (_id == 'claude' ? RegExp(r'^[\w-]{16,}#[\w-]{16,}$').hasMatch(text) : text.startsWith('4/'));
-    if (!mounted || !_pasting || _submitting || !plain || !(callback || code) || text == _code.text.trim()) return;
+    if (!mounted ||
+        ref.read(activeHostProvider) != _host ||
+        !_pasting ||
+        _submitting ||
+        !plain ||
+        !(callback || code) ||
+        text == _code.text.trim()) {
+      return;
+    }
     _code.text = text;
     setState(() => _codeError = null);
     // 完成 takes focus once this frame has enabled it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _done.requestFocus();
+      if (mounted && ref.read(activeHostProvider) == _host) _done.requestFocus();
     });
   }
 
   Future<void> _submit() async {
+    if (_stale) return;
     final code = _code.text.trim();
     final loginId = _job?.loginId;
     if (code.isEmpty || loginId == null || _submitting) return;
@@ -486,10 +551,18 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
     try {
       final job = await _channel!.submitBackendLoginCode(_id, loginId, code);
       if (!mounted) return;
+      if (_stale) {
+        setState(() => _submitting = false);
+        return;
+      }
       setState(() => _submitting = false);
       _apply(job);
     } on DshRemoteException catch (error) {
       if (!mounted) return;
+      if (_stale) {
+        setState(() => _submitting = false);
+        return;
+      }
       setState(() => _submitting = false);
       if (error.code == 'agent-backends/bad-request') {
         setState(() => _codeError = context.l10n.agentSignInGoogleCodeInvalid);
@@ -500,6 +573,10 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
     } on DshException catch (error) {
       // The link dropped: the login may have taken the code, which the next poll tells.
       if (!mounted) return;
+      if (_stale) {
+        setState(() => _submitting = false);
+        return;
+      }
       setState(() {
         _submitting = false;
         _codeError = error.message;

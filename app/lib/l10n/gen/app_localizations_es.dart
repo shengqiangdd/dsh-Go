@@ -3332,6 +3332,15 @@ class L10nEs extends L10n {
   String get agentCustomLoadFailed => 'No se pudieron cargar los agentes personalizados';
 
   @override
+  String get agentCustomBadRequest => 'Indica un nombre y un comando';
+
+  @override
+  String get agentCustomSettingsInvalid => 'No se pudo leer la configuración de agentes personalizados';
+
+  @override
+  String get agentCustomUnknown => 'Este agente personalizado ya no existe';
+
+  @override
   String get agentCustomPresets => 'Comunes';
 
   @override
@@ -3712,6 +3721,60 @@ class L10nEs extends L10n {
   String get agentSettingsUpdating => 'Actualizando…';
 
   @override
+  String get agentSettingsUpdateLatest => 'Actualizar a la última versión';
+
+  @override
+  String get agentSettingsUpdateLatestHint => 'Obtener la versión más reciente de la herramienta de este agente';
+
+  @override
+  String get agentSettingsUpdateNotStarted =>
+      'La actualización no se inició (ya se está actualizando o el host no está conectado)';
+
+  @override
+  String get agentSettingsInstallNotStarted =>
+      'La instalación no se inició (ya se está instalando o el host no está conectado)';
+
+  @override
+  String get agentSettingsUpToDate => 'Ya está en la última versión';
+
+  @override
+  String get agentSettingsLastUpdate => 'Última actualización';
+
+  @override
+  String get agentSettingsCheckAgain => 'Comprobar de nuevo';
+
+  @override
+  String get agentBackendUpdateAvailable => 'Actualización disponible';
+
+  @override
+  String get agentSettingsCheckingUpdate => 'Comprobando actualizaciones…';
+
+  @override
+  String agentSettingsUpdateAvailable(String version) {
+    return 'Nueva versión $version';
+  }
+
+  @override
+  String agentSettingsUpdateCurrent(String version) {
+    return 'Actual $version';
+  }
+
+  @override
+  String agentSettingsCheckUpdateFailed(String detail) {
+    return 'No se pudieron comprobar las actualizaciones: $detail';
+  }
+
+  @override
+  String agentSettingsUpdated(String version) {
+    return 'Actualizado a $version';
+  }
+
+  @override
+  String agentSettingsUpdateFailed(String detail) {
+    return 'No se pudo actualizar: $detail';
+  }
+
+  @override
   String get agentSettingsInstall => 'Instalar';
 
   @override
@@ -3838,6 +3901,45 @@ class L10nEs extends L10n {
   String agentsReady(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count listos', one: '1 listo');
     return '$_temp0';
+  }
+
+  @override
+  String get agentsUpdateAll => 'Actualizar todo';
+
+  @override
+  String agentsUpdateAllCount(int count) {
+    return 'Actualizar todo ($count)';
+  }
+
+  @override
+  String agentsUpdateSelectedCount(int count) {
+    return 'Actualizar ($count)';
+  }
+
+  @override
+  String get agentsUpdateSelectAll => 'Seleccionar todo';
+
+  @override
+  String get agentsUpdateClearAll => 'Deseleccionar todo';
+
+  @override
+  String agentsUpdateAllDone(int count) {
+    return 'Se actualizaron $count agentes';
+  }
+
+  @override
+  String agentsUpdateAllFailed(int count, int failed) {
+    return 'Se actualizaron $count agentes; $failed fallaron';
+  }
+
+  @override
+  String agentsUpdateAllFailedNames(String names) {
+    return 'Fallaron: $names';
+  }
+
+  @override
+  String agentsUpdateAllSkipped(int count) {
+    return 'No se iniciaron $count actualizaciones (ya se está actualizando o el host no está conectado)';
   }
 
   @override
@@ -3994,6 +4096,44 @@ class L10nEs extends L10n {
   @override
   String agentLimitsFailed(String detail) {
     return 'No se pudo cambiar: $detail';
+  }
+
+  @override
+  String get agentSettingsDshModel => 'Usar un modelo de DSH';
+
+  @override
+  String get agentSettingsDshModelHint =>
+      'Entrega a este agente un proveedor de modelos configurado en DSH; el host convierte el protocolo automáticamente';
+
+  @override
+  String get agentSettingsDshModelEmpty => 'DSH aún no tiene un proveedor de modelos que entregar';
+
+  @override
+  String get agentSettingsDshModelKeyMissing => 'Este proveedor DSH no tiene una clave de API utilizable';
+
+  @override
+  String get agentSettingsDshModelUnsupported => 'El protocolo de este proveedor DSH aún no es compatible';
+
+  @override
+  String get agentSettingsDshModelNotFound => 'Este proveedor DSH ya no existe';
+
+  @override
+  String get agentSettingsDshModelModelsMissing => 'Este proveedor DSH no tiene modelos disponibles';
+
+  @override
+  String get agentSettingsDshModelUnavailable => 'La configuración de proveedores DSH no está disponible';
+
+  @override
+  String agentSettingsDshModelNoKey(String name) {
+    return '$name no tiene una clave API que entregar';
+  }
+
+  @override
+  String get agentSettingsDshModelPickModel => 'Elige un modelo';
+
+  @override
+  String agentSettingsDshModelUpdated(String name) {
+    return 'Se entregó $name a este agente';
   }
 
   @override
@@ -6545,6 +6685,17 @@ class L10nEs extends L10n {
   String get chatQueued => 'En cola';
 
   @override
+  String chatQueuedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mensajes en cola',
+      one: '1 mensaje en cola',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chatStoppingTurn => 'Deteniendo este turno';
 
   @override
@@ -8160,6 +8311,31 @@ class L10nEs extends L10n {
   String chatHtmlFixMessage(String title, String errors) {
     return 'La página «$title» tuvo errores:\n$errors\nCorrígelos y devuelve el HTML completo de nuevo.';
   }
+
+  @override
+  String get chatSendDefaultTitle => 'Enviar mientras genera';
+
+  @override
+  String get chatSendDefaultQueue => 'Siguiente turno';
+
+  @override
+  String get chatSendDefaultSteer => 'Interrumpir';
+
+  @override
+  String get chatSendDefaultHint =>
+      'Un envío normal mientras se genera una respuesta se encola para el siguiente turno por defecto; elige Interrumpir para aplicarlo en el siguiente paso o Preguntar cada vez para elegirlo siempre. Mantener pulsado el botón de enviar permite elegirlo para un mensaje.';
+
+  @override
+  String get chatSendDefaultAsk => 'Preguntar cada vez';
+
+  @override
+  String get agentRunningHintAsk => 'Elige el modo de envío';
+
+  @override
+  String get sendConversationTitle => 'Modo de envío para este chat';
+
+  @override
+  String get sendConversationGlobal => 'Seguir global';
 
   @override
   String get commonCancel => 'Cancelar';
@@ -19070,6 +19246,21 @@ class L10nEs extends L10n {
   String get marketSourceDshfind => 'dshfind';
 
   @override
+  String get marketSourceOpen => 'Open Plugin Market';
+
+  @override
+  String get marketSourceAwesome => 'Awesome DSH Plugin';
+
+  @override
+  String get marketSourceDshMarket => 'DSH Market';
+
+  @override
+  String get marketSourceHub => 'DSH Plugin Hub';
+
+  @override
+  String get marketSourceGithub => 'Explorador de GitHub';
+
+  @override
   String get marketSwitchSource => 'Cambiar fuente';
 
   @override
@@ -19079,6 +19270,26 @@ class L10nEs extends L10n {
   @override
   String get marketSourceNoteDshfind =>
       'Directorio comunitario de terceros de dshfind. No es un servicio oficial de DSH Go; su inclusión no supone auditoría de seguridad.';
+
+  @override
+  String get marketSourceNoteOpen =>
+      'Directorio comunitario de terceros de dshopen.org (Open Plugin Market). No es un servicio oficial de DSH Go; su inclusión no supone auditoría de seguridad.';
+
+  @override
+  String get marketSourceNoteAwesome =>
+      'Directorio comunitario de terceros de Awesome DSH Plugin / dshmarket.com. No es un servicio oficial de DSH Go; su inclusión no supone auditoría de seguridad.';
+
+  @override
+  String get marketSourceNoteDshMarket =>
+      'Directorio comunitario de terceros de DSH Market (dsh-market/dsh-market), que comparte el catálogo de Awesome DSH Plugin. No es un servicio oficial de DSH Go; su inclusión no supone auditoría de seguridad.';
+
+  @override
+  String get marketSourceNoteHub =>
+      'Directorio comunitario de terceros de DSH Plugin Hub (dsh-plugin.org). No es un servicio oficial de DSH Go; su inclusión no supone auditoría de seguridad.';
+
+  @override
+  String get marketSourceNoteGithub =>
+      'Búsqueda en vivo en GitHub de repositorios con el tema dsh-plugin y dsh en el nombre. Las instalaciones Git siguen la rama predeterminada, no un commit fijado; los repositorios de terceros no están revisados; comprueba el código y los permisos antes de instalar.';
 
   @override
   String get marketOfficialEmpty => 'Aún no hay plugins en el mercado oficial';
@@ -20499,6 +20710,13 @@ class L10nEs extends L10n {
 
   @override
   String get performanceEffects => 'Efectos de interfaz';
+
+  @override
+  String get performanceSimplify => 'Simplificar los efectos de interfaz';
+
+  @override
+  String get performanceSimplifyHint =>
+      'Desactiva sonidos, vibración, desenfoque y todos los efectos de movimiento; puedes volver a activarlos abajo';
 
   @override
   String get performanceBlur => 'Desenfoque de cristal';
@@ -22190,6 +22408,28 @@ class L10nEs extends L10n {
   String get phoneTawcUnavailable => 'Esta compilación no incluye tawcroot o Android es anterior a la versión 10';
 
   @override
+  String get phoneRootEngine => 'Ejecutar el motor como root';
+
+  @override
+  String get phoneRootHint =>
+      'Se aplica en el próximo inicio: el motor se lanza con su y el contenedor corre con uid 0 real y acceso a todo el sistema. Requiere un dispositivo con root; al activarlo por primera vez el gestor pedirá permiso.';
+
+  @override
+  String get phoneRootUnavailable =>
+      'No se encontró un su utilizable (el dispositivo no tiene root o el gestor no está disponible)';
+
+  @override
+  String get phoneRootPermissionLost =>
+      'Se perdió el permiso de root; el próximo inicio usará la identidad de la app. Desactiva y vuelve a activar el interruptor para solicitarlo de nuevo.';
+
+  @override
+  String get phoneRootSafeHint =>
+      'El modo seguro siempre inicia con la identidad de la app. Esta opción se aplica en el modo normal.';
+
+  @override
+  String get phoneRootChangeFailed => 'No se pudo activar root (permiso denegado o tiempo agotado).';
+
+  @override
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
@@ -22714,6 +22954,41 @@ class L10nEs extends L10n {
   @override
   String get phoneIosNeedsSetup =>
       'El ejecutor no está listo; revisa el motor local y la configuración de desarrollador.';
+
+  @override
+  String get phoneRootLaunchTitle => 'Método de arranque como root';
+
+  @override
+  String get phoneRootLaunchHint =>
+      'Cambia con el motor detenido. chroot entra directamente en el contenedor como root, con una capa menos de PRoot; si el dispositivo o el núcleo no lo admiten, vuelve automáticamente a root PRoot.';
+
+  @override
+  String get phoneRootLaunchFallback =>
+      'chroot no está disponible, así que se usa root PRoot; vuelve a elegir chroot para reintentar.';
+
+  @override
+  String get phoneLaunchChroot => 'arranque chroot';
+
+  @override
+  String get phoneChrootCheck => 'Comprobar compatibilidad con chroot';
+
+  @override
+  String get phoneChrootChecking => 'Comprobando (puede pedir permiso de root)…';
+
+  @override
+  String get phoneChrootCheckHint =>
+      'Comprueba su, toybox unshare/chroot/mount y la verificación previa de chroot; no reinicia el motor.';
+
+  @override
+  String get phoneChrootCheckOk => 'chroot disponible';
+
+  @override
+  String phoneChrootCheckFailed(String reason) {
+    return 'chroot no disponible: $reason';
+  }
+
+  @override
+  String get phoneLastStartup => 'Último inicio';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -24009,6 +24284,69 @@ class L10nEs extends L10n {
   String get pluginsImportLocalOnly => 'Solo se puede importar en este teléfono';
 
   @override
+  String get pluginsInstallByLink => 'Instalar desde enlace';
+
+  @override
+  String get pluginsLinkHint =>
+      'Pega un nombre de paquete npm, un enlace de repositorio Git o un enlace de descarga .tgz';
+
+  @override
+  String get pluginsLinkInvalid =>
+      'Introduce un nombre de paquete npm, un enlace de repositorio Git o un enlace de descarga .tgz.';
+
+  @override
+  String get pluginsLinkCheck => 'Comprobar';
+
+  @override
+  String get pluginsLinkChecking => 'Comprobando…';
+
+  @override
+  String pluginsLinkConfirm(String host) {
+    return 'Se instalará en $host. El código del plugin se ejecuta en ese motor; instala solo paquetes de confianza.';
+  }
+
+  @override
+  String get pluginsLinkUnsupported => 'Este host no puede comprobar plugins. Actualiza DSH en el host primero.';
+
+  @override
+  String pluginsLinkInspectFailed(String message) {
+    return 'No se pudo comprobar: $message';
+  }
+
+  @override
+  String get pluginsLinkRefusedInvalid => 'Dirección no válida';
+
+  @override
+  String get pluginsLinkRefusedAlready => 'Ya está instalado';
+
+  @override
+  String get pluginsLinkRefusedNotFound => 'No se encontró el paquete del plugin';
+
+  @override
+  String get pluginsLinkRefusedNotPackage => 'No es un paquete npm';
+
+  @override
+  String get pluginsLinkRefusedNotBundle => 'No es un paquete de plugin DSH';
+
+  @override
+  String get pluginsLinkRefusedNetwork => 'Sin conexión de red';
+
+  @override
+  String get pluginsLinkRefusedUnknown => 'No se pudo leer este paquete';
+
+  @override
+  String get pluginsLinkKindNpm => 'Paquete npm';
+
+  @override
+  String get pluginsLinkKindGit => 'Repositorio Git';
+
+  @override
+  String get pluginsLinkKindTarball => 'Archivo comprimido';
+
+  @override
+  String get pluginsLinkKindOther => 'Paquete de plugin';
+
+  @override
   String get pluginsReplaceSkill => 'Reemplazar habilidad con el mismo nombre';
 
   @override
@@ -25252,6 +25590,25 @@ class L10nEs extends L10n {
 
   @override
   String get connectorsStateCredentials => 'Faltan credenciales';
+
+  @override
+  String get pluginsInstallFromClipboard => 'Instalar desde el portapapeles';
+
+  @override
+  String get pluginsRollback => 'Volver a la versión anterior';
+
+  @override
+  String pluginsRollbackTitle(String name) {
+    return '¿Volver $name a la versión anterior?';
+  }
+
+  @override
+  String pluginsRollbackBody(String spec) {
+    return 'Se reinstalará: $spec. La versión actual se reemplaza y la configuración del plugin puede cambiar.';
+  }
+
+  @override
+  String get pluginsRollbackAction => 'Volver atrás';
 
   @override
   String get plugslotsSurfaceComposerTools => 'Herramientas del botón +';
@@ -28480,6 +28837,91 @@ class L10nEs extends L10n {
       'El motor anterior o procesos en segundo plano aún se están deteniendo, así que la actualización no ha empezado. Detén el motor local, espera a que termine de limpiarse y reintenta; no hace falta restablecer.';
 
   @override
+  String get containerUpdateCurrent => 'Versión del contenedor';
+
+  @override
+  String get containerUpdateCheck => 'Buscar actualización del contenedor';
+
+  @override
+  String containerUpdateHint(String version) {
+    return 'Ubuntu actual: $version. La actualización reemplaza el sistema base y conserva /root; los paquetes apt/pip y los cambios fuera de /root no se conservan.';
+  }
+
+  @override
+  String get containerUpdateChecking => 'Buscando actualización del contenedor…';
+
+  @override
+  String containerUpdateAvailable(String version) {
+    return 'Actualizar contenedor a $version';
+  }
+
+  @override
+  String get containerUpdateUpToDate => 'El contenedor está actualizado';
+
+  @override
+  String get containerUpdateDownloading => 'Descargando contenedor…';
+
+  @override
+  String get containerUpdateInstalling => 'Actualizando contenedor…';
+
+  @override
+  String containerUpdateConfirmTitle(String version) {
+    return '¿Actualizar el contenedor a $version?';
+  }
+
+  @override
+  String get containerUpdateConfirmBody =>
+      'El contenedor se reemplazará por una nueva base Ubuntu y se conservará /root (conversaciones, espacios de trabajo, ajustes y complementos). Los paquetes apt/pip y los cambios fuera de /root se eliminarán. El motor local se detiene durante la actualización; termina antes las conversaciones en curso.';
+
+  @override
+  String get containerUpdateBusy =>
+      'Termina las conversaciones o tareas en segundo plano antes de actualizar el contenedor.';
+
+  @override
+  String containerUpdateFailed(String error) {
+    return 'Error al actualizar el contenedor: $error';
+  }
+
+  @override
+  String get containerUpdateRetry => 'Reintentar actualización del contenedor';
+
+  @override
+  String get containerUpdateAction => 'Actualizar';
+
+  @override
+  String get containerUpdateVersionTitle => 'Elegir versión del contenedor';
+
+  @override
+  String get containerUpdateChannelTitle => 'Canal de actualización del contenedor';
+
+  @override
+  String get containerUpdateChannelStable => 'Estable';
+
+  @override
+  String get containerUpdateChannelBeta => 'Beta';
+
+  @override
+  String get containerUpdateBackupHint =>
+      'Antes de actualizar, las listas de paquetes apt/pip se guardan en /root/.dsh/container-backup/ para reinstalarlas después.';
+
+  @override
+  String get containerRollbackTitle => 'Volver al contenedor anterior';
+
+  @override
+  String get containerRollbackBody =>
+      'Restaura la base y el motor anteriores y conserva el /root actual; el software del sistema instalado después de la actualización deberá reinstalarse. El motor se detiene durante la reversión.';
+
+  @override
+  String get containerRollbackAction => 'Volver atrás';
+
+  @override
+  String get containerUpdateFeedTitle => 'Feed local de actualización del contenedor';
+
+  @override
+  String get containerUpdateFeedHint =>
+      'Solo depuración: introduce una URL de update.json personalizada; guarda vacío para volver al feed oficial.';
+
+  @override
   String get schemaDocumentationTitle => 'Descripción de campos';
 
   @override
@@ -30880,6 +31322,20 @@ class L10nEs extends L10n {
   String get slimPickConfirm => 'Ocultar selección';
 
   @override
+  String get slimPowerTitle => 'Modo compacto y ahorro';
+
+  @override
+  String get slimPowerHint =>
+      'Oculta las secciones no esenciales (compañera, taberna, mascota y más), desactiva sonidos, vibración y efectos de movimiento y deja la frecuencia de refresco al sistema. El chat, los complementos y el motor siguen disponibles. Al desactivarlo se restauran la vista y los efectos predeterminados.';
+
+  @override
+  String get slimPowerAutoTitle => 'Ajuste compacto automático con batería baja o calor';
+
+  @override
+  String get slimPowerAutoHint =>
+      'Si está activado, la batería baja/ahorro o el calor del dispositivo activan el modo compacto y lo restauran al mejorar; las elecciones manuales no se sobrescriben.';
+
+  @override
   String get porchTab => 'Porche';
 
   @override
@@ -31251,6 +31707,10 @@ class L10nEs extends L10n {
 
   @override
   String get porchHiddenHint => 'Retira tu tarjeta y detiene el latido; tu cuaderno sigue intacto';
+
+  @override
+  String get porchMailPaused =>
+      'El buzón está en pausa. No puedes vincularte ni hacer visitas. Las tarjetas siguen disponibles.';
 
   @override
   String get porchFailOffline => 'No se puede llegar a la superficie; inténtalo más tarde';
@@ -37582,6 +38042,13 @@ class L10nEs extends L10n {
   String get updateTileUpToDate => 'Al día';
 
   @override
+  String get updateTileForkBuild => 'Compilación personalizada: actualizaciones oficiales desactivadas';
+
+  @override
+  String get updateForkBuildNotice =>
+      'Esta es una compilación personalizada, así que las actualizaciones oficiales de la app están desactivadas; instala las nuevas compilaciones manualmente.';
+
+  @override
   String get updateTileUnavailable => 'No se puede comprobar';
 
   @override
@@ -40896,6 +41363,9 @@ class L10nEs extends L10n {
 
   @override
   String get webTargetTabMissing => 'No se encontró esta pestaña. Puede que su plugin esté desactivado.';
+
+  @override
+  String get browserTitle => 'Navegador';
 
   @override
   String get workshopTitle => 'Taller';

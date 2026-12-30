@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { mountDshPeer } from './agents/dsh-peer.js';
 import { createLink } from './web-hive-link.js';
+import { registerDesktopDiscovery } from './desktop-engine.js';
 
 export const name = 'dsh-go-hive';
 
@@ -22,6 +23,7 @@ function localEndpoint(ctx) {
 
 export function apply(ctx, config) {
   const agentId = config?.desktop ? 'dsh-desktop' : 'dsh';
+  if (config?.desktop) registerDesktopDiscovery(ctx, config);
   const dataRoot = config?.dataRoot ?? join(homedir(), '.dsh-go', 'agents');
   const file = join(dataRoot, 'dsh', 'hive.json');
   const joined = new Map();

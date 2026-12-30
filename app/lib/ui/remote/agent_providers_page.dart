@@ -36,6 +36,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
+import '../../state/hosts_state.dart';
 import '../../state/model_channels_state.dart';
 import '../bots/bot_sheets.dart' show confirmDelete;
 import '../common/expand_reveal.dart';
@@ -85,6 +86,7 @@ class AgentProvidersPage extends ConsumerStatefulWidget {
 }
 
 class _AgentProvidersPageState extends ConsumerState<AgentProvidersPage> {
+  late final HostRef _host;
   AgentChannel? _channel;
   AgentBackendAuthView? _view;
   var _checking = true;
@@ -99,6 +101,7 @@ class _AgentProvidersPageState extends ConsumerState<AgentProvidersPage> {
   @override
   void initState() {
     super.initState();
+    _host = ref.read(activeHostProvider);
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) {
       _checking = false;
@@ -124,31 +127,52 @@ class _AgentProvidersPageState extends ConsumerState<AgentProvidersPage> {
     try {
       final view = await _channel!.backendAuthStatus(_id);
       if (!mounted) return;
+      if (ref.read(activeHostProvider) != _host) {
+        setState(() {
+          _checking = false;
+          _view = null;
+        });
+        return;
+      }
       setState(() {
         _view = view;
         _checking = false;
+        _checkError = null;
       });
     } on DshException catch (error) {
-      if (!mounted || quiet) return;
+      if (!mounted) return;
+      if (ref.read(activeHostProvider) != _host) {
+        setState(() {
+          _checking = false;
+          _view = null;
+        });
+        return;
+      }
+      if (quiet) return;
       // Not installed on the Host: the page says so in its own words.
       final absent = error is DshRemoteException && error.code == 'agent-backends/not-installed';
       setState(() {
         _checking = false;
         _view = absent ? null : _view;
-        _checkError = absent ? null : error.message;
+        _checkError = absent ? null : agentDetectErrorReason(context.l10n, error);
       });
     }
   }
 
   Future<void> _connect(AgentAuthProvider provider, String type) async {
+    final host = _host;
     final connected = await Navigator.of(context).push(
       MaterialPageRoute<bool>(
         builder: (_) => _ProviderLoginPage(backendId: _id, provider: provider, type: type),
       ),
     );
     if (!mounted) return;
+    if (ref.read(activeHostProvider) != host) {
+      setState(() => _view = null);
+      return;
+    }
     await _check(quiet: true);
-    if (connected != true || !mounted) return;
+    if (connected != true || !mounted || ref.read(activeHostProvider) != host) return;
     ref.read(agentBackendsRefreshProvider.notifier).refresh();
     ref.invalidate(modelChannelsProvider);
     if (widget.choose) _choose();
@@ -162,22 +186,36 @@ class _AgentProvidersPageState extends ConsumerState<AgentProvidersPage> {
 
   Future<void> _disconnect(AgentAuthProvider provider) async {
     final l10n = context.l10n;
+    final host = _host;
     final sure = await confirmDelete(
       context,
       title: l10n.agentProvidersDisconnectTitle(provider.name),
       body: l10n.agentProvidersDisconnectBody,
     );
-    if (!sure || !mounted) return;
+    if (!sure || !mounted || ref.read(activeHostProvider) != host) return;
     setState(() => _busy = provider.id);
     try {
       final view = await _channel!.logoutBackendProvider(_id, provider.id);
       if (!mounted) return;
+      if (ref.read(activeHostProvider) != host) {
+        setState(() => _view = null);
+        return;
+      }
       Feel.thud();
-      setState(() => _view = view);
+      setState(() {
+        _view = view;
+        _checkError = null;
+      });
       ref.read(agentBackendsRefreshProvider.notifier).refresh();
       ref.invalidate(modelChannelsProvider);
     } on DshException catch (error) {
-      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(error.message)));
+      if (!mounted) return;
+      if (ref.read(activeHostProvider) != host) {
+        setState(() => _view = null);
+        return;
+      }
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(agentDetectErrorReason(l10n, error))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -185,9 +223,12 @@ class _AgentProvidersPageState extends ConsumerState<AgentProvidersPage> {
 
   /// The Host's shared channels reach pi as custom endpoints; an older Host has pi's own list.
   Future<void> _openEndpoints() async {
+    final host = _host;
     final shared = ref.read(modelChannelsProvider).value != null;
     await Navigator.of(context).push(shared ? ModelChannelsPage.route(_id) : AgentApiKeysPage.route(_id));
-    if (mounted) ref.read(agentBackendsRefreshProvider.notifier).refresh();
+    if (mounted && ref.read(activeHostProvider) == host) {
+      ref.read(agentBackendsRefreshProvider.notifier).refresh();
+    }
   }
 
   @override

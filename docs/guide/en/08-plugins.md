@@ -28,6 +28,18 @@ Web-only plugins in **Community** are hidden by default; use the button in the m
 
 If you’re asking AI in a chat on the Android local engine to make a native plugin, say “Build it, check it, and install it on this phone.” AI can install it from the folder it creates, without packaging it or asking you to import a file.
 
+### Install from a link
+
+When the connected host allows plugin installation, **Install from link** and **Install from clipboard** appear at the top of the **Installed** tab. Clipboard install reads the link or package name you just copied and goes straight to inspection. It takes an HTTP link or a package name, so the plugin doesn’t have to be in a market first:
+
+- npm package: the package name and optional version, such as `dsh-weather`, `dsh-weather@1.2.3` or `@someone/dsh-weather`, or the `https://www.npmjs.com/package/<name>` page link.
+- Git repository: `https://github.com/<owner>/<repo>` (also with `/tree/<branch>` or `/releases/tag/<tag>`), `github:<owner>/<repo>#<ref>` or a `git+https://…` address; GitLab and Bitbucket repository links work too.
+- `.tgz` download link: an HTTP link ending in `.tgz` or `.tar.gz`.
+
+Tap **Check** and the target host’s engine reads the source first; its name, version and source are shown and nothing is installed yet. Input that is obviously malformed is rejected on the phone without a request. Tap **Install** to confirm; progress, cancel and reconnect recovery are the same as a market install, and a restart is offered when needed. Only install packages you trust: plugin code runs in the engine of the target host.
+
+Local paths aren’t accepted here; on Android use **Import from local file** below, and for a remote host put the file on that host first. Over DSH Remote the app can’t install; neither can you in Safe mode.
+
 ### Import from a local file (Android only)
 
 **Import from local file** appears at the top of the **Installed** tab when you’re connected to the local engine on Android and plugin installation is allowed.
@@ -42,6 +54,7 @@ This option isn’t available on iOS. When connected to a remote host, the app d
 - **Enable**: use the switch in the Installed list, or in the plugin's details. Some plugins need an engine restart.
 - **Settings**: if a plugin has settings, open them from its details once it's enabled; see Edit plugin settings in the app below. Some plugins also add rows under Plugins on the Settings page.
 - **Update**: in the plugin's market details, tap the update button. Updating uninstalls the old version first; if the new one fails to install, the plugin is left uninstalled and you can retry. The running engine keeps the old version until it restarts: on the local engine, a finished update shows **Engine restart needed**, where you can tap **Restart engine** right away or **Later**; on a remote host, you're told to restart DSH on that computer.
+- **Roll back**: for plugins installed through this app with more than one recorded version, **Roll back to previous version** appears in the details; it reinstalls the previous recorded install spec, replacing the current version and possibly asking for a restart.
 - **Uninstall**: in the details, tap **Uninstall** and confirm; you can tap **Undo** on the notice within 4 seconds, and leaving the app uninstalls it at once. The plugin is removed from the host; its data and settings are kept. Sometimes an engine restart is needed to remove it fully.
 - **DSH official** components can be turned on or off but not uninstalled, and the switch applies to every chat on that host.
 
@@ -85,7 +98,7 @@ The native UI needs the dsh-go bridge on the host: this phone's engine has it bu
 The plugin market has two independent views that load without blocking each other: **DSH Go Market** and **Community**. Both support search, **Sort** (**Default**, **Trending**, **Most installed**, **Most liked**, **Newest**), category filtering, and multi-select **Tags**:
 
 - **DSH Go Market** (default): lists every plugin in the official index, with **All**, **Official**, and **Made for DSH Go** scope filters and **Submit a plugin** at the bottom. The official index is cached locally for 6 hours; pull down to revalidate immediately.
-- **Community**: uses **DSH Market Pro** by default (an open-source MIT third-party catalog maintained by Bruce Van — not affiliated with DeepSeek or DSH Go, and listing does not imply a security review). It offers clear categories, CDN mirror fallbacks, local caching, and both npm and Git sources (Git-sourced installs require GitHub access). You can switch to **dshfind** with one tap (broader npm coverage, though direct access from mainland China may be blocked); if a community source fails to load, **DSH Go Market** stays usable and you can tap **Switch source**.
+- **Community**: bundles seven third-party sources — **DSH Market Pro** (an open-source MIT catalog maintained by Bruce Van), **dshfind**, **Open Plugin Market** (dshopen.org), **Awesome DSH Plugin**, **DSH Market** (dsh-market/dsh-market), **DSH Plugin Hub** (dsh-plugin.org) and **GitHub Explorer** (live search of repositories with the `dsh-plugin` topic and `dsh` in the name) — and lets you switch between them in the page. None is affiliated with DeepSeek or DSH Go, and listing is not a security review. Each source has local caching and mirror fallbacks and offers npm and Git entries (Git installs require GitHub access); GitHub Explorer installs a repository's default branch, not a pinned commit, so review the source before installing. If one source fails to load, **DSH Go Market** stays usable and you can tap **Switch source**.
 
 When a package appears in both views, the official index's checked, pinned version takes precedence. Cards show install and like counts once available. Details let you tap **Like** at the top, and display installs, **Tags**, **DSH Go features** (such as **Native slots**, **Native cards**, **Media generation**, and **Native settings**), risk flags, **Community impressions**, minimum app version, screenshots, and localized descriptions. Liking and picking up to 2 tags under **Community impressions** (**Reliable**, **Well adapted**, **Useful**, **Polished**, **Fun**, **Great look**) need no sign-in—they are signed with an anonymous key generated on this device. Risk flags describe capabilities rather than a guarantee of safety; medium- and high-risk installations ask for confirmation.
 

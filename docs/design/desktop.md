@@ -23,6 +23,10 @@
 
 DSH 是可选的：`GET /dsh-go/v1/dsh` 说它在不在；`POST {"action":"start"}` 找到并启动（`dsh web --host 127.0.0.1 --port 0 --no-open --patch <数据目录>/dsh/hive.yml`，复用已连接[蜂巢插件](agent-hive.md#webdsh-加入蜂巢)的用户实例），回 `{v:1, installed, version, running, port, token}`；`{"action":"install"}` 装上。没有 DSH 的电脑照样能用其他 Agent。托管 Web 启动不改用户的 DSH 设置和密钥。
 
+同一台电脑上如果官方 DSH Desktop 已启用 DSH Go 的桌面蜂巢插件，它会在 `$DSH_HOME/desktop-engine.json` 发布自己的 loopback 入口。主机优先使用这个入口，状态里的 `version` 也取 Desktop 的版本；DSH Go 的「网页版 / 它的网页界面」直接打开 Desktop 的 DSH Web，不再启动第二个 `dsh web`。`stop` 只结束主机自己启动的进程，不会结束 Desktop。
+
+内置浏览器直接复用官方 DSH 的右侧栏 Browser（`ui-sidebar-browser`）：DSH Go 的 Web 覆盖层在 Web profile 中启用它，不再自带一套浏览器 UI，也不新增 WebView 依赖。Android、iOS、macOS 的网页版里可以直接打开；Windows 和 Linux 没有内置 WebView，网页版改用系统浏览器打开。
+
 [官方 DSH Desktop 加入蜂巢](agent-hive.md#官方-dsh-desktop-加入蜂巢)由用户单独启用。该成员的会话在官方 Desktop 内运行，DSH Go 通过蜂巢收发任务和审批，点击会话会提示到官方 Desktop 中查看。
 
 ## 网关

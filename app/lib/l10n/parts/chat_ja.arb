@@ -13,6 +13,7 @@
   "chatQueuedAfterTurn": "待機中 · このターン終了後に送信",
   "chatSteering": "割り込み指示中",
   "chatQueued": "待機中",
+  "chatQueuedCount": "待機中メッセージ {count}件",
   "chatStoppingTurn": "このターンを停止中",
   "chatSending": "送信中",
   "chatSendNow": "今すぐ送信",
@@ -447,5 +448,13 @@
   "chatRetrying": "再試行中…",
   "chatContinuing": "続行中…",
   "chatHtmlPage": "ウェブページ",
-  "chatHtmlFixMessage": "ウェブページ「{title}」の実行中にエラーが発生しました：\n{errors}\n修正した完全なHTMLをもう一度出力してください。"
+  "chatHtmlFixMessage": "ウェブページ「{title}」の実行中にエラーが発生しました：\n{errors}\n修正した完全なHTMLをもう一度出力してください。",
+  "chatSendDefaultTitle": "生成中の送信",
+  "chatSendDefaultQueue": "次のターン",
+  "chatSendDefaultSteer": "割り込み",
+  "chatSendDefaultHint": "返信の生成中にそのまま送信すると、既定では次のターンに回ります。「割り込み」を選ぶと次のステップで反映され、「毎回確認」なら送信のたびに選べます。送信キーの長押しで毎回選ぶこともできます。",
+  "chatSendDefaultAsk": "毎回確認",
+  "agentRunningHintAsk": "送信方法を選択",
+  "sendConversationTitle": "この会話の送信方法",
+  "sendConversationGlobal": "全体設定に従う"
 }

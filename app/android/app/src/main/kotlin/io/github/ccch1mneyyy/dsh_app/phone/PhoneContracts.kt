@@ -122,7 +122,11 @@ data class TargetInfo(
 sealed interface PhoneAction {
     val screenId: String
 
-    data class Tap(override val screenId: String, val elementId: Int, val long: Boolean = false) : PhoneAction
+    data class Tap(override val screenId: String, val elementId: Int, val long: Boolean = false,
+                   /** Background only: wait for the post-action screen; false returns after the input ACK. */
+                   val waitScreen: Boolean = true,
+                   /** Background only: tap the previous screen's native bounds without a fresh tree read. */
+                   val reuseScreen: Boolean = false) : PhoneAction
 
     data class Type(
         override val screenId: String,
@@ -304,6 +308,12 @@ interface PhoneDriver {
     /** A numbered scroll may act on a native list even when a row covers its centre. */
     fun resolveTarget(screenId: String, elementId: Int, direction: PhoneAction.Direction): Either<ActionResult, TargetInfo> =
         resolveTarget(screenId, elementId)
+
+    /**
+     * Background only: the previous screen's native element, when its native bounds are still
+     * usable for a reuse_screen tap without a fresh tree read. Null refuses the reuse.
+     */
+    fun reuseTarget(screenId: String, elementId: Int): TargetInfo? = null
 
     /** Captures only the original committed observation's editor. */
     fun prepareFocusInput(screenId: String): Either<String, FocusInput> =

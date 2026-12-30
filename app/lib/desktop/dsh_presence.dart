@@ -7,17 +7,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 @immutable
 class DshPresence {
-  const DshPresence({this.installed = false, this.version, this.running = false});
+  const DshPresence({this.installed = false, this.version, this.running = false, this.port, this.token});
 
   factory DshPresence.fromJson(Map<String, Object?> json) => DshPresence(
     installed: json['installed'] == true,
     version: json['version'] is String ? json['version'] as String : null,
     running: json['running'] == true,
+    port: json['port'] is int ? json['port'] as int : null,
+    token: json['token'] is String ? json['token'] as String : null,
   );
 
   final bool installed;
   final String? version;
   final bool running;
+
+  /// The DSH Web listener on this computer's loopback, with its launch token.
+  final int? port;
+  final String? token;
+
+  bool get usable => running && port != null && token != null;
 }
 
 abstract class DshPresenceController extends AsyncNotifier<DshPresence?> {

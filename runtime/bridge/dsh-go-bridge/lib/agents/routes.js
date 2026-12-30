@@ -23,12 +23,29 @@ export const AGENTS_ROOT = '/dsh-go/v1/agent-backends';
 export const AGENTS_CHANNEL_PATH = `${AGENTS_ROOT}/channel`;
 const SESSIONS_PATH = `${AGENTS_ROOT}/sessions`;
 const IMAGE_PATH = `${AGENTS_ROOT}/image`;
+// Agent backend errors can carry host paths, spawn command lines and backend SDK text.
+// Clients get a fixed message per code; the original stays in the host log.
+const AGENT_ERROR_TEXT = Object.freeze({
+  'bad-request': 'Invalid request.',
+  'not-found': 'Not found.',
+  'not-live': 'This session is not running on the host.',
+  unsupported: 'Not supported by this session.',
+  disposed: 'The agent hub is closed.',
+  'too-large': 'The request is too large.',
+  'image-limit': 'Too many images.',
+});
+const agentErrorBody = (error, fallbackCode) => {
+  const code = error instanceof AgentError ? error.code : fallbackCode;
+  return { code, message: AGENT_ERROR_TEXT[code] ?? (error instanceof AgentError ? 'The request failed.' : 'Agent backends are unavailable.') };
+};
 const MAX_MESSAGE = 4 * 1024 * 1024;
+// One owner can open a handful of channels; more than this is a leak or abuse.
+const MAX_CONNECTIONS = 64;
 const STATUS = new Map([['bad-request', 400], ['unknown-backend', 404], ['not-live', 404], ['not-found', 404], ['too-large', 413]]);
 
 const SNAPSHOT = Symbol('snapshot');
 
-export function createAgentRoutes({ send, getHub }) {
+export function createAgentRoutes({ send, getHub, commands }) {
   const connections = new Set();
   let disposed = false;
 
@@ -70,6 +87,7 @@ export function createAgentRoutes({ send, getHub }) {
           backends: snapshot.backends,
           live: hub.liveSessions(),
           ...(snapshot.wsl ? { wsl: snapshot.wsl } : {}),
+          ...(typeof hub.update === 'function' ? { updates: true } : {}),
         });
       } else if (path === SESSIONS_PATH) {
         const backend = url.searchParams.get('backend') ?? '';
@@ -87,14 +105,14 @@ export function createAgentRoutes({ send, getHub }) {
       }
     } catch (error) {
       send(res, (error instanceof AgentError && STATUS.get(error.code)) || 500, {
-        error: { code: error instanceof AgentError ? error.code : 'agents-unavailable', message: String(error?.message ?? error) },
+        error: agentErrorBody(error, 'agents-unavailable'),
       });
     }
     return true;
   }
 
   function upgrade(req, socket, head, peer) {
-    if (disposed || peer?.signal?.aborted) {
+    if (disposed || peer?.signal?.aborted || connections.size >= MAX_CONNECTIONS) {
       socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       return;
     }
@@ -181,6 +199,7 @@ export function serve(connection, hub) {
 
   const ops = {
     ...createAgentCommands(hub, { attach, push, catalog }),
+    ...(commands ?? {}),
     link(message) {
       const peer = str(message.node, 64);
       if (!peer) throw new AgentError('bad-request', 'node is required');
@@ -225,7 +244,7 @@ export function serve(connection, hub) {
       push({ id, ok: true, result });
       snapshot?.release();
     } catch (error) {
-      push({ id, ok: false, error: { code: error instanceof AgentError ? error.code : 'failed', message: String(error?.message ?? error) } });
+      push({ id, ok: false, error: agentErrorBody(error, 'failed') });
     }
   });
   connection.once('close', () => {

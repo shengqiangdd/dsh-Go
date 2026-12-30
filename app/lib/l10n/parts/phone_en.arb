@@ -471,6 +471,12 @@
   "phoneTawcHint": "On by default; applies on next start (mutually exclusive with Direct launch). Starts ~3× faster and speeds up package installs and apt, falling back to compatible launch if it fails.\n\nThe first start after turning it off converts its hard links back to regular files, so it may take a bit longer.",
   "phoneTawcFailedHint": "tawcroot failed to start, so compatible launch is in use. Stop the engine and re-enable to try again.",
   "phoneTawcUnavailable": "tawcroot isn’t included in this build, or Android is below 10",
+  "phoneRootEngine": "Run engine as root",
+  "phoneRootHint": "Applies on next start: the engine launches through su and the container runs as real uid 0 with system-wide access. Requires a rooted device; the first enable asks the manager for permission.",
+  "phoneRootUnavailable": "No usable su found (the device isn’t rooted, or the manager is unavailable)",
+  "phoneRootPermissionLost": "The root grant is gone; the next start uses the app identity. Turn the switch off and on to ask again.",
+  "phoneRootSafeHint": "Safe mode always starts with the app identity. This choice applies in normal mode.",
+  "phoneRootChangeFailed": "Could not enable root (permission denied or timed out).",
   "phoneLaunchTawcroot": "tawcroot",
   "phoneTawcLaunchFailed": "tawcroot failed to start",
   "phoneTawcUnsupported": "This start’s settings aren’t supported by tawcroot yet, compatible launch for now",
@@ -721,5 +727,22 @@
   "phoneIosServiceHint": "Starts on demand after approval and stops when done, clearing the system “Automation Running” banner.",
   "phoneIosSetupHint": "Keep LocalDevVPN connected. On first use, allow control for 30 minutes.",
   "phoneIosReturnHint": "Return to this conversation when the task finishes, then stop the phone-control service.",
-  "phoneIosNeedsSetup": "Runner not ready. Verify the local engine and developer setup."
+  "phoneIosNeedsSetup": "Runner not ready. Verify the local engine and developer setup.",
+  "phoneRootLaunchTitle": "Root launch method",
+  "phoneRootLaunchHint": "Switch after stopping the engine. chroot enters the container directly as root with one less PRoot layer; unsupported devices or kernels fall back to root PRoot automatically.",
+  "phoneRootLaunchFallback": "chroot is unavailable, so root PRoot is in use; choose chroot again to retry.",
+  "phoneLaunchChroot": "chroot launch",
+  "phoneChrootCheck": "Check chroot compatibility",
+  "phoneChrootChecking": "Checking (root grant may be needed)…",
+  "phoneChrootCheckHint": "Checks su, toybox unshare/chroot/mount and the chroot preflight; does not restart the engine.",
+  "phoneChrootCheckOk": "chroot available",
+  "phoneChrootCheckFailed": "chroot unavailable: {reason}",
+  "phoneLastStartup": "Last startup",
+  "@phoneChrootCheckFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

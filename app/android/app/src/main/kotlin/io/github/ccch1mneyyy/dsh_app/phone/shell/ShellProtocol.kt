@@ -16,8 +16,9 @@ object ShellProtocol {
         command.any { c ->
             (c.code in 0..31 && c != '\n' && c != '\r' && c != '\t') ||
                 c.code in 127..159 || c.code in 0x202a..0x202e || c.code in 0x2066..0x2069 ||
-                c.code == 0x061c || c.code == 0x200e || c.code == 0x200f
+            c.code == 0x061c || c.code == 0x200e || c.code == 0x200f
         } -> "invalidCommand"
+        ShellSafetyPolicy.commandError(command) != null -> "dangerousCommand"
         else -> null
     }
 

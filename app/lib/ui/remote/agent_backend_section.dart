@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_install_state.dart';
 import '../../state/agent_known_state.dart';
+import '../../state/agent_settings_state.dart';
 import '../chat/agent/agent_mark.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
@@ -107,6 +108,13 @@ class AgentBackendSection extends ConsumerWidget {
   Widget _backendRow(BuildContext context, WidgetRef ref, AgentBackendInfo backend, String? choice, String? progress) {
     final l10n = context.l10n;
     final installing = progress != null;
+    final canUpdateTools = ref.read(agentBackendsProvider).value?.updates == true;
+    final updateCheck = canUpdateTools && !installing && backend.installed && !backend.stale
+        && agentBackendCanInstall(backend) && !backend.isChecking
+        ? ref.watch(agentUpdateCheckProvider(backend.id))
+        : null;
+    final updateInfo = updateCheck?.value?.info;
+    final updateAvailable = updateInfo != null && updateInfo.ok && updateInfo.updateAvailable;
     final (tone, state) = agentBackendStatus(l10n, backend, installing: installing);
     final subtitle = installing && progress.isNotEmpty
         ? progress
@@ -114,6 +122,7 @@ class AgentBackendSection extends ConsumerWidget {
             if (backend.version != null) backend.version!,
             if (backend.acp) l10n.agentBackendAcp,
             if (backend.apiKey case final key?) 'API Key · ${key.name}',
+            if (updateAvailable) l10n.agentBackendUpdateAvailable,
           ].join(' · ');
     return _row(
       context,
@@ -181,7 +190,12 @@ class AgentBackendSection extends ConsumerWidget {
   Future<void> _tap(BuildContext context, WidgetRef ref, AgentBackendInfo backend) async {
     if (backend.isChecking) return _open(context, AgentSettingsPage.route(backend.id));
     if (backend.stale) {
-      if (agentBackendCanInstall(backend)) return installAgentWithNotice(context, ref, backend);
+      if (agentBackendCanInstall(backend)) {
+        final canUpdateTools = ref.read(agentBackendsProvider).value?.updates == true;
+        return canUpdateTools
+            ? updateAgentWithNotice(context, ref, backend)
+            : installAgentWithNotice(context, ref, backend);
+      }
       return _open(context, AgentSettingsPage.route(backend.id));
     }
     if (backend.isBroken) return _open(context, AgentSettingsPage.route(backend.id));

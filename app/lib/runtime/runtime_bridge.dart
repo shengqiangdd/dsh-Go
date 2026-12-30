@@ -176,8 +176,14 @@ class RuntimeStatus {
   const RuntimeStatus({
     required this.phase,
     this.abi,
+    this.baseId,
     this.bundledVersion,
     this.installedVersion,
+    this.runtimeCurrent = false,
+    this.containerRollbackAvailable = false,
+    this.lastStartupMs,
+    this.lastLaunchMethod,
+    this.ubuntuVersion,
     this.dshVersion,
     this.nodeVersion,
     this.baseUrl,
@@ -203,6 +209,15 @@ class RuntimeStatus {
     this.tawcEngineAvailable = false,
     this.tawcEngineActive = false,
     this.tawcRecoveryAvailable = false,
+    this.rootRuntimeEnabled = false,
+    this.rootRuntimeAvailable = false,
+    this.rootRuntimeGranted = false,
+    this.rootRuntimeStatus,
+    this.rootRuntimeActive = false,
+    this.rootRuntimeFallbackReason,
+    this.rootLaunchMode = 'proot',
+    this.rootChrootActive = false,
+    this.rootChrootFallbackReason,
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
@@ -230,8 +245,21 @@ class RuntimeStatus {
   /// say no, or take it back.
   final bool longTaskEligible;
   final String? abi;
+
+  /// `upgrade.baseId` from the bundled manifest: the base layer an engine
+  /// update must match. Null on older manifests.
+  final String? baseId;
   final String? bundledVersion;
   final String? installedVersion;
+
+  /// Native `RuntimeInstaller.isCurrent()`: the installed runtime satisfies this
+  /// APK — either the bundled version or a validated engine-layer update.
+  final bool runtimeCurrent;
+  /// A previous container tree is kept for rollback after a manual container update.
+  final bool containerRollbackAvailable;
+  final int? lastStartupMs;
+  final String? lastLaunchMethod;
+  final String? ubuntuVersion;
   final String? dshVersion;
   final String? nodeVersion;
   final String? baseUrl;
@@ -289,6 +317,25 @@ class RuntimeStatus {
   /// Android can offer the opt-in launcher for the most recent PRoot failure.
   final bool tawcRecoveryAvailable;
 
+  /// Eta-style root: the switch asks the manager once, then a launch reads the grant.
+  final bool rootRuntimeEnabled;
+  final bool rootRuntimeAvailable;
+  final bool rootRuntimeGranted;
+
+  /// `unknown`, `unavailable`, `notRequested`, `granted`, `denied`, `timedOut`.
+  final String? rootRuntimeStatus;
+  final bool rootRuntimeActive;
+
+  /// `rootUnavailable` or `rootPermissionLost`: the next launch uses the app identity.
+  final String? rootRuntimeFallbackReason;
+
+  /// `proot` (default) or `chroot` for the root runtime; next start.
+  final String rootLaunchMode;
+  final bool rootChrootActive;
+
+  /// `chrootUnavailable`, `chrootTimeout` or `chrootFailed`: root PRoot is used instead.
+  final String? rootChrootFallbackReason;
+
   /// Native process observation, never inferred from the saved direct preference.
   final String? currentExecutionMode;
 
@@ -328,6 +375,15 @@ class RuntimeStatus {
     'tawcEngineEnabled': tawcEngineEnabled,
     'tawcEngineAvailable': tawcEngineAvailable,
     'tawcEngineActive': tawcEngineActive,
+    'rootRuntimeEnabled': rootRuntimeEnabled,
+    'rootRuntimeAvailable': rootRuntimeAvailable,
+    'rootRuntimeGranted': rootRuntimeGranted,
+    'rootRuntimeStatus': rootRuntimeStatus,
+    'rootRuntimeActive': rootRuntimeActive,
+    'rootRuntimeFallbackReason': rootRuntimeFallbackReason,
+    'rootLaunchMode': rootLaunchMode,
+    'rootChrootActive': rootChrootActive,
+    'rootChrootFallbackReason': rootChrootFallbackReason,
     'currentExecutionMode': currentExecutionMode,
     'launchSelectedMode': launchSelectedMode,
     'launchSpawned': launchSpawned,
@@ -335,6 +391,11 @@ class RuntimeStatus {
   };
 
   bool get isRunning => phase == RuntimePhase.running && baseUrl != null && token != null;
+
+  /// The installed runtime is the one this APK expects (or an engine update
+  /// it accepted). Use this instead of comparing installed and bundled versions.
+  bool get installedCurrent =>
+      runtimeCurrent || (installedVersion != null && installedVersion == bundledVersion);
 
   /// The install stopped because what a reset kept could not go back (Kotlin
   /// `KeepFailed`); `install(dropKept: true)` gives it up and carries on.
@@ -351,8 +412,14 @@ class RuntimeStatus {
     backgroundTask: RuntimeBackgroundTask.fromMap(map['transientTask']),
     longTaskEligible: map['longTaskEligible'] == true,
     abi: map['abi'] as String?,
+    baseId: map['baseId'] as String?,
     bundledVersion: map['bundledVersion'] as String?,
     installedVersion: map['installedVersion'] as String?,
+    runtimeCurrent: map['runtimeCurrent'] == true,
+    containerRollbackAvailable: map['containerRollbackAvailable'] == true,
+    lastStartupMs: map['lastStartupMs'] is int ? map['lastStartupMs'] as int : null,
+    lastLaunchMethod: map['lastLaunchMethod'] as String?,
+    ubuntuVersion: map['ubuntuVersion'] as String?,
     dshVersion: map['dshVersion'] as String?,
     nodeVersion: map['nodeVersion'] as String?,
     baseUrl: map['baseUrl'] as String?,
@@ -387,6 +454,15 @@ class RuntimeStatus {
     tawcEngineAvailable: map['tawcEngineAvailable'] == true,
     tawcEngineActive: map['tawcEngineActive'] == true,
     tawcRecoveryAvailable: map['tawcRecoveryAvailable'] == true,
+    rootRuntimeEnabled: map['rootRuntimeEnabled'] == true,
+    rootRuntimeAvailable: map['rootRuntimeAvailable'] == true,
+    rootRuntimeGranted: map['rootRuntimeGranted'] == true,
+    rootRuntimeStatus: map['rootRuntimeStatus'] as String?,
+    rootRuntimeActive: map['rootRuntimeActive'] == true,
+    rootRuntimeFallbackReason: map['rootRuntimeFallbackReason'] as String?,
+    rootLaunchMode: map['rootLaunchMode'] as String? ?? 'proot',
+    rootChrootActive: map['rootChrootActive'] == true,
+    rootChrootFallbackReason: map['rootChrootFallbackReason'] as String?,
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
@@ -656,6 +732,43 @@ class RuntimeBridge {
   Future<void> install({bool dropKept = false}) =>
       _methods.invokeMethod<void>('install', dropKept ? const {'dropKept': true} : null);
 
+  /// Installs a downloaded engine-layer archive (docs/design/engine-auto-update.md).
+  /// The caller stops the engine first and starts it again afterwards.
+  Future<void> installEngineUpdate({
+    required String path,
+    required String runtimeVersion,
+    required int sequence,
+    required String baseId,
+  }) => _methods.invokeMethod<void>('installEngineUpdate', {
+    'path': path,
+    'runtimeVersion': runtimeVersion,
+    'sequence': sequence,
+    'baseId': baseId,
+  });
+
+  /// Installs a downloaded base + engine pair (manual container update).
+  Future<void> installContainerUpdate({
+    required String basePath,
+    required String enginePath,
+    required String runtimeVersion,
+    required int sequence,
+  }) => _methods.invokeMethod<void>('installContainerUpdate', {
+    'basePath': basePath,
+    'enginePath': enginePath,
+    'runtimeVersion': runtimeVersion,
+    'sequence': sequence,
+  });
+
+  /// Restores the base/engine kept by the last manual container update.
+  Future<void> rollbackContainerUpdate() =>
+      _methods.invokeMethod<void>('rollbackContainerUpdate');
+
+  /// Probes root/chroot support (may prompt for root); returns su/tools/preflight.
+  Future<Map<String, dynamic>> checkChroot() async {
+    final raw = await _methods.invokeMethod<Map<Object?, Object?>>('checkChroot');
+    return {for (final entry in (raw ?? const {}).entries) '${entry.key}': entry.value};
+  }
+
   /// [phoneStorage] mounts the phone's shared storage at /sdcard (needs [requestStorage] first).
   /// [mode] null keeps the current mode; [EngineMode.normal] while in safe mode starts the
   /// two-minute trial back in normal mode. [visualReplies] writes the dsh-ui section
@@ -758,6 +871,12 @@ class RuntimeBridge {
   /// Takes effect on the next start; native code rejects changes while active.
   Future<void> setDirectEngine(bool enabled) => _methods.invokeMethod<void>('setDirectEngine', {'enabled': enabled});
   Future<void> setTawcEngine(bool enabled) => _methods.invokeMethod<void>('setTawcEngine', {'enabled': enabled});
+
+  /// Asks the root manager once (`su`) and remembers the answer; requires a stopped engine.
+  Future<void> setRootRuntime(bool enabled) => _methods.invokeMethod<void>('setRootRuntime', {'enabled': enabled});
+
+  /// `proot` or `chroot` for the root runtime; requires a stopped engine.
+  Future<void> setRootLaunchMode(String mode) => _methods.invokeMethod<void>('setRootLaunchMode', {'mode': mode});
 
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];

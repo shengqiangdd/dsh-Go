@@ -331,8 +331,28 @@ export function createDsh({ dataRoot, home = homedir(), env, cliEnv: sharedCliEn
     if (found && await answers(found, pid, managed)) return { ...found, pid, managed };
   }
 
-  /** Prefer our own healthy process, then an opted-in Web instance or the SSH launch. */
-  async function inspectRunning() {
+  /** The official DSH Desktop publishes its native Web entry beside its profile. */
+  async function desktopRecord(effectiveEnv) {
+    try {
+      const configured = typeof effectiveEnv?.DSH_HOME === 'string' ? effectiveEnv.DSH_HOME.trim() : '';
+      const record = JSON.parse(await readFile(join(configured || join(home, '.dsh'), 'desktop-engine.json'), 'utf8'));
+      if (record?.v !== 1 || !Number.isSafeInteger(record.pid) || record.pid <= 0
+        || !Number.isSafeInteger(record.port) || record.port < 1 || record.port > 65535
+        || typeof record.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(record.token)
+        || (record.version !== undefined && (typeof record.version !== 'string' || !record.version.trim() || record.version.length > 256))) return;
+      return record;
+    } catch { return undefined; }
+  }
+
+  /** Prefer the running DSH Desktop, then our own healthy process, then an opted-in Web instance or the SSH launch. */
+  async function inspectRunning(effectiveEnv) {
+    const desktop = await desktopRecord(effectiveEnv ?? await resolveEnv(false));
+    if (desktop && alive(desktop.pid) && await answers(desktop, desktop.pid, 'desktop') && alive(desktop.pid)) {
+      return {
+        primary: { port: desktop.port, token: desktop.token, version: desktop.version, pid: desktop.pid, managed: false, desktop: true },
+        otherWeb: [],
+      };
+    }
     const managed = await probeSlot(pidFile, logFile, true);
     const remote = await probeSlot(remotePidFile, remoteLogFile, false);
     if (managed) {
@@ -399,7 +419,8 @@ export function createDsh({ dataRoot, home = homedir(), env, cliEnv: sharedCliEn
       if (remote && remote.pid !== ready.pid) otherWeb = [{ kind: 'web', pid: remote.pid }];
     }
     const knownPids = new Set([ready.pid, ...otherWeb.map(item => item.pid)].filter(Boolean));
-    let version = cachedVersion(command) ?? null;
+    const readyVersion = typeof ready?.version === 'string' ? ready.version : null;
+    let version = readyVersion ?? cachedVersion(command) ?? null;
     if (version === null && command) {
       // Wait briefly only when `--version` (warmed during spawn) has not settled yet.
       const ac = new AbortController();
@@ -421,7 +442,7 @@ export function createDsh({ dataRoot, home = homedir(), env, cliEnv: sharedCliEn
       externalInstances = await externalOf(effectiveEnv, ready, otherWeb);
     }
     const result = {
-      v: 1, installed: command !== undefined, version,
+      v: 1, installed: command !== undefined || ready !== undefined, version,
       running: true, port: ready.port, token: ready.token,
       managed: ready.managed,
     };
@@ -465,8 +486,9 @@ export function createDsh({ dataRoot, home = homedir(), env, cliEnv: sharedCliEn
         externalProbe,
       ]);
     }
+    const launchVersion = typeof launch?.version === 'string' ? launch.version : null;
     const result = {
-      v: 1, installed: command !== undefined, version,
+      v: 1, installed: command !== undefined || launch !== undefined, version: launchVersion ?? version,
       running: launch !== undefined, port: launch?.port ?? null, token: launch?.token ?? null,
     };
     if (launch !== undefined) {
@@ -582,7 +604,8 @@ export function createDsh({ dataRoot, home = homedir(), env, cliEnv: sharedCliEn
     }
     const pid = Number(await readFile(pidFile, 'utf8').catch(() => ''));
     const targetPid = pid || (ownedPid && !ownedExited ? ownedPid : 0);
-    if (targetPid && targetPid !== process.pid) {
+    const desktop = await desktopRecord(await resolveEnv(false));
+    if (targetPid && targetPid !== process.pid && targetPid !== desktop?.pid) {
       // Only stop a process we spawned or whose web.log proves it is our managed `dsh web` (never kill a recycled PID or DSH Desktop).
       let verified = targetPid === ownedPid && !ownedExited;
       if (!verified && alive(targetPid)) {

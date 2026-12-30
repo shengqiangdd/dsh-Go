@@ -135,7 +135,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     }
     // Turning off a Root selection left behind by a removed plugin falls back
     // to Shizuku so the switch always shuts cleanly even while Root is locked.
-    final rootUnlocked = ref.read(localRootUnlockedProvider) && _status.root.available;
+    final rootUnlocked = _status.root.available;
     final backend = !enabled && _status.backend == AndroidShellBackend.root && !rootUnlocked
         ? AndroidShellBackend.shizuku
         : _status.backend;
@@ -202,7 +202,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final output = _status.limits['maxOutputBytes'];
     final backend = _status.backend;
     final shizuku = backend == AndroidShellBackend.shizuku;
-    final rootUnlocked = ref.watch(localRootUnlockedProvider);
+    final rootUnlocked = _status.root.available;
     // Root is offered only while unlocked; a Root selection left behind by a
     // removed plugin shows why it stopped and switches back from here.
     final backends = [

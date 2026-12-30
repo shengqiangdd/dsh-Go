@@ -203,6 +203,21 @@ test('readPosixLoginShellEnv whitelists shell, falls back from -ilc to -lc, and 
   assert.equal(badShellCalls[0], '/bin/sh');
 });
 
+test('readPosixLoginShellEnv carries profile environment without splitting on its own sentinel', { skip: WINDOWS }, async t => {
+  const home = makeTempDir(t, 'dsh-env-home-');
+  writeFileSync(join(home, '.profile'), 'export HTTP_PROXY="http://127.0.0.1:9"\nexport DSH_GO_TEST_ENV="from-profile"\n');
+  const probed = await readPosixLoginShellEnv({
+    baseEnv: { SHELL: '/bin/sh', PATH: process.env.PATH ?? '', HOME: home },
+    home,
+    execPath: process.execPath,
+    platform: 'linux',
+  });
+  assert.equal(probed?.HTTP_PROXY, 'http://127.0.0.1:9');
+  assert.equal(probed?.DSH_GO_TEST_ENV, 'from-profile');
+  assert.equal(Object.hasOwn(probed ?? {}, 'DSH_GO_ENV_MARK'), false);
+  assert.equal(Object.hasOwn(probed ?? {}, 'DSH_GO_SHELL_PROBE'), false);
+});
+
 test('CliEnvironmentManager caches within TTL and forces re-read on refresh=true', async () => {
   let regCalls = 0;
   const manager = new CliEnvironmentManager({

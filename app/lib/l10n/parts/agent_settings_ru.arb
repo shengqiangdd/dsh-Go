@@ -13,6 +13,55 @@
   "agentSettingsUpdate": "Обновить",
   "agentSettingsUpdateHint": "Эта версия устарела; обновите до версии, поддерживаемой DSH Go",
   "agentSettingsUpdating": "Обновление…",
+  "agentSettingsUpdateLatest": "Обновить до последней версии",
+  "agentSettingsUpdateLatestHint": "Получить новейшую версию инструмента этого агента из источника",
+  "agentSettingsUpdateNotStarted": "Обновление не запущено (уже идёт обновление или хост не подключён)",
+  "agentSettingsInstallNotStarted": "Установка не запущена (уже идёт установка или хост не подключён)",
+  "agentSettingsUpToDate": "Уже установлена последняя версия",
+  "agentSettingsLastUpdate": "Последнее обновление",
+  "agentSettingsCheckAgain": "Проверить снова",
+  "agentBackendUpdateAvailable": "Есть обновление",
+  "agentSettingsCheckingUpdate": "Проверка обновлений…",
+  "agentSettingsUpdateAvailable": "Доступна новая версия {version}",
+  "@agentSettingsUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateCurrent": "Текущая {version}",
+  "@agentSettingsUpdateCurrent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsCheckUpdateFailed": "Не удалось проверить обновления: {detail}",
+  "@agentSettingsCheckUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdated": "Обновлено до {version}",
+  "@agentSettingsUpdated": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateFailed": "Не удалось обновить: {detail}",
+  "@agentSettingsUpdateFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsInstall": "Установить",
   "agentSettingsUpdateUnsupported": "На этом хосте нельзя автоматически обновить {name}",
   "agentSettingsGone": "На этом хосте больше нет этого агента",
@@ -50,6 +99,46 @@
   "agentApiKeysUnsupported": "Этот хост ещё не поддерживает API-ключи. Обновите DSH Go на хосте и попробуйте снова.",
   "agentsTitle": "Агенты",
   "agentsReady": "{count, plural, one{{count} готов} few{{count} готовы} many{{count} готово} other{{count} готово}}",
+  "agentsUpdateAll": "Обновить все",
+  "agentsUpdateAllCount": "Обновить все ({count})",
+  "@agentsUpdateAllCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectedCount": "Обновить ({count})",
+  "@agentsUpdateSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateSelectAll": "Выбрать все",
+  "agentsUpdateClearAll": "Снять выбор",
+  "agentsUpdateAllDone": "Обновлено агентов: {count}",
+  "@agentsUpdateAllDone": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailed": "Обновлено агентов: {count}; ошибок: {failed}",
+  "@agentsUpdateAllFailed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "agentsUpdateAllFailedNames": "Ошибка: {names}",
+  "@agentsUpdateAllFailedNames": {
+    "placeholders": {
+      "names": { "type": "String" }
+    }
+  },
+  "agentsUpdateAllSkipped": "Обновлений не запущено: {count} (уже идёт обновление или хост не подключён)",
+  "@agentsUpdateAllSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "agentsInUse": "Используется",
   "agentsUse": "Открыть чат",
   "agentsNote": "Агенты разработки работают на этом хосте, каждый со своим аккаунтом или API-ключом.",
@@ -91,5 +180,26 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{{minutes} минута} few{{minutes} минуты} many{{minutes} минут} other{{minutes} минуты}}",
   "agentLimitsMax": "Максимум одновременно",
   "agentLimitsNote": "Завершаются только простаивающие сессии, не открытые ни на одном устройстве; активные или ждущие подтверждения не затрагиваются.",
-  "agentLimitsFailed": "Не удалось изменить: {detail}"
+  "agentLimitsFailed": "Не удалось изменить: {detail}",
+  "agentSettingsDshModel": "Использовать модель DSH",
+  "agentSettingsDshModelHint": "Передать этому агенту настроенный в DSH поставщик моделей; хост сам преобразует протокол",
+  "agentSettingsDshModelEmpty": "В DSH пока нет поставщика моделей для передачи",
+  "agentSettingsDshModelKeyMissing": "У этого DSH-провайдера нет доступного API-ключа",
+  "agentSettingsDshModelUnsupported": "Протокол этого DSH-провайдера пока не поддерживается",
+  "agentSettingsDshModelNotFound": "Этот DSH-провайдер больше не существует",
+  "agentSettingsDshModelModelsMissing": "У этого DSH-провайдера нет доступных моделей",
+  "agentSettingsDshModelUnavailable": "Настройки DSH-провайдеров сейчас недоступны",
+  "agentSettingsDshModelNoKey": "У {name} нет API-ключа для передачи",
+  "@agentSettingsDshModelNoKey": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "agentSettingsDshModelPickModel": "Выберите модель",
+  "agentSettingsDshModelUpdated": "Поставщик {name} передан этому агенту",
+  "@agentSettingsDshModelUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  }
 }

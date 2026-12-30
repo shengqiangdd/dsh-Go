@@ -317,7 +317,7 @@ class AgentLiveSession {
 }
 
 class AgentBackendsSnapshot {
-  const AgentBackendsSnapshot({required this.backends, required this.live, this.wsl});
+  const AgentBackendsSnapshot({required this.backends, required this.live, this.wsl, this.updates = false});
 
   factory AgentBackendsSnapshot.fromJson(Object? json) {
     final map = asMapOrEmpty(json);
@@ -325,6 +325,7 @@ class AgentBackendsSnapshot {
       backends: asListOrEmpty(map['backends']).map(AgentBackendInfo.fromJson).toList(growable: false),
       live: asListOrEmpty(map['live']).map(AgentLiveSession.fromJson).toList(growable: false),
       wsl: AgentWslSnapshot.fromJson(map['wsl']),
+      updates: asBool(map['updates']) ?? false,
     );
   }
 
@@ -334,20 +335,26 @@ class AgentBackendsSnapshot {
   /// Optional WSL discovery snapshot (Windows Hosts; null on older or non-Windows Hosts).
   final AgentWslSnapshot? wsl;
 
+  /// The Host can update an installed tool to the newest upstream version.
+  final bool updates;
+
   AgentBackendsSnapshot copyWith({
     List<AgentBackendInfo>? backends,
     List<AgentLiveSession>? live,
     Object? wsl = _keep,
+    bool? updates,
   }) => AgentBackendsSnapshot(
     backends: backends ?? this.backends,
     live: live ?? this.live,
     wsl: identical(wsl, _keep) ? this.wsl : wsl as AgentWslSnapshot?,
+    updates: updates ?? this.updates,
   );
 
   /// Non-sensitive summary payload suitable for local stale-while-revalidate caching.
   Map<String, Object?> toSummaryJson() => {
     'backends': [for (final backend in backends) backend.toSummaryJson()],
     'live': const <Object?>[],
+    'updates': updates,
     if (wsl != null) 'wsl': wsl!.toJson(),
   };
 }
@@ -1247,6 +1254,16 @@ class AgentChannel {
 
   Future<AgentInstallResult> installBackend(String backend) async =>
       AgentInstallResult.fromJson(await request('install', {'backend': backend}, timeout: const Duration(minutes: 10)));
+
+  /// Fetches the newest upstream tool version and installs it unless [backend]
+  /// is already current. The result says whether anything changed.
+  Future<AgentInstallResult> updateBackend(String backend) async =>
+      AgentInstallResult.fromJson(await request('update', {'backend': backend}, timeout: const Duration(minutes: 10)));
+
+  /// Reads [backend]'s installed and newest upstream versions without
+  /// installing anything. Fails as an unsupported op on an older Host.
+  Future<AgentUpdateInfo> checkUpdateBackend(String backend) async =>
+      AgentUpdateInfo.fromJson(await request('update-check', {'backend': backend}, timeout: const Duration(minutes: 2)));
 
   Future<Object?> request(
     String op,

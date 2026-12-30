@@ -204,8 +204,10 @@ class AgentBackendChoiceController extends Notifier<String?> {
   }
 
   Future<void> select(String? backendId) async {
+    if (!ref.mounted) return;
     ++_seq;
-    final key = _key;
+    final key = keyFor(ref.read(activeHostProvider));
+    _key = key;
     state = backendId;
     if (backendId == null) {
       _initialChoices.remove(key);

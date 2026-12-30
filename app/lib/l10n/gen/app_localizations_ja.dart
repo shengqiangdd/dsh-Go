@@ -3184,6 +3184,15 @@ class L10nJa extends L10n {
   String get agentCustomLoadFailed => 'カスタムエージェントを読み込めませんでした';
 
   @override
+  String get agentCustomBadRequest => '名前とコマンドを入力してください';
+
+  @override
+  String get agentCustomSettingsInvalid => 'カスタムエージェント設定を読み込めません';
+
+  @override
+  String get agentCustomUnknown => 'このカスタムエージェントはもう存在しません';
+
+  @override
   String get agentCustomPresets => '定番';
 
   @override
@@ -3550,6 +3559,58 @@ class L10nJa extends L10n {
   String get agentSettingsUpdating => '更新中…';
 
   @override
+  String get agentSettingsUpdateLatest => '最新版に更新';
+
+  @override
+  String get agentSettingsUpdateLatestHint => 'このエージェントの最新ツールバージョンを上流から取得します';
+
+  @override
+  String get agentSettingsUpdateNotStarted => '更新は開始されませんでした（更新中またはホスト未接続）';
+
+  @override
+  String get agentSettingsInstallNotStarted => 'インストールは開始されませんでした（インストール中またはホスト未接続）';
+
+  @override
+  String get agentSettingsUpToDate => 'すでに最新版です';
+
+  @override
+  String get agentSettingsLastUpdate => '前回の更新';
+
+  @override
+  String get agentSettingsCheckAgain => '再確認';
+
+  @override
+  String get agentBackendUpdateAvailable => '更新あり';
+
+  @override
+  String get agentSettingsCheckingUpdate => '更新を確認中…';
+
+  @override
+  String agentSettingsUpdateAvailable(String version) {
+    return '新しいバージョン $version があります';
+  }
+
+  @override
+  String agentSettingsUpdateCurrent(String version) {
+    return '現在 $version';
+  }
+
+  @override
+  String agentSettingsCheckUpdateFailed(String detail) {
+    return '更新の確認に失敗しました：$detail';
+  }
+
+  @override
+  String agentSettingsUpdated(String version) {
+    return '$version に更新しました';
+  }
+
+  @override
+  String agentSettingsUpdateFailed(String detail) {
+    return '更新できませんでした：$detail';
+  }
+
+  @override
   String get agentSettingsInstall => 'インストール';
 
   @override
@@ -3673,6 +3734,45 @@ class L10nJa extends L10n {
   String agentsReady(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count件利用可能');
     return '$_temp0';
+  }
+
+  @override
+  String get agentsUpdateAll => 'すべて更新';
+
+  @override
+  String agentsUpdateAllCount(int count) {
+    return 'すべて更新（$count）';
+  }
+
+  @override
+  String agentsUpdateSelectedCount(int count) {
+    return '更新（$count）';
+  }
+
+  @override
+  String get agentsUpdateSelectAll => 'すべて選択';
+
+  @override
+  String get agentsUpdateClearAll => '選択を解除';
+
+  @override
+  String agentsUpdateAllDone(int count) {
+    return '$count 個のエージェントを更新しました';
+  }
+
+  @override
+  String agentsUpdateAllFailed(int count, int failed) {
+    return '$count 個のエージェントを更新し、$failed 個が失敗しました';
+  }
+
+  @override
+  String agentsUpdateAllFailedNames(String names) {
+    return '失敗：$names';
+  }
+
+  @override
+  String agentsUpdateAllSkipped(int count) {
+    return '$count 件の更新は開始されませんでした（更新中またはホスト未接続）';
   }
 
   @override
@@ -3814,6 +3914,43 @@ class L10nJa extends L10n {
   @override
   String agentLimitsFailed(String detail) {
     return '変更できませんでした：$detail';
+  }
+
+  @override
+  String get agentSettingsDshModel => 'DSH のモデルを使う';
+
+  @override
+  String get agentSettingsDshModelHint => 'DSH に設定済みのモデルプロバイダーをこのエージェントに渡します。プロトコルはホストが自動変換します';
+
+  @override
+  String get agentSettingsDshModelEmpty => 'DSH に渡せるモデルプロバイダーはまだありません';
+
+  @override
+  String get agentSettingsDshModelKeyMissing => 'この DSH プロバイダーには利用可能な API キーがありません';
+
+  @override
+  String get agentSettingsDshModelUnsupported => 'この DSH プロバイダーのプロトコルはまだ対応していません';
+
+  @override
+  String get agentSettingsDshModelNotFound => 'この DSH プロバイダーは見つかりません';
+
+  @override
+  String get agentSettingsDshModelModelsMissing => 'この DSH プロバイダーには利用可能なモデルがありません';
+
+  @override
+  String get agentSettingsDshModelUnavailable => 'DSH プロバイダー設定は現在利用できません';
+
+  @override
+  String agentSettingsDshModelNoKey(String name) {
+    return '$name に渡せる API キーがありません';
+  }
+
+  @override
+  String get agentSettingsDshModelPickModel => 'モデルを選択';
+
+  @override
+  String agentSettingsDshModelUpdated(String name) {
+    return '$name をこのエージェントに渡しました';
   }
 
   @override
@@ -6224,6 +6361,11 @@ class L10nJa extends L10n {
   String get chatQueued => '待機中';
 
   @override
+  String chatQueuedCount(int count) {
+    return '待機中メッセージ $count件';
+  }
+
+  @override
   String get chatStoppingTurn => 'このターンを停止中';
 
   @override
@@ -7690,6 +7832,31 @@ class L10nJa extends L10n {
   String chatHtmlFixMessage(String title, String errors) {
     return 'ウェブページ「$title」の実行中にエラーが発生しました：\n$errors\n修正した完全なHTMLをもう一度出力してください。';
   }
+
+  @override
+  String get chatSendDefaultTitle => '生成中の送信';
+
+  @override
+  String get chatSendDefaultQueue => '次のターン';
+
+  @override
+  String get chatSendDefaultSteer => '割り込み';
+
+  @override
+  String get chatSendDefaultHint =>
+      '返信の生成中にそのまま送信すると、既定では次のターンに回ります。「割り込み」を選ぶと次のステップで反映され、「毎回確認」なら送信のたびに選べます。送信キーの長押しで毎回選ぶこともできます。';
+
+  @override
+  String get chatSendDefaultAsk => '毎回確認';
+
+  @override
+  String get agentRunningHintAsk => '送信方法を選択';
+
+  @override
+  String get sendConversationTitle => 'この会話の送信方法';
+
+  @override
+  String get sendConversationGlobal => '全体設定に従う';
 
   @override
   String get commonCancel => 'キャンセル';
@@ -18063,6 +18230,21 @@ class L10nJa extends L10n {
   String get marketSourceDshfind => 'dshfind';
 
   @override
+  String get marketSourceOpen => 'Open Plugin Market';
+
+  @override
+  String get marketSourceAwesome => 'Awesome DSH Plugin';
+
+  @override
+  String get marketSourceDshMarket => 'DSH Market';
+
+  @override
+  String get marketSourceHub => 'DSH Plugin Hub';
+
+  @override
+  String get marketSourceGithub => 'GitHub 検索';
+
+  @override
   String get marketSwitchSource => 'データソースを切り替え';
 
   @override
@@ -18070,6 +18252,26 @@ class L10nJa extends L10n {
 
   @override
   String get marketSourceNoteDshfind => 'dshfind提供のサードパーティ製コミュニティカタログです。DSH Go公式サービスではなく、掲載は安全審査を意味しません。';
+
+  @override
+  String get marketSourceNoteOpen =>
+      'dshopen.org（Open Plugin Market）提供のサードパーティ製コミュニティカタログです。DSH Go公式サービスではなく、掲載は安全審査を意味しません。';
+
+  @override
+  String get marketSourceNoteAwesome =>
+      'Awesome DSH Plugin / dshmarket.com 提供のサードパーティ製コミュニティカタログです。DSH Go公式サービスではなく、掲載は安全審査を意味しません。';
+
+  @override
+  String get marketSourceNoteDshMarket =>
+      'DSH Market（dsh-market/dsh-market）提供のサードパーティ製コミュニティカタログです。Awesome DSH Plugin と同じカタログです。DSH Go公式サービスではなく、掲載は安全審査を意味しません。';
+
+  @override
+  String get marketSourceNoteHub =>
+      'DSH Plugin Hub（dsh-plugin.org）提供のサードパーティ製コミュニティカタログです。DSH Go公式サービスではなく、掲載は安全審査を意味しません。';
+
+  @override
+  String get marketSourceNoteGithub =>
+      'GitHub で dsh-plugin トピックを持ち、名前に dsh を含むリポジトリをリアルタイム検索します。Git インストールは固定コミットではなく既定ブランチを追従し、サードパーティのリポジトリは審査されていません。インストール前にソースと権限を確認してください。';
 
   @override
   String get marketOfficialEmpty => '公式カタログにはまだプラグインがありません';
@@ -19438,6 +19640,12 @@ class L10nJa extends L10n {
 
   @override
   String get performanceEffects => '画面エフェクト';
+
+  @override
+  String get performanceSimplify => '画面エフェクトをまとめて簡素化';
+
+  @override
+  String get performanceSimplifyHint => 'サウンド、触覚、ぼかし、すべてのモーション効果をオフにします。下の各項目から個別に戻せます';
 
   @override
   String get performanceBlur => 'ガラスぼかし';
@@ -21023,6 +21231,25 @@ class L10nJa extends L10n {
   String get phoneTawcUnavailable => 'このビルドには tawcroot が含まれていないか、Android 10 未満です';
 
   @override
+  String get phoneRootEngine => 'root としてエンジンを実行';
+
+  @override
+  String get phoneRootHint =>
+      '次回の起動から有効：エンジンは su 経由で起動し、コンテナ内は実際の uid 0 としてシステム全体にアクセスできます。root 化された端末が必要で、初回オン時にマネージャーへ許可を求めます。';
+
+  @override
+  String get phoneRootUnavailable => '使える su が見つかりません（端末が root 化されていないか、マネージャーが利用できません）';
+
+  @override
+  String get phoneRootPermissionLost => 'root の許可が失われました。次回はアプリの権限で起動します。スイッチをオフ/オンにすると再許可できます。';
+
+  @override
+  String get phoneRootSafeHint => 'セーフモードは常にアプリの権限で起動します。この設定は通常モードで有効になります。';
+
+  @override
+  String get phoneRootChangeFailed => 'root を有効にできませんでした（許可が拒否されたかタイムアウトしました）。';
+
+  @override
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
@@ -21512,6 +21739,39 @@ class L10nJa extends L10n {
 
   @override
   String get phoneIosNeedsSetup => 'ランナーの準備ができていません。ローカルエンジンと開発者環境の設定を確認してください。';
+
+  @override
+  String get phoneRootLaunchTitle => 'root 起動方式';
+
+  @override
+  String get phoneRootLaunchHint =>
+      'エンジンを停止してから切り替えます。chroot は root で直接コンテナへ入り、PRoot の層が一つ減ります。端末やカーネルが対応しない場合は root PRoot に自動で戻ります。';
+
+  @override
+  String get phoneRootLaunchFallback => 'chroot は利用できないため root PRoot を使用中です。もう一度 chroot を選ぶと再試行します。';
+
+  @override
+  String get phoneLaunchChroot => 'chroot 起動';
+
+  @override
+  String get phoneChrootCheck => 'chroot 互換性を確認';
+
+  @override
+  String get phoneChrootChecking => '確認中（root の許可が必要な場合があります）…';
+
+  @override
+  String get phoneChrootCheckHint => 'su、toybox の unshare/chroot/mount、chroot の事前確認を行います。エンジンは再起動しません。';
+
+  @override
+  String get phoneChrootCheckOk => 'chroot 利用可能';
+
+  @override
+  String phoneChrootCheckFailed(String reason) {
+    return 'chroot 利用不可：$reason';
+  }
+
+  @override
+  String get phoneLastStartup => '前回の起動';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -22748,6 +23008,67 @@ class L10nJa extends L10n {
   String get pluginsImportLocalOnly => 'この端末にのみインポートできます';
 
   @override
+  String get pluginsInstallByLink => 'リンクからインストール';
+
+  @override
+  String get pluginsLinkHint => 'npm パッケージ名、Git リポジトリのリンク、または .tgz のダウンロードリンクを貼り付けてください';
+
+  @override
+  String get pluginsLinkInvalid => 'npm パッケージ名、Git リポジトリのリンク、または .tgz のダウンロードリンクを入力してください。';
+
+  @override
+  String get pluginsLinkCheck => '確認';
+
+  @override
+  String get pluginsLinkChecking => '確認中…';
+
+  @override
+  String pluginsLinkConfirm(String host) {
+    return '$host にインストールします。プラグインのコードはそのエンジン内で実行されます。信頼できる提供元のパッケージのみインストールしてください。';
+  }
+
+  @override
+  String get pluginsLinkUnsupported => 'このホストはプラグインの確認に対応していません。先にホスト側の DSH を更新してください。';
+
+  @override
+  String pluginsLinkInspectFailed(String message) {
+    return '確認に失敗しました：$message';
+  }
+
+  @override
+  String get pluginsLinkRefusedInvalid => 'アドレスの形式が正しくありません';
+
+  @override
+  String get pluginsLinkRefusedAlready => 'すでにインストールされています';
+
+  @override
+  String get pluginsLinkRefusedNotFound => 'プラグインパッケージが見つかりません';
+
+  @override
+  String get pluginsLinkRefusedNotPackage => 'npm パッケージではありません';
+
+  @override
+  String get pluginsLinkRefusedNotBundle => 'DSH プラグインパッケージではありません';
+
+  @override
+  String get pluginsLinkRefusedNetwork => 'ネットワークを利用できません';
+
+  @override
+  String get pluginsLinkRefusedUnknown => 'このパッケージを読み取れませんでした';
+
+  @override
+  String get pluginsLinkKindNpm => 'npm パッケージ';
+
+  @override
+  String get pluginsLinkKindGit => 'Git リポジトリ';
+
+  @override
+  String get pluginsLinkKindTarball => 'アーカイブ';
+
+  @override
+  String get pluginsLinkKindOther => 'プラグインパッケージ';
+
+  @override
   String get pluginsReplaceSkill => '同名のスキルを置き換える';
 
   @override
@@ -23916,6 +24237,25 @@ class L10nJa extends L10n {
 
   @override
   String get connectorsStateCredentials => '認証情報が不足しています';
+
+  @override
+  String get pluginsInstallFromClipboard => 'クリップボードからインストール';
+
+  @override
+  String get pluginsRollback => '前のバージョンに戻す';
+
+  @override
+  String pluginsRollbackTitle(String name) {
+    return '$name を前のバージョンに戻しますか？';
+  }
+
+  @override
+  String pluginsRollbackBody(String spec) {
+    return '再インストールします：$spec。現在のバージョンは置き換えられ、プラグイン設定が変わる場合があります。';
+  }
+
+  @override
+  String get pluginsRollbackAction => '元に戻す';
 
   @override
   String get plugslotsSurfaceComposerTools => 'プラスパネル';
@@ -26939,6 +27279,89 @@ class L10nJa extends L10n {
       '旧エンジンまたはバックグラウンドプロセスがまだ完全に停止していないため、更新を開始できません。先にローカルエンジンを停止し、終了処理が完了してから再試行してください。環境のリセットは不要です。';
 
   @override
+  String get containerUpdateCurrent => 'コンテナバージョン';
+
+  @override
+  String get containerUpdateCheck => 'コンテナの更新を確認';
+
+  @override
+  String containerUpdateHint(String version) {
+    return '現在の Ubuntu は $version です。更新するとベースシステムが置き換わり、/root は保持されますが、apt/pip パッケージと /root 以外の変更は引き継がれません。';
+  }
+
+  @override
+  String get containerUpdateChecking => 'コンテナの更新を確認中…';
+
+  @override
+  String containerUpdateAvailable(String version) {
+    return 'コンテナを $version に更新';
+  }
+
+  @override
+  String get containerUpdateUpToDate => 'コンテナは最新です';
+
+  @override
+  String get containerUpdateDownloading => 'コンテナをダウンロード中…';
+
+  @override
+  String get containerUpdateInstalling => 'コンテナを更新中…';
+
+  @override
+  String containerUpdateConfirmTitle(String version) {
+    return 'コンテナを $version に更新しますか？';
+  }
+
+  @override
+  String get containerUpdateConfirmBody =>
+      'コンテナは新しい Ubuntu ベースに置き換わり、/root（会話、ワークスペース、設定、プラグイン）は保持されます。/root 以外の apt/pip パッケージやシステム変更は削除されます。更新中はローカルエンジンが停止するため、進行中の会話を先に終えてください。';
+
+  @override
+  String get containerUpdateBusy => '進行中の会話やバックグラウンドタスクを終えてからコンテナを更新してください。';
+
+  @override
+  String containerUpdateFailed(String error) {
+    return 'コンテナの更新に失敗しました：$error';
+  }
+
+  @override
+  String get containerUpdateRetry => 'コンテナの更新を再試行';
+
+  @override
+  String get containerUpdateAction => '更新';
+
+  @override
+  String get containerUpdateVersionTitle => 'コンテナのバージョンを選択';
+
+  @override
+  String get containerUpdateChannelTitle => 'コンテナ更新チャンネル';
+
+  @override
+  String get containerUpdateChannelStable => '安定版';
+
+  @override
+  String get containerUpdateChannelBeta => 'ベータ版';
+
+  @override
+  String get containerUpdateBackupHint =>
+      '更新前に apt/pip パッケージ一覧を /root/.dsh/container-backup/ に保存し、後から再インストールできるようにします。';
+
+  @override
+  String get containerRollbackTitle => '前のコンテナに戻す';
+
+  @override
+  String get containerRollbackBody =>
+      '更新前のベースとエンジンを復元し、現在の /root は保持します。更新後にインストールしたシステムソフトウェアは再インストールが必要です。戻している間はエンジンが停止します。';
+
+  @override
+  String get containerRollbackAction => '元に戻す';
+
+  @override
+  String get containerUpdateFeedTitle => 'ローカルコンテナ更新フィード';
+
+  @override
+  String get containerUpdateFeedHint => 'デバッグ用：カスタム update.json URL を入力します。空で保存すると公式フィードに戻ります。';
+
+  @override
   String get schemaDocumentationTitle => 'フィールド説明';
 
   @override
@@ -29166,6 +29589,19 @@ class L10nJa extends L10n {
   String get slimPickConfirm => '選択した機能を非表示';
 
   @override
+  String get slimPowerTitle => 'スリム省電力モード';
+
+  @override
+  String get slimPowerHint =>
+      'コンパニオン、酒場、ペットなどの非コア入口を隠し、効果音・触覚・モーションをオフにし、リフレッシュレートをシステムに任せます。チャット・プラグイン・エンジンの能力はそのままです。オフにすると表示と効果は既定に戻ります。';
+
+  @override
+  String get slimPowerAutoTitle => '低バッテリー・高温時に自動で省電力化';
+
+  @override
+  String get slimPowerAutoHint => 'オンにすると、低バッテリー/省電力モードや端末の高温時に自動で省電力モードを有効にし、回復後に戻します。手動の切り替えは上書きしません。';
+
+  @override
   String get porchTab => 'ポーチ';
 
   @override
@@ -29531,6 +29967,9 @@ class L10nJa extends L10n {
 
   @override
   String get porchHiddenHint => 'カードを取り下げてハートビートを止めます。手帳はそのまま残ります';
+
+  @override
+  String get porchMailPaused => '郵便受けは一時停止中です。ペアリングと訪問はできませんが、名刺は引き続き使えます。';
 
   @override
   String get porchFailOffline => '海面につながりません。しばらくしてからお試しください';
@@ -35438,6 +35877,12 @@ class L10nJa extends L10n {
   String get updateTileUpToDate => '最新です';
 
   @override
+  String get updateTileForkBuild => 'カスタムビルド — 公式更新は無効';
+
+  @override
+  String get updateForkBuildNotice => 'これはカスタムビルドのため、公式アプリの更新は無効です。新しいビルドは手動でインストールしてください。';
+
+  @override
   String get updateTileUnavailable => '現在確認できません';
 
   @override
@@ -38476,6 +38921,9 @@ class L10nJa extends L10n {
 
   @override
   String get webTargetTabMissing => 'このタブが見つかりませんでした。対応プラグインが無効になっている可能性があります';
+
+  @override
+  String get browserTitle => 'ブラウザ';
 
   @override
   String get workshopTitle => 'ワークショップ';

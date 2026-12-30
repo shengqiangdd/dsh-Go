@@ -3,5 +3,57 @@
   "phoneRuntimeUpgradeManifest": "运行时更新清单校验失败，更新已暂停，原环境完好。请核对安装包并联系维护者，不要重置环境。",
   "phoneRuntimeUpgradeInterrupted": "运行时升级中途断了，数据和恢复现场都在。请重新安装试试；还不行就导出诊断联系维护者，别重置或删恢复目录。",
   "phoneRuntimeUpgradeSymlink": "检测到系统路径被自定义软链替换，已暂停更新以防出错，原环境完好。请先备份再联系维护者。",
-  "phoneRuntimeUpgradeRunning": "旧引擎或后台进程还没完全停下，更新未开始。先停掉本机引擎等它清完再试，不用重置环境。"
+  "phoneRuntimeUpgradeRunning": "旧引擎或后台进程还没完全停下，更新未开始。先停掉本机引擎等它清完再试，不用重置环境。",
+  "containerUpdateCurrent": "容器版本",
+  "containerUpdateCheck": "检查容器更新",
+  "containerUpdateHint": "当前 Ubuntu {version}。更新会替换基础系统并保留 /root，系统级 apt/pip 包和 /root 以外的修改不会保留。",
+  "containerUpdateChecking": "正在检查容器更新…",
+  "containerUpdateAvailable": "更新容器到 {version}",
+  "containerUpdateUpToDate": "容器已是最新版本",
+  "containerUpdateDownloading": "正在下载容器…",
+  "containerUpdateInstalling": "正在更新容器…",
+  "containerUpdateConfirmTitle": "更新容器到 {version}？",
+  "containerUpdateConfirmBody": "容器会替换为新的 Ubuntu 基础系统并保留 /root（对话、工作区、设置与插件）；/root 以外的 apt/pip 包和系统修改会被清除。更新前会停止本机引擎，请先结束正在进行的对话。",
+  "containerUpdateBusy": "请先结束正在进行的对话或后台任务，再更新容器。",
+  "containerUpdateFailed": "容器更新失败：{error}",
+  "containerUpdateRetry": "重试容器更新",
+  "containerUpdateAction": "更新",
+  "@containerUpdateHint": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@containerUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@containerUpdateConfirmTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@containerUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "containerUpdateVersionTitle": "选择容器版本",
+  "containerUpdateChannelTitle": "容器更新通道",
+  "containerUpdateChannelStable": "稳定",
+  "containerUpdateChannelBeta": "测试",
+  "containerUpdateBackupHint": "更新前会把 apt/pip 包列表备份到 /root/.dsh/container-backup/，方便更新后重装。",
+  "containerRollbackTitle": "回滚到上一个容器",
+  "containerRollbackBody": "恢复更新前的 base 和引擎，并保留当前 /root；更新后新装的系统软件需要重装。回滚期间引擎会停止。",
+  "containerRollbackAction": "回滚",
+  "containerUpdateFeedTitle": "本地容器更新 feed",
+  "containerUpdateFeedHint": "调试用：填写自定义 update.json 地址；留空保存即恢复官方 feed。"
 }

@@ -174,12 +174,54 @@ void main() {
       expect(opens(), hasLength(1));
       expect(opens().single, contains('"pluginItem":["天气","@acme/dsh-weather"]'));
 
+      // The bridge answered; the target is no longer sent on later loads.
+      platform.controller.post('DshAppOpen', jsonEncode({'ok': true, 'step': null}));
+      await tester.pump();
+
       // A later load (a conversation hop) is the bridge's to finish.
       platform.controller
         ..start()
         ..finish();
       await injected(tester, 3);
       expect(opens(), hasLength(1));
+    });
+
+    testWidgets('a target lost by the token reload is sent again on the next load', (tester) async {
+      await tester.pumpWidget(
+        testApp(
+          WebViewPage(
+            url: Uri.parse('http://127.0.0.1:3080/?token=t'),
+            title: '网页版',
+            dshWeb: true,
+            openTarget: const DshWebTarget(rightbar: DshWebRightbar.browser),
+          ),
+        ),
+      );
+      for (var i = 0; i < 20 && platform.controller.loads.isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+      platform.controller
+        ..start()
+        ..finish();
+      await injected(tester, 1);
+      expect(opens(), hasLength(1));
+
+      // The token redirect finishes a second load before the bridge answers.
+      platform.controller
+        ..start()
+        ..finish();
+      await injected(tester, 2);
+      expect(opens(), hasLength(2));
+
+      // The bridge's answer ends the retries; a later load leaves it alone.
+      platform.controller.post('DshAppOpen', jsonEncode({'ok': true, 'step': null}));
+      await tester.pump();
+      platform.controller
+        ..start()
+        ..finish();
+      await injected(tester, 3);
+      expect(opens(), hasLength(2));
     });
   });
 }

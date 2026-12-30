@@ -41,6 +41,55 @@ void main() {
     expect(rows.skip(rows.length - 3).map((row) => row.runtimeType), [ApprovalRow, QuestionRow, PendingRow]);
   });
 
+  test('two queued prompts fold into one queue row and a single one stays a bubble', () {
+    PendingPrompt queued(String id) => PendingPrompt(
+      requestId: id,
+      text: id,
+      time: DateTime(2026),
+      mode: SendMode.queue,
+      inboxId: 'inbox-$id',
+      slot: InboxSlot.nextTurn,
+    );
+    final single = deriveRows(
+      items: const [],
+      pending: [queued('q1')],
+      running: true,
+    );
+    expect(single.single, isA<PendingRow>());
+
+    final folded = deriveRows(
+      items: const [],
+      pending: [queued('q1'), queued('q2')],
+      running: true,
+    );
+    expect(folded.single, isA<PendingQueueRow>());
+    expect((folded.single as PendingQueueRow).prompts.map((prompt) => prompt.requestId), ['q1', 'q2']);
+  });
+
+  test('failed and automatic queued messages stay outside the queue fold', () {
+    PendingPrompt queued(String id, {int? failureSeq, String sourceKind = 'user'}) => PendingPrompt(
+      requestId: id,
+      text: id,
+      time: DateTime(2026),
+      mode: SendMode.queue,
+      inboxId: 'inbox-$id',
+      slot: InboxSlot.nextTurn,
+      failureSeq: failureSeq,
+      sourceKind: sourceKind,
+    );
+    final rows = deriveRows(
+      items: const [],
+      pending: [
+        queued('q1'),
+        queued('q2'),
+        queued('failed', failureSeq: 3),
+        queued('notice', sourceKind: 'tool-jobs'),
+      ],
+      running: true,
+    );
+    expect(rows.map((row) => row.runtimeType), [PendingQueueRow, PendingRow, PendingRow]);
+  });
+
   test('three or more consecutive tool calls collapse into a group', () {
     final rows = deriveRows(
       items: [

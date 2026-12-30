@@ -51,6 +51,8 @@ App 自带主机的全部文件（`runtime/agent-host` 就是一个 Flutter 资�
 
 `lib/web-hive.js` 为 Web 和官方 Desktop 提供同一个本机蜂巢连接入口。Web 通过启动参数加载插件，官方 Desktop 由 `desktop-hive on|off|status` 管理独立 profile 内的条目。命令 `desktop-hive join <会话ID>` 使用主机持有者的 Bearer 凭据请求 `POST /dsh-go/v1/dsh`，请求体为 `{"action":"join-desktop","session":"<会话ID>"}`。只有已连接的 Desktop 可以接收邀请，浏览器登录 Cookie 不能调用该操作。详见[蜂巢接入与会话边界](agent-hive.md#官方-dsh-desktop-加入蜂巢)。
 
+官方 Desktop 加载插件后，`lib/desktop-engine.js` 还会把 Desktop 的原生 Web 入口发布到 `$DSH_HOME/desktop-engine.json`。`lib/dsh.js` 在启动或查询 DSH 时先校验该文件（结构、PID 存活、带 token 的本机认证响应），再回退到主机自己的 `dsh web`、Web 蜂巢或 SSH 启动；认证失败或 PID 失效时不会阻塞回退。`stop` 不会结束 Desktop 的进程。
+
 **两台手机版本不同**：只升不降。旧 App 连到新主机时保留新的，靠协议的向后兼容工作。
 
 ## 活着

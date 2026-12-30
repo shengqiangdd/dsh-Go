@@ -20,6 +20,9 @@ import 'message_selection.dart';
 import 'quote_chip.dart';
 import 'theme_role_tag.dart';
 
+/// 乐观气泡下的一个操作:紧凑图标按钮,[label] 是 tooltip 与无障碍名称。
+typedef PendingAction = ({String label, IconData icon, VoidCallback onPressed});
+
 /// 用户消息:**右对齐的软气泡**,比页面深一档,像"按进去"的。
 ///
 /// 禁配:气泡底上只用主文字 / 次级文字;三级文字(4.32)与主色(4.22)
@@ -62,8 +65,8 @@ class UserBubble extends StatelessWidget {
   final String? pendingLabel;
   final IconData pendingIcon;
 
-  /// Small text actions after the pending label ("改为插话", "撤回").
-  final List<(String, VoidCallback)> pendingActions;
+  /// Small icon actions after the pending label ("改为插话", "撤回").
+  final List<PendingAction> pendingActions;
 
   /// "编辑后重发" in the selection toolbar and the full menu. Optimistic
   /// bubbles leave it out; they have "撤回" instead.
@@ -282,7 +285,7 @@ class _PendingSlot extends StatefulWidget {
 
   final String? label;
   final IconData icon;
-  final List<(String, VoidCallback)> actions;
+  final List<PendingAction> actions;
 
   @override
   State<_PendingSlot> createState() => _PendingSlotState();
@@ -326,7 +329,7 @@ class _PendingMeta extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final List<(String, VoidCallback)> actions;
+  final List<PendingAction> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -348,17 +351,19 @@ class _PendingMeta extends StatelessWidget {
               Flexible(child: Text(label, style: style)),
             ],
           ),
-          for (final (text, onTap) in actions)
-            TextButton(
-              onPressed: onTap,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 32),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                tapTargetSize: MaterialTapTargetSize.padded,
-                visualDensity: VisualDensity.compact,
-                textStyle: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+          for (final action in actions)
+            IconButton(
+              tooltip: action.label,
+              onPressed: action.onPressed,
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(36),
+                maximumSize: const Size.square(36),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                iconSize: 18,
+                foregroundColor: theme.colorScheme.primary,
               ),
-              child: Text(text),
+              icon: Icon(action.icon),
             ),
         ],
       ),

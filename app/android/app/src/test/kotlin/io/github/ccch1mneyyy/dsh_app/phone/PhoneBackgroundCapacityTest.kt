@@ -21,11 +21,14 @@ class PhoneBackgroundCapacityTest {
         val b = PhoneAppIdentity("sample.b", 10124)
         val c = PhoneAppIdentity("sample.c", 10125)
         val d = PhoneAppIdentity("sample.d", 10126)
+        val e = PhoneAppIdentity("sample.e", 10127)
+        val g = PhoneAppIdentity("sample.g", 10128)
         @Volatile var limit = 1
         @Volatile var prepare: (PhoneTaskSessions.Task, PhoneTasks.Owner) -> String? = { _, _ -> null }
         @Volatile var onDriver: (PhoneScreen) -> Unit = {}
         @Volatile var read: (PhoneScreen) -> Unit = {}
-        @Volatile var apps: List<AppEntry> = listOf(AppEntry("A", a), AppEntry("B", b), AppEntry("C", c), AppEntry("D", d))
+        @Volatile var apps: List<AppEntry> = listOf(AppEntry("A", a), AppEntry("B", b), AppEntry("C", c),
+            AppEntry("D", d), AppEntry("E", e), AppEntry("G", g))
         @Volatile var open: (PhoneAppIdentity) -> ActionResult = { ActionResult(true, "opened", backgroundOpenConfirmed = true) }
         @Volatile var changed: () -> Unit = {}
         @Volatile var cleanup: (Long) -> Unit = {}
@@ -119,6 +122,19 @@ class PhoneBackgroundCapacityTest {
             assertTrue(attempts.isEmpty())
             assertEquals(listOf(mainId, legacyId), released)
             assertTrue(f.sessions.parkedDisplays().isEmpty())
+        }
+    }
+
+    @Test fun externalScreenReleaseDropsStaleParkedReceipts() {
+        Fixture(park = { true }).use { f ->
+            f.capacity(1)
+            assertFalse(f.open("A").isError)
+            f.end("A")
+            assertEquals(1, f.sessions.parkedDisplays().size)
+            assertEquals(1, f.sessions.backgroundHeldSlots())
+            f.sessions.forgetParkedAfterExternalRelease()
+            assertTrue(f.sessions.parkedDisplays().isEmpty())
+            assertEquals(0, f.sessions.backgroundHeldSlots())
         }
     }
 
@@ -496,6 +512,108 @@ class PhoneBackgroundCapacityTest {
             assertFalse(f.open("A", f.a).isError)
             f.end("B")
             assertFalse(d.get(5, TimeUnit.SECONDS).isError); assertEquals(3, f.sessions.backgroundHeldSlots())
+        }
+    }
+
+    @Test fun fiveAppOpensKeepFiveLanesAndSixthWaits() {
+        Fixture().use { f ->
+            f.capacity(5)
+            val lanes = listOf("A" to f.a, "B" to f.b, "C" to f.c, "D" to f.d, "E" to f.e)
+            for ((session, app) in lanes) assertFalse(f.open(session, app).isError)
+            assertEquals(5, f.sessions.backgroundHeldSlots())
+            assertEquals(5, lanes.map { f.task(it.first).backgroundWorker }.distinct().size)
+            assertTrue(lanes.all { f.view(it.first)["backgroundSlot"] == true })
+            val waiting = f.waitFor("G", "background")
+            val sixth = f.pool.submit<ToolOutput> { f.open("G", f.g) }
+            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertFalse(sixth.isDone)
+            f.end("A")
+            assertFalse(sixth.get(5, TimeUnit.SECONDS).isError)
+            assertEquals(5, f.sessions.backgroundHeldSlots())
+        }
+    }
+
+    @Test fun waitingSessionsKeepTheirTurnAndAParkedScreenYieldsToAnotherSession() {
+        Fixture(park = { true }).use { f ->
+            val releases = mutableListOf<Long>()
+            f.cleanup = { releases += it }
+            assertFalse(f.open("A").isError)
+            val parked = f.task("A").tasks.snapshot().id
+            f.end("A")
+            assertEquals("A", f.sessions.parkedDisplay(parked)?.get("sessionId"))
+
+            // B needs a screen while A's idle screen still occupies the only slot.
+            assertFalse(f.open("B", f.b).isError)
+            assertEquals(listOf(parked), releases)
+            assertNull(f.sessions.parkedDisplay(parked))
+            assertEquals(1, f.sessions.backgroundHeldSlots())
+            assertEquals(true, f.view("B")["backgroundSlot"])
+        }
+    }
+
+    @Test fun aWaitingSessionIsNotOvertakenByTheSameSessionsNextRun() {
+        Fixture().use { f ->
+            f.capacity(1)
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            f.read = { if (it == PhoneScreen.BACKGROUND) { entered.countDown(); awaitUninterruptibly(release) } }
+            val a = f.pool.submit<ToolOutput> { f.screen("A", true) }
+            try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS))
+                val bWaiting = f.waitFor("B", "background")
+                val b = f.pool.submit<ToolOutput> { f.screen("B", true) }
+                assertTrue(bWaiting.await(5, TimeUnit.SECONDS))
+                val cWaiting = f.waitFor("C", "background")
+                val c = f.pool.submit<ToolOutput> { f.screen("C", true) }
+                assertTrue(cWaiting.await(5, TimeUnit.SECONDS))
+
+                release.countDown()
+                assertFalse(a.get(5, TimeUnit.SECONDS).isError)
+                f.end("A")
+                val bHolds = CountDownLatch(1)
+                f.changed = { if (f.sessions.snapshot().any { it["sessionId"] == "B" && it["backgroundSlot"] == true }) bHolds.countDown() }
+                if (f.sessions.snapshot().any { it["sessionId"] == "B" && it["backgroundSlot"] == true }) bHolds.countDown()
+                assertTrue(bHolds.await(5, TimeUnit.SECONDS))
+                assertFalse(b.get(5, TimeUnit.SECONDS).isError)
+                assertFalse(f.sessions.snapshot().first { it["sessionId"] == "C" }["backgroundSlot"] as Boolean)
+
+                val a2Waiting = CountDownLatch(1)
+                f.changed = {
+                    if (f.sessions.snapshot().any {
+                            it["sessionId"] == "A" && it["runId"] == "run2" && it["waitingForScreen"] == "background"
+                        }) a2Waiting.countDown()
+                }
+                val a2 = f.pool.submit<ToolOutput> {
+                    f.sessions.run(
+                        f.sessions.admit(PhoneCaller("A", "run2", "call", 1)),
+                        PhoneToolCatalog.SCREEN,
+                        mapOf("background" to true),
+                    )
+                }
+                assertTrue(a2Waiting.await(5, TimeUnit.SECONDS))
+                f.end("B")
+                val cHolds = CountDownLatch(1)
+                f.changed = { if (f.sessions.snapshot().any { it["sessionId"] == "C" && it["backgroundSlot"] == true }) cHolds.countDown() }
+                if (f.sessions.snapshot().any { it["sessionId"] == "C" && it["backgroundSlot"] == true }) cHolds.countDown()
+                assertTrue(cHolds.await(5, TimeUnit.SECONDS))
+                assertFalse(c.get(5, TimeUnit.SECONDS).isError)
+                assertFalse(a2.isDone)
+                f.end("C")
+                val a2Holds = CountDownLatch(1)
+                f.changed = {
+                    if (f.sessions.snapshot().any {
+                            it["sessionId"] == "A" && it["runId"] == "run2" && it["backgroundSlot"] == true
+                        }) a2Holds.countDown()
+                }
+                if (f.sessions.snapshot().any {
+                        it["sessionId"] == "A" && it["runId"] == "run2" && it["backgroundSlot"] == true
+                    }) a2Holds.countDown()
+                assertTrue(a2Holds.await(5, TimeUnit.SECONDS))
+                assertFalse(a2.get(5, TimeUnit.SECONDS).isError)
+                f.sessions.admitEnd("A", "run2")?.let(f.sessions::settleEnd)
+            } finally {
+                release.countDown()
+            }
         }
     }
 

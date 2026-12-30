@@ -173,6 +173,7 @@ enum DshWebSettings {
 
 /// Start-page entries of the DSH Web right sidebar (tab kinds).
 enum DshWebRightbar {
+  browser('browser'),
   files('files'),
   terminal('terminal');
 

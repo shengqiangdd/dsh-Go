@@ -3,7 +3,7 @@
 // here; its token says which session is calling, so no agent can speak for another. The
 // token goes by a private file: older Claude Code takes servers on its command line,
 // which everybody on the machine can read.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -12,6 +12,11 @@ import { PeerError } from './peers.js';
 
 const MCP_SCRIPT = fileURLToPath(new URL('./peers-mcp.js', import.meta.url));
 const MAX_BODY = 512 * 1024;
+const digest = value => createHash('sha256').update(String(value)).digest();
+// Compare a presented token with every known one in constant time; the token is a
+// 192-bit random value, so a match cannot be guessed from timing.
+const sameToken = (presented, known) => typeof presented === 'string' && presented.length > 0 &&
+  timingSafeEqual(digest(presented), digest(known));
 
 export class PeerServer {
   #peers;
@@ -52,7 +57,12 @@ export class PeerServer {
 
   async #handle(req, res) {
     const reply = (status, body) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
-    const caller = this.#callers.get(req.headers.authorization?.slice('Bearer '.length));
+    const header = req.headers.authorization;
+    const presented = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    let caller;
+    for (const [token, candidate] of this.#callers) {
+      if (sameToken(presented, token)) { caller = candidate; break; }
+    }
     if (req.method !== 'POST' || !caller?.key) return reply(404, { error: 'not found' });
     const abort = new AbortController();
     res.on('close', () => { if (!res.writableEnded) abort.abort(new PeerError('the call was given up')); });
@@ -68,7 +78,8 @@ export class PeerServer {
       const signal = AbortSignal.any([abort.signal, caller.lifetime.signal]);
       reply(200, { text: await this.#peers.call(caller.key, tool, args, signal) });
     } catch (error) {
-      if (!abort.signal.aborted) reply(400, { error: String(error?.message ?? error) });
+      // Fixed text: a failing call must not leak paths or backend diagnostics to the caller.
+      if (!abort.signal.aborted) reply(400, { error: 'the call failed' });
     }
   }
 

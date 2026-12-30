@@ -44,6 +44,7 @@ import '../../state/agent_settings_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/quick_panel_state.dart';
+import '../../state/send_behavior_state.dart';
 import '../../state/session_search.dart' show folderLabel;
 import '../../state/workspaces_state.dart';
 import '../agents/agent_widgets.dart' show AgentRow;
@@ -477,6 +478,7 @@ class _Overview extends StatelessWidget {
             onChanges: files.isEmpty ? null : () => onPane(AgentConversationPanel.changes),
           ),
         _Basics(view: view, version: version, started: started, onHandOff: onHandOff),
+        if (started) _ConversationSendDefault(view: view),
         if (hasBridge && extSessionId != null)
           NativeOverviewCards(sessionId: extSessionId!, backend: view.backendId),
         if (view.capabilities.account && view.session != null)
@@ -499,6 +501,72 @@ class _Overview extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Per-conversation running-send default, shown in the conversation details.
+class _ConversationSendDefault extends ConsumerWidget {
+  const _ConversationSendDefault({required this.view});
+
+  final AgentChatView view;
+
+  String _label(L10n l10n, RunningSendDefault mode) => switch (mode) {
+    RunningSendDefault.queue => l10n.chatSendDefaultQueue,
+    RunningSendDefault.steer => l10n.chatSendDefaultSteer,
+    RunningSendDefault.ask => l10n.chatSendDefaultAsk,
+  };
+
+  Future<void> _pick(BuildContext context, WidgetRef ref, String? key) async {
+    if (key == null || key.isEmpty) return;
+    final l10n = context.l10n;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(title: Text(l10n.sendConversationTitle, style: Theme.of(sheet).textTheme.titleMedium)),
+            for (final (value, label) in [
+              ('global', l10n.sendConversationGlobal),
+              ('queue', l10n.chatSendDefaultQueue),
+              ('steer', l10n.chatSendDefaultSteer),
+              ('ask', l10n.chatSendDefaultAsk),
+            ])
+              ListTile(
+                title: Text(label),
+                onTap: () => Navigator.pop(sheet, value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    final controller = ref.read(runningSendOverrideProvider.notifier);
+    if (picked == 'global') {
+      await controller.set(key, null);
+    } else {
+      await controller.set(key, RunningSendDefault.values.byName(picked));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final key = view.conversationKey;
+    final override = key == null ? null : ref.watch(runningSendOverrideProvider)[key];
+    final current = override ?? ref.watch(runningSendDefaultProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: ListTile(
+        key: const ValueKey('conversation-send-default'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+        title: Text(l10n.sendConversationTitle),
+        subtitle: Text(override == null ? l10n.sendConversationGlobal : _label(l10n, current!)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => unawaited(_pick(context, ref, key)),
+      ),
     );
   }
 }

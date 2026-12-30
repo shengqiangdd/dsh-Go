@@ -1,9 +1,9 @@
 package io.github.ccch1mneyyy.dsh_app.phone.background
 
 /**
- * Empties a secondary task virtual display before VirtualDisplay.release() so removing a display
- * created without DESTROY_CONTENT_ON_REMOVAL does not reparent its apps onto the main screen or
- * stall teardown forever when apps or OEM launcher stubs remain attached.
+ * Empties a secondary task virtual display before VirtualDisplay.release(). Task displays now
+ * also carry DESTROY_CONTENT_ON_REMOVAL as a process-death safety net; this explicit pass removes
+ * tasks from recents first and keeps teardown from stalling on apps or OEM launcher stubs.
  */
 internal object BackgroundDisplayRelease {
     const val DEFAULT_DISPLAY_ID = 0

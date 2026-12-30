@@ -69,7 +69,7 @@ Type `/` in the composer for commands, or `@` to reference a file or another cha
 
 ## Steer or stop the AI while it works
 
-Sending while the AI is replying is a **Steer** (does not interrupt; the AI sees it next step). Hold the send button to choose a **Send mode**:
+Sending while the AI is replying queues for the **Next turn** by default; under **Send while generating** in Interface settings you can choose **Steer** (does not interrupt; the AI sees it next step) or **Ask each time**. Hold the send button to choose a **Send mode** for one message, and set a per-chat default in the conversation details. A native change is also written to the host's Web sending setting when the host serves it.
 
 - **Steer**: the AI sees it next step without interrupting
 - **Interrupt and send**: stops the current task and handles this first

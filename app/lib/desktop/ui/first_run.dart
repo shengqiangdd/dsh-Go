@@ -20,7 +20,7 @@ import '../../ui/common/status_dot.dart' show StatusTone;
 import '../../ui/providers/provider_widgets.dart' show ProviderDot;
 import '../../ui/remote/agent_scan_widgets.dart' show truncateCliPath;
 import '../../ui/remote/agent_settings_page.dart'
-    show AgentSettingsPage, agentBackendCanInstall, agentBackendStatus, installAgentWithNotice;
+    show AgentSettingsPage, agentBackendCanInstall, agentBackendStatus, installAgentWithNotice, updateAgentWithNotice;
 import '../../ui/remote/agent_sign_in_page.dart' show AgentRowSpinner;
 import '../../ui/shell/brand_mark.dart';
 import '../../ui/theme/app_icons.dart';
@@ -785,6 +785,7 @@ class _AgentRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n, theme = Theme.of(context), colors = DshColors.of(context);
     final installing = ref.watch(agentInstallsProvider).containsKey(backend.id);
+    final canUpdateTools = ref.watch(agentBackendsProvider).value?.updates == true;
     final (tone, state) = agentBackendStatus(l10n, backend, installing: installing);
     final showBroken = backend.isBroken && !backend.stale;
     final updatable = !backend.isChecking && backend.stale && agentBackendCanInstall(backend);
@@ -815,7 +816,11 @@ class _AgentRow extends ConsumerWidget {
           : updatable
           ? OutlinedButton(
               style: _small(theme),
-              onPressed: () => unawaited(installAgentWithNotice(context, ref, backend)),
+              onPressed: () => unawaited(
+                canUpdateTools
+                    ? updateAgentWithNotice(context, ref, backend)
+                    : installAgentWithNotice(context, ref, backend),
+              ),
               child: Text(l10n.agentSettingsUpdate),
             )
           : showBroken

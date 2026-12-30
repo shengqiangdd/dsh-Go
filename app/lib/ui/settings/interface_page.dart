@@ -16,6 +16,7 @@ import '../../state/android_features.dart';
 import '../../state/app_mode_state.dart';
 import '../../state/engine_settings_state.dart';
 import '../../state/quick_panel_state.dart';
+import '../../state/send_behavior_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../../state/table_tint_state.dart';
@@ -139,6 +140,18 @@ class InterfacePage extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubSettingsChat,
           children: [
+            SettingsSegmentTile<RunningSendDefault>(
+              key: const ValueKey('send-default'),
+              title: l10n.chatSendDefaultTitle,
+              subtitle: l10n.chatSendDefaultHint,
+              segments: [
+                PillSegment(RunningSendDefault.queue, l10n.chatSendDefaultQueue),
+                PillSegment(RunningSendDefault.steer, l10n.chatSendDefaultSteer),
+                PillSegment(RunningSendDefault.ask, l10n.chatSendDefaultAsk),
+              ],
+              selected: ref.watch(runningSendDefaultProvider),
+              onChanged: (mode) => unawaited(ref.read(runningSendDefaultProvider.notifier).set(mode)),
+            ),
             SettingsSwitchTile(
               spot: Spots.hardwareEnterSends,
               title: desktop ? l10n.desktopEnterSends : null,

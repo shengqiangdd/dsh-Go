@@ -131,10 +131,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
           ];
         }
 
-        final scopedEntries = filterOfficialMarket(
-          catalog,
-          MarketFilter(scope: filter.scope),
-        );
+        final scopedEntries = filterOfficialMarket(catalog, MarketFilter(scope: filter.scope));
         final categories = marketCategoriesFor(catalog, scopedEntries, selected: filter.category);
         final categoryEntries = filter.category == null
             ? scopedEntries
@@ -259,8 +256,15 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
     final engagement = ref.watch(marketEngagementProvider);
     final controller = ref.read(marketBrowseProvider.notifier);
 
-    String sourceLabel(CommunityMarketSource s) =>
-        s.id == CommunityMarketSourceId.dshMarketPro ? l10n.marketSourcePro : l10n.marketSourceDshfind;
+    String sourceLabel(CommunityMarketSource s) => switch (s.id) {
+      CommunityMarketSourceId.dshMarketPro => l10n.marketSourcePro,
+      CommunityMarketSourceId.dshfind => l10n.marketSourceDshfind,
+      CommunityMarketSourceId.dshOpen => l10n.marketSourceOpen,
+      CommunityMarketSourceId.awesomeDsh => l10n.marketSourceAwesome,
+      CommunityMarketSourceId.dshMarket => l10n.marketSourceDshMarket,
+      CommunityMarketSourceId.dshPluginHub => l10n.marketSourceHub,
+      CommunityMarketSourceId.githubTopic => l10n.marketSourceGithub,
+    };
 
     final sourceBar = SliverToBoxAdapter(
       child: Row(
@@ -314,8 +318,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
-                  onPressed: () =>
-                      unawaited(ref.read(communityMarketSourceProvider.notifier).select(source.alternate)),
+                  onPressed: () => unawaited(ref.read(communityMarketSourceProvider.notifier).select(source.alternate)),
                   child: Text(l10n.marketSwitchSource),
                 ),
               ],
@@ -432,12 +435,15 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
-              child: Text(
-                source.id == CommunityMarketSourceId.dshMarketPro
-                    ? l10n.marketSourceNotePro
-                    : l10n.marketSourceNoteDshfind,
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary, height: 1.55),
-              ),
+              child: Text(switch (source.id) {
+                CommunityMarketSourceId.dshMarketPro => l10n.marketSourceNotePro,
+                CommunityMarketSourceId.dshfind => l10n.marketSourceNoteDshfind,
+                CommunityMarketSourceId.dshOpen => l10n.marketSourceNoteOpen,
+                CommunityMarketSourceId.awesomeDsh => l10n.marketSourceNoteAwesome,
+                CommunityMarketSourceId.dshMarket => l10n.marketSourceNoteDshMarket,
+                CommunityMarketSourceId.dshPluginHub => l10n.marketSourceNoteHub,
+                CommunityMarketSourceId.githubTopic => l10n.marketSourceNoteGithub,
+              }, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary, height: 1.55)),
             ),
           ),
         ];
@@ -513,10 +519,7 @@ class _SubmitPlugin extends StatelessWidget {
 }
 
 class _ChipBar extends StatelessWidget {
-  const _ChipBar({
-    required this.children,
-    this.padding = const EdgeInsets.fromLTRB(16, 4, 16, 4),
-  });
+  const _ChipBar({required this.children, this.padding = const EdgeInsets.fromLTRB(16, 4, 16, 4)});
 
   final List<Widget> children;
   final EdgeInsetsGeometry padding;
@@ -528,11 +531,7 @@ class _ChipBar extends StatelessWidget {
     return SizedBox(
       height: height,
       child: HorizontalEdgeFade(
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: padding,
-          children: children,
-        ),
+        child: ListView(scrollDirection: Axis.horizontal, padding: padding, children: children),
       ),
     );
   }
@@ -675,11 +674,7 @@ class MarketCard extends ConsumerWidget {
                         children: [
                           if (badges.isNotEmpty) Wrap(spacing: 4, runSpacing: 4, children: badges),
                           if (itemStats.hasCounts)
-                            EngagementInlineRow(
-                              downloads: itemStats.downloads,
-                              likes: itemStats.likes,
-                              liked: liked,
-                            ),
+                            EngagementInlineRow(downloads: itemStats.downloads, likes: itemStats.likes, liked: liked),
                         ],
                       ),
                     ],

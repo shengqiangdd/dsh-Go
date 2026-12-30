@@ -481,6 +481,11 @@ internal class RootFsService(private val ops: RootFsOps = AndroidOsRootFsOps) {
             "/", "/system", "/system_ext", "/vendor", "/product", "/odm",
             "/apex", "/data", "/proc", "/sys", "/dev", "/mnt",
             "/storage", "/sdcard", "/etc", "/bin", "/sbin",
+            "/storage/emulated", "/storage/emulated/0",
+            "/data/media", "/data/media/0",
+            "/sdcard/Download", "/sdcard/DCIM", "/sdcard/Pictures",
+            "/sdcard/Documents", "/sdcard/Movies", "/sdcard/Music", "/sdcard/Android",
+            "/data/local/tmp",
         )
 
         /** Validates an absolute POSIX path while preserving `..` components for symlink-aware resolution. */

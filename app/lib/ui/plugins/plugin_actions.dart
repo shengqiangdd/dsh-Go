@@ -8,6 +8,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
+import '../../state/plugins/plugin_history.dart';
 import '../../state/plugins_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
@@ -32,6 +33,9 @@ Future<PluginInstallJob> runPluginInstall(BuildContext context, PluginInstallReq
   final host = container.read(pluginHostProvider);
   final job = await container.read(pluginInstallsProvider.notifier).install(request);
   final name = request.title ?? request.name;
+  if (job.phase == PluginInstallPhase.succeeded) {
+    await PluginInstallHistory.record(request.name, request.spec);
+  }
   // The bar you watched filled: installed. Felt once for the job, however many waited on it.
   if (job.phase == PluginInstallPhase.succeeded) Feel.finished(once: job.requestId);
   switch (job.phase) {

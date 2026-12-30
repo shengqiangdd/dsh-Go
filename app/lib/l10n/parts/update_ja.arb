@@ -10,6 +10,8 @@
   "updateTileSkipped": "{version} をスキップ済み",
   "updateTileNewVersion": "新バージョン {version}",
   "updateTileUpToDate": "最新です",
+  "updateTileForkBuild": "カスタムビルド — 公式更新は無効",
+  "updateForkBuildNotice": "これはカスタムビルドのため、公式アプリの更新は無効です。新しいビルドは手動でインストールしてください。",
   "updateTileUnavailable": "現在確認できません",
   "updateUpToDate": "最新バージョンです",
   "updateCheckUnavailable": "現在アップデートを確認できません。しばらくしてから再試行してください",

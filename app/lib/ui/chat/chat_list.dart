@@ -67,6 +67,7 @@ import 'widgets/command_row.dart';
 import 'widgets/message_stamp.dart';
 import 'widgets/notice_row.dart';
 import 'widgets/peer_message.dart';
+import 'widgets/pending_queue.dart';
 import 'widgets/question_card.dart';
 import 'widgets/stream_motion.dart';
 import 'widgets/tool_row.dart';
@@ -458,7 +459,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final previousKeys = _index;
     final previousSplit = _split;
     final hadSplit = _splitChosen;
-    final hadPending = previousRows.any((row) => row is PendingRow);
+    final hadPending = previousRows.any((row) => row is PendingRow || row is PendingQueueRow);
     final previousOldest = _oldestRowSeq;
     _oldestRowSeq = s.items
         .map(
@@ -666,6 +667,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       if (previousFoldedKeys != null && previousFoldedKeys.contains(row.key)) continue;
       final counts = switch (row) {
         PendingRow() ||
+        PendingQueueRow() ||
         AssistantRow() ||
         ToolCallRow() ||
         NoticeRowData() ||
@@ -723,6 +725,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       if (previous.containsKey(row.key)) continue;
       final animate = switch (row) {
         PendingRow() ||
+        PendingQueueRow() ||
         AssistantRow() ||
         ToolCallRow() ||
         NoticeRowData() ||
@@ -1178,6 +1181,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   static bool _isUser(ChatRow? row) => switch (row) {
     UserRow() => true,
     PendingRow(:final prompt) => !prompt.isBackgroundTask,
+    PendingQueueRow() => true,
     _ => false,
   };
 
@@ -1220,12 +1224,29 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       pendingLabel: prompt.failed ? appL10n.chatFailedSubmission : label,
       pendingIcon: prompt.failed ? AppIcons.error : icon,
       pendingActions: [
-        if (prompt.failed && prompt.resendable) (appL10n.chatEditFailedSubmission, () => _editFailedSubmission(prompt)),
+        if (prompt.failed && prompt.resendable) (
+          label: appL10n.chatEditFailedSubmission,
+          icon: AppIcons.edit,
+          onPressed: () => _editFailedSubmission(prompt),
+        ),
         if (canAct && prompt.resendable && widget.onSendNow != null)
-          (_running ? appL10n.chatSendNow : appL10n.commonSend, () => widget.onSendNow!(prompt)),
+          (
+            label: _running ? appL10n.chatSendNow : appL10n.commonSend,
+            icon: AppIcons.send,
+            onPressed: () => widget.onSendNow!(prompt),
+          ),
         if (canAct && _running && prompt.slot == InboxSlot.nextTurn)
-          (appL10n.chatSwitchToSteer, () => chat.steerQueued(prompt)),
-        if (canAct && widget.onWithdraw != null) (appL10n.chatWithdraw, () => widget.onWithdraw!(prompt)),
+          (
+            label: appL10n.chatSwitchToSteer,
+            icon: AppIcons.steer,
+            onPressed: () => chat.steerQueued(prompt),
+          ),
+        if (canAct && widget.onWithdraw != null)
+          (
+            label: appL10n.chatWithdraw,
+            icon: AppIcons.delete,
+            onPressed: () => widget.onWithdraw!(prompt),
+          ),
       ],
     );
   }
@@ -1732,6 +1753,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         },
       ),
       PendingRow(:final prompt) => _pendingBubble(prompt),
+      PendingQueueRow(:final prompts) => PendingQueue(prompts: prompts, buildBubble: _pendingBubble),
       AssistantRow(:final item, :final showActions, :final footnote) => _reply(item, showActions, footnote),
       TurnFootnoteRow(:final trace) => Bleed(
         horizontal: 8,
@@ -1792,7 +1814,7 @@ Widget _chatRowFrame(
   final body = StreamFadeIn(
     enabled: fresh != null,
     index: fresh ?? 0,
-    rise: row is UserRow || row is PendingRow,
+    rise: row is UserRow || row is PendingRow || row is PendingQueueRow,
     child: child,
   );
   return KeyedSubtree(

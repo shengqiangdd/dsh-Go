@@ -693,6 +693,12 @@
   "phoneTawcHint": "默认开启，下次启动生效，与「直接启动」二选一。启动提速约 3 倍，装包和 apt 也更快；失败会自动回退兼容启动。\n\n关闭后的首次启动需把硬链接整理回普通文件，耗时略长。",
   "phoneTawcFailedHint": "tawcroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。",
   "phoneTawcUnavailable": "当前安装包不含 tawcroot，或系统低于 Android 10",
+  "phoneRootEngine": "以 root 运行引擎",
+  "phoneRootHint": "下次启动生效：引擎经 su 启动，容器内是真实 uid 0，可读写系统目录。需设备已 root；首次开启会请求管理器授权。",
+  "phoneRootUnavailable": "未检测到可用的 su（设备未 root 或管理器不可用）",
+  "phoneRootPermissionLost": "root 授权已失效，下次启动会退回应用身份；关掉再打开可重新授权。",
+  "phoneRootSafeHint": "安全模式始终以应用身份启动；恢复正常模式后应用此选项。",
+  "phoneRootChangeFailed": "未能开启 root（授权被拒绝或超时）。",
   "phoneLaunchTawcroot": "tawcroot",
   "phoneTawcLaunchFailed": "tawcroot 未启动成功",
   "phoneTawcUnsupported": "这次的启动参数 tawcroot 还不支持，暂用兼容启动",
@@ -957,5 +963,22 @@
   "phoneIosServiceHint": "授权后按需启动；任务结束自动停服，系统的「Automation Running」提示随之消失。",
   "phoneIosSetupHint": "保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。",
   "phoneIosReturnHint": "任务完成后回到当前对话，并停止手机操控服务。",
-  "phoneIosNeedsSetup": "运行器未就绪，请检查本机引擎和开发者环境配置。"
+  "phoneIosNeedsSetup": "运行器未就绪，请检查本机引擎和开发者环境配置。",
+  "phoneRootLaunchTitle": "Root 启动方式",
+  "phoneRootLaunchHint": "需停止引擎后切换。chroot 直接以 root 进入容器，少一层 PRoot 转换；设备或内核不支持时会自动回退到 root PRoot。",
+  "phoneRootLaunchFallback": "chroot 暂不可用，已回退 root PRoot；重新选择 chroot 可再试。",
+  "phoneLaunchChroot": "chroot 启动",
+  "phoneChrootCheck": "检测 chroot 兼容性",
+  "phoneChrootChecking": "正在检测（可能需要 root 授权）…",
+  "phoneChrootCheckHint": "检查 su、toybox unshare/chroot/mount 与 chroot 预检；不会重启引擎。",
+  "phoneChrootCheckOk": "chroot 可用",
+  "phoneChrootCheckFailed": "chroot 不可用：{reason}",
+  "phoneLastStartup": "上次启动",
+  "@phoneChrootCheckFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

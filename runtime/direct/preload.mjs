@@ -38,7 +38,13 @@ try {
   process.env.npm_config_package_import_method = 'copy';
   const main = process.env.DSH_GO_DIRECT_MAIN === '1';
   delete process.env.DSH_GO_DIRECT_MAIN;
-  if (main) fs.writeFileSync(`${rootfs}/tmp/dsh-web.pid`, `${process.pid}\n`, { mode: 0o600 });
+  if (main) {
+    // Rename over the pid path so a pre-created symlink there is replaced, never followed.
+    const pidFile = `${rootfs}/tmp/dsh-web.pid`;
+    const staging = `${pidFile}.${process.pid}.tmp`;
+    fs.writeFileSync(staging, `${process.pid}\n`, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(staging, pidFile);
+  }
   // Share profile preparation with PRoot/tawcroot before the CLI reads it.
   if (main) await import(pathToFileURL(`${rootfs}/opt/dsh-go/local-web.mjs`).href);
 } catch (error) {
