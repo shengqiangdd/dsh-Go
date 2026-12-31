@@ -548,7 +548,7 @@ class DshProcess(
         }
     }
 
-    /** The guest reads the app's runtime log in place: hard-link the same file under /var/log/dsh-app. */
+    /** The guest reads the app's runtime log in place: copy it under /var/log/dsh-app at start. */
     private fun linkRuntimeLogs() {
         runCatching {
             val dir = File(rootfs, "var/log/dsh-app").apply { mkdirs() }
@@ -556,9 +556,7 @@ class DshProcess(
             for (name in listOf("dsh.log", "failure-latest.log")) {
                 val src = File(logs, name)
                 if (!src.isFile) continue
-                val dst = File(dir, name)
-                if (dst.exists() && !Files.isSameFile(dst.toPath(), src.toPath())) dst.delete()
-                if (!dst.exists()) Files.createLink(dst.toPath(), src.toPath())
+                src.copyTo(File(dir, name), overwrite = true)
             }
         }
     }
