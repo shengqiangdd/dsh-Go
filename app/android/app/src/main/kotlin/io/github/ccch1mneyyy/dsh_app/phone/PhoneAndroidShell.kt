@@ -92,6 +92,7 @@ object PhoneAndroidShell {
                         "执行 Android 系统命令（%1\$s，UID %2\$s）。这可能修改系统或应用数据；屏幕操作的免确认不适用：\n\n%3\$s",
                         backend, uid.toString(), request.command) + scriptNote + riskNote, // l10n:keep test default
                     appLabel = null, packageName = null, firstInApp = false, owner = owner,
+                    timeoutMs = 300_000,
                 )
                 val decision = scope.userWait { if (live()) gate()?.confirm(prompt) ?: Decision.UNAVAILABLE else Decision.STOP }
                 if (decision == Decision.ALLOW_APP_FOR_TASK) tasks.confirmIfCurrent(owner, grant = PhoneTasks.grantKey(null, grantName))

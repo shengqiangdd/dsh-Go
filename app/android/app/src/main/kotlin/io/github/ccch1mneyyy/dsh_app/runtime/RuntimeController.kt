@@ -3,6 +3,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.R
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import io.github.ccch1mneyyy.dsh_app.files.saf.RootMaintenanceActiveException
 import io.github.ccch1mneyyy.dsh_app.files.saf.SafSharePrefs
@@ -177,6 +178,35 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 return
             }
             main.postDelayed(this, MEMORY_GUARD_MS)
+        }
+    }
+
+    /** The system's record of why this process last died, so a restart is not a mystery in the log. */
+    private fun logLastExitReason() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        runCatching {
+            val am = app.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
+            val last = am.getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return
+            val reason = when (last.reason) {
+                ApplicationExitInfo.REASON_EXIT_SELF -> "exit-self"
+                ApplicationExitInfo.REASON_SIGNALED -> "signaled"
+                ApplicationExitInfo.REASON_LOW_MEMORY -> "low-memory"
+                ApplicationExitInfo.REASON_CRASH -> "crash"
+                ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash-native"
+                ApplicationExitInfo.REASON_ANR -> "anr"
+                ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "init-failure"
+                ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "permission-change"
+                ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "excessive-resource"
+                ApplicationExitInfo.REASON_USER_REQUESTED -> "user-requested"
+                ApplicationExitInfo.REASON_USER_STOPPED -> "user-stopped"
+                ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "dependency-died"
+                ApplicationExitInfo.REASON_OTHER -> "other"
+                ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "package-updated"
+                ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "package-state-change"
+                ApplicationExitInfo.REASON_PACKAGE_DELETED -> "package-deleted"
+                else -> last.reason.toString()
+            }
+            log("[dsh-app] last exit: reason=$reason status=${last.status} description=${last.description} at=${last.timestamp}", "system")
         }
     }
 
@@ -1112,6 +1142,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return true
         serviceRecovery.beginRun()
         lastLaunch = null
+        logLastExitReason()
         val problem = try {
             if (installer.isCurrent()) null else "runtime not installed"
         } catch (e: Exception) {

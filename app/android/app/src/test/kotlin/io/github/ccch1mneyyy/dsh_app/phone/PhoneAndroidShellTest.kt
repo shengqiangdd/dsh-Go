@@ -272,7 +272,7 @@ class PhoneAndroidShellTest {
             assertEquals(false, result["timedOut"])
             assertEquals(false, result["cancelled"])
             assertEquals(1, f.asks.size)
-            assertEquals(120_000L, f.asks.single().timeoutMs)
+            assertEquals(300_000L, f.asks.single().timeoutMs)
             assertEquals(0, f.dispatches)
         }
         Fixture().use { f ->

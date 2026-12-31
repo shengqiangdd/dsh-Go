@@ -98,6 +98,10 @@ const directScriptBody = (raw, cwd) => {
     return null;
   }
 };
+// The Gradle wrapper ships with the project and only launches the wrapper main; its own
+// eval lines are part of the wrapper, not something the caller typed.
+const isGradleWrapper = body => body.includes('org.gradle.wrapper.GradleWrapperMain') && body.includes('gradle-wrapper.jar');
+
 const scriptArgument = args => {
   for (let i = 0; i < args.length; i++) {
     const v = args[i].value;
@@ -679,6 +683,7 @@ function scanShellImpl(script, state, depth) {
         if (script.dynamic || script.glob) return depth > 0 ? null : '脚本路径无法静态确认';
         const body = readScriptBody(script.value, state.cwd);
         if (body === null) return depth > 0 ? null : `脚本内容无法确认：${script.value}（先 cd 到该目录或用绝对路径）`;
+        if (isGradleWrapper(body)) return null;
         return scanScriptBody(body, state, depth);
       }
       return null;
@@ -700,6 +705,7 @@ function scanShellImpl(script, state, depth) {
     if (expanded[index].value.includes('/')) {
       const body = directScriptBody(expanded[index].value, state.cwd);
       if (body !== null) {
+        if (isGradleWrapper(body)) return null;
         return scanScriptBody(body, state, depth);
       }
     }
