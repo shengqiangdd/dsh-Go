@@ -32,6 +32,11 @@ Future<void> main([List<String> args = const []]) => runWithFrameProbe(() => _st
 Future<void> _startApp([List<String> args = const []]) async {
   if (!frameProbeEnabled) SteadyFrameBinding();
   WidgetsFlutterBinding.ensureInitialized();
+  // Decoded chat media is the biggest image-cache user; phones get a smaller budget than
+  // desktops so a long chat does not hold ~100 MB of bitmaps (Flutter defaults to 100 MiB).
+  PaintingBinding.instance.imageCache
+    ..maximumSizeBytes = (isDesktop ? 128 : 32) << 20
+    ..maximumSize = 200;
   appErrorCapture.install();
   // The first frame is already in the chosen language (设置 → 语言), and is the launch
   // window's own picture (启动画面, lib/launch/launch_state.dart).
