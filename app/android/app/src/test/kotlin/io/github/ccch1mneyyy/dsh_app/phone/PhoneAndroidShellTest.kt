@@ -432,14 +432,14 @@ class PhoneAndroidShellTest {
         }
     }
 
-    @Test fun shellUsesMainAndGlobalUnknownAppLeaseWithoutAccessibilityOrAnAppLookup() {
+    @Test fun shellTakesNoScreenLeaseSoAnotherConversationCanKeepUsingTheScreen() {
         Fixture().use { f ->
             val owner = (f.tasks.begin() as PhoneTasks.Begin.Go).owner
             val prepared = f.core.prepareCall(PhoneToolCatalog.ANDROID_SHELL, mapOf("command" to "id"), owner)
             assertTrue(prepared is Either.Right)
             val call = (prepared as Either.Right).value
-            assertEquals(listOf(PhoneScreen.MAIN), call.screens)
-            assertTrue(call.unknownApp)
+            assertEquals(emptyList<PhoneScreen>(), call.screens)
+            assertFalse(call.unknownApp)
             assertNull(call.knownApp)
             val ids = AtomicLong()
             val sessions = PhoneTaskSessions(System::currentTimeMillis, ids::incrementAndGet,
@@ -454,7 +454,7 @@ class PhoneAndroidShellTest {
                 assertFalse(sessions.run(sessions.admit(dispatch.caller), dispatch.name, dispatch.args).isError)
                 assertEquals(5000L, f.capturedTimeout)
                 val task = sessions.all().single { it.sessionId == "session-shell" }
-                assertTrue(task.holdsUnknownApp)
+                assertFalse(task.holdsUnknownApp)
                 assertTrue(task.heldApps.isEmpty())
                 assertFalse(sessions.snapshot().single { it["sessionId"] == "session-shell" }["backgroundSlot"] as Boolean)
                 assertEquals(1, f.dispatches)
