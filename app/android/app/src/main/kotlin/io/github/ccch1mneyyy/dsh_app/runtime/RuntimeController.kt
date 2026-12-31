@@ -2,10 +2,12 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.R
+import android.app.ActivityManager
 import android.content.Context
 import io.github.ccch1mneyyy.dsh_app.files.saf.RootMaintenanceActiveException
 import io.github.ccch1mneyyy.dsh_app.files.saf.SafSharePrefs
 import io.github.ccch1mneyyy.dsh_app.performance.PerformancePolicy
+import io.github.ccch1mneyyy.dsh_app.performance.PerformanceRules
 import android.content.Intent
 import android.net.LinkProperties
 import android.os.Build
@@ -151,6 +153,54 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     private val runTail = ArrayDeque<String>()
     private val networkAccess = NetworkAccess()
     private val dnsLog = DnsConfigLog()
+
+    /** A long session grows the engine's heap until Android kills the app. Restart an idle engine
+     *  past its RSS ceiling: sessions live on disk, and a turn in flight keeps it alive. */
+    private val memoryGuard = object : Runnable {
+        override fun run() {
+            if (phase != Phase.RUNNING || resetting) return
+            val rss = engineRssBytes()
+            if (rss != null && rss > memoryCeilingBytes()) {
+                if (AndroidBackgroundProtection.peek()?.isTurnRunning == true) {
+                    main.postDelayed(this, MEMORY_GUARD_MS)
+                    return
+                }
+                log("[dsh-app] engine memory ${rss / MIB} MB is over the ${memoryCeilingBytes() / MIB} MB ceiling; restarting", "system")
+                restartForMemory()
+                return
+            }
+            main.postDelayed(this, MEMORY_GUARD_MS)
+        }
+    }
+
+    private fun memoryCeilingBytes(): Long {
+        val info = ActivityManager.MemoryInfo()
+        runCatching { (app.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.getMemoryInfo(info) }
+        return PerformanceRules.engineMemoryCeilingBytes(info.totalMem.takeIf { it > 0 })
+    }
+
+    /** The guest pid file names the engine; /proc has its RSS (same uid). */
+    private fun engineRssBytes(): Long? = runCatching {
+        val pid = File(installer.rootfs, "tmp/dsh-web.pid").readText().trim().toInt()
+        val status = File("/proc/$pid/status").readText()
+        Regex("^VmRSS:\\s+(\\d+)\\s+kB", RegexOption.MULTILINE).find(status)?.groupValues?.get(1)?.toLong()?.times(1024)
+    }.getOrNull()
+
+    private fun restartForMemory() {
+        stop()
+        awaitStoppedThenStart(SystemClock.elapsedRealtime() + 15_000)
+    }
+
+    private fun awaitStoppedThenStart(deadline: Long) {
+        main.postDelayed({
+            when {
+                resetting -> return@postDelayed
+                phase == Phase.INSTALLED || phase == Phase.ERROR ->
+                    app.startService(Intent(app, DshService::class.java).setAction(DshService.ACTION_START))
+                SystemClock.elapsedRealtime() < deadline -> awaitStoppedThenStart(deadline)
+            }
+        }, 500)
+    }
 
     /** Start → spawn → listening, logged in one line when DSH comes up. */
     private val timeline = StartupTimeline.forThisProcess()
@@ -1710,6 +1760,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         log("[dsh-app] DSH is listening at $baseUrl${if (runSafe) " (safe mode)" else ""}", "system")
         timeline.ready()?.let { log(it, "system") }
         setPhase(Phase.RUNNING)
+        main.removeCallbacks(memoryGuard)
+        main.postDelayed(memoryGuard, MEMORY_GUARD_MS)
         PhoneControl.get(app).onEngineReady()
         RootController.peek()?.onEngineReady()
         val gen = runGen
@@ -1726,6 +1778,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
             else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
             process = null
+            main.removeCallbacks(memoryGuard)
             PhoneControl.peek()?.onEngineStopped()
             RootController.peek()?.onEngineStopped()
             baseUrl = null
@@ -1742,7 +1795,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 log("[dsh-app] chroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with root PRoot", "system")
                 error = null
                 setPhase(Phase.STARTING)
-                restartNow("with root PRoot")
+                scheduleRestart("with root PRoot")
                 return
             }
             if (readyAt == null && !expected && stopGen < runGen &&
@@ -1873,6 +1926,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     companion object {
         private const val PREFS = "dsh_runtime"
+        private const val MEMORY_GUARD_MS = 60_000L
+        private const val MIB = 1024L * 1024
         private const val K_SAFE_STATE = "safeState"
         private const val K_SAFE_REASON = "safeReason"
         private const val K_STRIKES = "strikes"

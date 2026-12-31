@@ -62,8 +62,15 @@ class PerformanceRulesTest {
         assertEquals(512, PerformanceRules.oldSpaceMiB(1024L * PerformanceRules.MIB))
         assertEquals(896, PerformanceRules.oldSpaceMiB(3800L * PerformanceRules.MIB))
         assertEquals(1408, PerformanceRules.oldSpaceMiB(5800L * PerformanceRules.MIB))
-        assertEquals(2048, PerformanceRules.oldSpaceMiB(16L * 1024 * PerformanceRules.MIB))
-        assertEquals(2048, PerformanceRules.oldSpaceMiB(Long.MAX_VALUE))
+        assertEquals(1024, PerformanceRules.oldSpaceMiB(16L * 1024 * PerformanceRules.MIB))
+        assertEquals(1024, PerformanceRules.oldSpaceMiB(Long.MAX_VALUE))
+    }
+
+    @Test fun engineMemoryCeilingScalesWithRamAndStaysBounded() {
+        assertEquals(768L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(null))
+        assertEquals(384L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(1024L * PerformanceRules.MIB))
+        assertEquals(15107L * PerformanceRules.MIB / 20, PerformanceRules.engineMemoryCeilingBytes(15107L * PerformanceRules.MIB))
+        assertEquals(1024L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(64L * 1024 * PerformanceRules.MIB))
     }
 
     @Test fun poolDoesNotExceedAvailableCpusOrTheProfileBudget() {
@@ -81,7 +88,7 @@ class PerformanceRulesTest {
             mapOf("TZ" to "UTC"),
         )
         val env = PerformanceRules.engineEnvironment(high, false, mapOf("TZ" to "Asia/Shanghai"), defaults)
-        assertEquals("--dns-result-order=ipv4first --max-old-space-size=2048", env["NODE_OPTIONS"])
+        assertEquals("--dns-result-order=ipv4first --max-old-space-size=1024", env["NODE_OPTIONS"])
         assertEquals("Asia/Shanghai", env["TZ"])
         assertEquals("4", env["UV_THREADPOOL_SIZE"])
         assertFalse(env.containsKey("HOME"))

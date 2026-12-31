@@ -94,7 +94,13 @@ object PerformanceRules {
     fun oldSpaceMiB(memoryBytes: Long?): Int {
         if (memoryBytes == null || memoryBytes <= 0) return 512
         val quarter = memoryBytes / MIB / 4
-        return (quarter / 128 * 128).coerceIn(512, 2048).toInt()
+        return (quarter / 128 * 128).coerceIn(512, 1024).toInt()
+    }
+
+    /** Engine RSS ceiling; past it Android's memory pressure starts killing the whole app. */
+    fun engineMemoryCeilingBytes(memoryBytes: Long?): Long {
+        if (memoryBytes == null || memoryBytes <= 0) return 768L * MIB
+        return (memoryBytes / 20).coerceIn(384L * MIB, 1024L * MIB)
     }
 
     /** Keep libuv's default ceiling of four; a light profile allows at most two workers. */
