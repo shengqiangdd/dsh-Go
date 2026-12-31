@@ -203,7 +203,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 ApplicationExitInfo.REASON_OTHER -> "other"
                 ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "package-updated"
                 ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "package-state-change"
-                ApplicationExitInfo.REASON_PACKAGE_DELETED -> "package-deleted"
+                ApplicationExitInfo.REASON_FREEZER -> "freezer"
+                ApplicationExitInfo.REASON_UNKNOWN -> "unknown"
                 else -> last.reason.toString()
             }
             log("[dsh-app] last exit: reason=$reason status=${last.status} description=${last.description} at=${last.timestamp}", "system")
