@@ -667,7 +667,7 @@ function scanShellImpl(script, state, depth) {
         // caller typed directly must be statically knowable.
         if (script.dynamic || script.glob) return depth > 0 ? null : '脚本路径无法静态确认';
         const body = readScriptBody(script.value, state.cwd);
-        if (body === null) return depth > 0 ? null : `脚本内容无法确认：${script.value}`;
+        if (body === null) return depth > 0 ? null : `脚本内容无法确认：${script.value}（先 cd 到该目录或用绝对路径）`;
         return scanScriptBody(body, state, depth);
       }
       return null;

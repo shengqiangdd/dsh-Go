@@ -98,7 +98,7 @@ class PhoneAndroidShellTest {
 
     @Test fun timeoutRequiresAnActualIntegerWithinTheInclusiveRange() {
         for (timeout in listOf(null, true, "100", "[100]", " 100 ", 100.0, 100.5,
-                Double.NaN, Double.POSITIVE_INFINITY, 99, 60_001, -1, 0, Long.MAX_VALUE))
+                Double.NaN, Double.POSITIVE_INFINITY, 99, 300_001, -1, 0, Long.MAX_VALUE))
             assertNull("must reject timeout=$timeout", parse("id", mapOf("timeout_ms" to timeout)))
     }
 

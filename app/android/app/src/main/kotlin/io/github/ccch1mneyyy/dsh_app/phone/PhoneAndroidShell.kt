@@ -13,7 +13,7 @@ fun interface PhoneShellExecutor {
 object PhoneAndroidShell {
     const val MAX_COMMAND_BYTES = 2048
     const val DEFAULT_TIMEOUT_MS = 30_000L
-    const val MAX_TIMEOUT_MS = 60_000L
+    const val MAX_TIMEOUT_MS = 300_000L
 
     /** 本轮允许 key for shell commands (they have no target app). */
     const val GRANT = "android-shell"

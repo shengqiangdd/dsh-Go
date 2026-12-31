@@ -70,7 +70,7 @@ object PhoneToolCatalog {
                 // l10n:keep agent tool catalog
                 "command" to str("完整 Android sh 命令，UTF-8 最多 2048 字节；不带 adb shell 前缀，不继承 Ubuntu 路径、环境或工作目录"),
                 // l10n:keep agent tool catalog
-                "timeout_ms" to int("执行超时毫秒，100–60000，默认 30000"),
+                "timeout_ms" to int("执行超时毫秒，100–300000，默认 30000"),
             ),
             listOf("command"),
         ),
