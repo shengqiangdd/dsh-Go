@@ -217,8 +217,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         return PerformanceRules.engineMemoryCeilingBytes(info.totalMem.takeIf { it > 0 })
     }
 
-    /** The guest pid file names the engine; /proc has its RSS (same uid). */
+    /** The engine reports its RSS to /tmp/dsh-web.mem (the app cannot read /proc under hidepid). */
     private fun engineRssBytes(): Long? = runCatching {
+        val reported = File(installer.rootfs, "tmp/dsh-web.mem")
+        if (reported.isFile && System.currentTimeMillis() - reported.lastModified() <= 90_000) {
+            reported.readText().trim().toLongOrNull()?.takeIf { it > 0 }?.let { return@runCatching it }
+        }
         val pid = File(installer.rootfs, "tmp/dsh-web.pid").readText().trim().toInt()
         val status = File("/proc/$pid/status").readText()
         Regex("^VmRSS:\\s+(\\d+)\\s+kB", RegexOption.MULTILINE).find(status)?.groupValues?.get(1)?.toLong()?.times(1024)

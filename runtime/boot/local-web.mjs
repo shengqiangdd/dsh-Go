@@ -1,7 +1,7 @@
 // All local launch modes prepare the same profile before the CLI reads its bundles.
 // Keep this outside the optional boot cache: a failed profile write must fail startup.
 import './boot-cache.mjs';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
@@ -95,3 +95,11 @@ if (name === 'web') {
     await withFileLock(homePatch, () => migratePatchFile(homePatch));
   }
 }
+
+// Android hides /proc of another uid (hidepid), so the app cannot read this process's RSS.
+// Report it to a guest file the app can read; the app restarts an engine that grew too large.
+const reportRss = () => {
+  try { writeFileSync('/tmp/dsh-web.mem', String(process.memoryUsage().rss)); } catch {}
+};
+reportRss();
+setInterval(reportRss, 30_000).unref();
