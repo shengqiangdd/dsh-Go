@@ -10,7 +10,9 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
+import java.util.concurrent.atomic.AtomicLong
 import android.os.Process
+import android.os.SystemClock
 
 /**
  * The Shizuku UserService entry: Shizuku instantiates this class (shell or root uid) and
@@ -76,6 +78,10 @@ class PrivilegedDisplayService(context: Context) : IPrivilegedDisplay.Stub() {
  * the app can look up. One privileged engine, two transports.
  */
 object PrivilegedDisplayMain {
+    /** An idle helper is a full app_process (~190 MB); exit so the next phone action reconnects. */
+    private const val IDLE_EXIT_MS = 10 * 60_000L
+    private val lastActivity = AtomicLong(SystemClock.elapsedRealtime())
+
     @JvmStatic
     @SuppressLint("PrivateApi")
     fun main(args: Array<String>) {
@@ -88,6 +94,12 @@ object PrivilegedDisplayMain {
         val worker = Thread({ serve(core) }, "dsh-vdisplay")
         worker.isDaemon = true
         worker.start()
+        Thread({
+            while (true) {
+                Thread.sleep(30_000)
+                if (SystemClock.elapsedRealtime() - lastActivity.get() >= IDLE_EXIT_MS) Process.killProcess(Process.myPid())
+            }
+        }, "dsh-vdisplay-idle").apply { isDaemon = true; start() }
         runCatching { Looper.loop() }
         runCatching { core.handle(Bundle().apply { putString(Proto.OP, Proto.OP_DESTROY) }) }
     }
@@ -101,6 +113,7 @@ object PrivilegedDisplayMain {
             var businessSeen = false
             while (true) {
                 val frame = Frames.read(input) ?: break
+                lastActivity.set(SystemClock.elapsedRealtime())
                 val request = Bundles.unmarshal(frame)
                 val optIn = MuxProtocol.isOptIn(request, core.peerInstance)
                 if (optIn) {
@@ -135,7 +148,7 @@ object PrivilegedDisplayMain {
         FramedMuxServer(input, output,
             decode = { bytes -> MuxProtocol.unwrap(Bundles.unmarshal(bytes), peer).let {
                 FramedMuxServer.Request(it.id, it.value, MuxProtocol.global(it.value))
-            } }, handle = core::handle,
+            } }, handle = { request -> lastActivity.set(SystemClock.elapsedRealtime()); core.handle(request) },
             encode = { id, value -> Bundles.marshal(MuxProtocol.wrap(value, peer, id)) },
             terminal = MuxProtocol::destroyed,
             abort = { Process.killProcess(Process.myPid()) }).run()

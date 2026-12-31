@@ -7,10 +7,12 @@ import android.os.IBinder
 import android.os.IInterface
 import android.os.Parcel
 import android.os.Process
+import android.os.SystemClock
 import io.github.ccch1mneyyy.dsh_app.phone.background.Bundles
 import java.io.FileDescriptor
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.system.exitProcess
 
 internal class ShellHost(classpath: String) {
@@ -93,14 +95,25 @@ class AndroidShellService(context: Context) : IAndroidShell.Stub() {
 /** Self-ADB stdin/stdout control channel; EOF is an owned-process cancellation, not detachment. */
 @androidx.annotation.Keep
 object AndroidShellMain {
+    /** An idle helper is a full app_process (~170 MB); exit so the next command reconnects. */
+    private const val IDLE_EXIT_MS = 10 * 60_000L
+
     @JvmStatic
     fun main(args: Array<String>) {
         val host = ShellHost(System.getenv("CLASSPATH") ?: System.getProperty("java.class.path"))
         val output = FileOutputStream(FileDescriptor.out)
+        val lastActivity = AtomicLong(SystemClock.elapsedRealtime())
+        Thread({
+            while (true) {
+                Thread.sleep(30_000)
+                if (SystemClock.elapsedRealtime() - lastActivity.get() >= IDLE_EXIT_MS) Process.killProcess(Process.myPid())
+            }
+        }, "dsh-shell-idle").apply { isDaemon = true; start() }
         try {
             output.write(ShellWire.magic); output.flush()
             while (true) {
                 val bytes = ShellWire.read(System.`in`) ?: break
+                lastActivity.set(SystemClock.elapsedRealtime())
                 val request = Bundles.unmarshal(bytes)
                 ShellWire.write(output, Bundles.marshal(host.handle(request)))
                 if (request.getString("op") == "destroy") break
