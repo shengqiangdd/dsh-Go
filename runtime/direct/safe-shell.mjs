@@ -603,6 +603,17 @@ function scanShellImpl(script, state, depth) {
       }
     }
     const expanded = words.map(w => expandWord(w, state));
+    // for NAME in a b; do ...; done: bind the loop variable to a static value so the body's
+    // checks see real operands. Only words that are already clearly relative paths are bound.
+    if (expanded.length >= 3 && expanded[0].value === 'for' && expanded[2].value === 'in') {
+      const name = expanded[1].value;
+      const values = expanded.slice(3);
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+        if (values.length && values.every(v => !v.dynamic && !v.glob && isClearlyRelativeSafe(v.value))) state.vars.set(name, values[0].value);
+        else state.vars.delete(name);
+        return null;
+      }
+    }
     const envSplit = scanEnvSplitStrings(expanded, state, depth);
     if (envSplit) return envSplit;
     for (const redirect of redirects) {

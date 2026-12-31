@@ -164,6 +164,7 @@ class DshProcess(
         pidFile.delete() // also removes a stale/dangling symlink; never reuse a previous run's PID
         check(!java.nio.file.Files.exists(pidFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) { "cannot remove stale runtime pid file" }
         port = pickPort()
+        linkRuntimeLogs()
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
         if (cleanup.canPruneTemp) {
             val reclaimed = ProotTempFiles.prune(tmp) { pid -> processReader.uid(pid) == null }
@@ -544,6 +545,21 @@ class DshProcess(
         val current = RuntimeProcessOwnership.stat(File("/proc/${record.pid}/stat").readText())
         if (current?.second == record.started && Os.stat("/proc/${record.pid}").st_uid == AndroidProcess.myUid()) {
             Os.kill(record.pid, value)
+        }
+    }
+
+    /** The guest reads the app's runtime log in place: hard-link the same file under /var/log/dsh-app. */
+    private fun linkRuntimeLogs() {
+        runCatching {
+            val dir = File(rootfs, "var/log/dsh-app").apply { mkdirs() }
+            val logs = File(context.filesDir, "runtime/logs")
+            for (name in listOf("dsh.log", "failure-latest.log")) {
+                val src = File(logs, name)
+                if (!src.isFile) continue
+                val dst = File(dir, name)
+                if (dst.exists() && !Files.isSameFile(dst.toPath(), src.toPath())) dst.delete()
+                if (!dst.exists()) Files.createLink(dst.toPath(), src.toPath())
+            }
         }
     }
 
