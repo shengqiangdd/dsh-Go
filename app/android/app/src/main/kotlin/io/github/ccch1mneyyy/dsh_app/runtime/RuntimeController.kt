@@ -156,6 +156,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     /** A long session grows the engine's heap until Android kills the app. Restart an idle engine
      *  past its RSS ceiling: sessions live on disk, and a turn in flight keeps it alive. */
+    @Volatile private var lastMemoryRestartAt = 0L
+
     private val memoryGuard = object : Runnable {
         override fun run() {
             if (phase != Phase.RUNNING || resetting) return
@@ -165,6 +167,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     main.postDelayed(this, MEMORY_GUARD_MS)
                     return
                 }
+                if (SystemClock.elapsedRealtime() - lastMemoryRestartAt < MEMORY_RESTART_MIN_MS) {
+                    main.postDelayed(this, MEMORY_GUARD_MS)
+                    return
+                }
+                lastMemoryRestartAt = SystemClock.elapsedRealtime()
                 log("[dsh-app] engine memory ${rss / MIB} MB is over the ${memoryCeilingBytes() / MIB} MB ceiling; restarting", "system")
                 restartForMemory()
                 return
@@ -1927,6 +1934,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     companion object {
         private const val PREFS = "dsh_runtime"
         private const val MEMORY_GUARD_MS = 60_000L
+        private const val MEMORY_RESTART_MIN_MS = 10 * 60_000L
         private const val MIB = 1024L * 1024
         private const val K_SAFE_STATE = "safeState"
         private const val K_SAFE_REASON = "safeReason"

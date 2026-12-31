@@ -97,10 +97,11 @@ object PerformanceRules {
         return (quarter / 128 * 128).coerceIn(512, 1024).toInt()
     }
 
-    /** Engine RSS ceiling; past it Android's memory pressure starts killing the whole app. */
+    /** Engine RSS ceiling; past it Android's memory pressure starts killing the whole app.
+     *  A loaded long session already takes ~700 MB, so the ceiling must leave room to grow. */
     fun engineMemoryCeilingBytes(memoryBytes: Long?): Long {
-        if (memoryBytes == null || memoryBytes <= 0) return 768L * MIB
-        return (memoryBytes / 20).coerceIn(384L * MIB, 1024L * MIB)
+        if (memoryBytes == null || memoryBytes <= 0) return 1024L * MIB
+        return (memoryBytes / 12).coerceIn(512L * MIB, 1536L * MIB)
     }
 
     /** Keep libuv's default ceiling of four; a light profile allows at most two workers. */

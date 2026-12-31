@@ -67,10 +67,10 @@ class PerformanceRulesTest {
     }
 
     @Test fun engineMemoryCeilingScalesWithRamAndStaysBounded() {
-        assertEquals(768L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(null))
-        assertEquals(384L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(1024L * PerformanceRules.MIB))
-        assertEquals(15107L * PerformanceRules.MIB / 20, PerformanceRules.engineMemoryCeilingBytes(15107L * PerformanceRules.MIB))
-        assertEquals(1024L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(64L * 1024 * PerformanceRules.MIB))
+        assertEquals(1024L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(null))
+        assertEquals(512L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(1024L * PerformanceRules.MIB))
+        assertEquals(15107L * PerformanceRules.MIB / 12, PerformanceRules.engineMemoryCeilingBytes(15107L * PerformanceRules.MIB))
+        assertEquals(1536L * PerformanceRules.MIB, PerformanceRules.engineMemoryCeilingBytes(64L * 1024 * PerformanceRules.MIB))
     }
 
     @Test fun poolDoesNotExceedAvailableCpusOrTheProfileBudget() {
