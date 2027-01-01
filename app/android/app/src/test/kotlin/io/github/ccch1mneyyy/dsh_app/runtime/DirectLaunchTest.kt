@@ -26,10 +26,10 @@ class DirectLaunchTest {
     }
 
     @Test fun prootNodeKeepsItsFlagsAndImportsTheDnsResolver() {
-        assertEquals("--dns-result-order=ipv4first --max-old-space-size=1536 --import=/opt/dsh-go/direct/proot-dns.mjs",
-            DirectLaunch.prootNodeOptions("--dns-result-order=ipv4first --max-old-space-size=1536"))
-        assertEquals("--import=/opt/dsh-go/direct/proot-dns.mjs", DirectLaunch.prootNodeOptions(""))
-        assertEquals("--import=/opt/dsh-go/direct/proot-dns.mjs", DirectLaunch.prootNodeOptions(null))
+        assertEquals("--dns-result-order=ipv4first --max-old-space-size=1536 --import=/opt/dsh-go/direct/guest-preload.mjs",
+            DirectLaunch.rootNodeOptions("--dns-result-order=ipv4first --max-old-space-size=1536"))
+        assertEquals("--import=/opt/dsh-go/direct/guest-preload.mjs", DirectLaunch.rootNodeOptions(""))
+        assertEquals("--import=/opt/dsh-go/direct/guest-preload.mjs", DirectLaunch.rootNodeOptions(null))
     }
 
     @Test fun bothAbisUseRootfsLoaders() {

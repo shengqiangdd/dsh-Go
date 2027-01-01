@@ -301,7 +301,7 @@ test('the live directory watcher observes atomic replacement and recovers after 
 });
 
 test('the PRoot DNS import never stops Node, whether or not its resolver starts', () => {
-  const glue = fileURLToPath(new URL('../../direct/proot-dns.mjs', import.meta.url));
+  const glue = fileURLToPath(new URL('../../direct/guest-preload.mjs', import.meta.url));
   const result = spawnSync(process.execPath, ['--import', glue, '-e', 'console.log("main")'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, 'main\n');

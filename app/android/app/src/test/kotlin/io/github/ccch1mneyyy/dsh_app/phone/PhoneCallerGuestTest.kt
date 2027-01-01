@@ -93,7 +93,7 @@ class PhoneCallerGuestTest {
 
     @Test fun writeFilesSkipsUnchangedFilesAndPatchStripsProotDnsForRelay() {
         assertTrue(PhoneGuest.PATCH_YAML.contains("NODE_OPTIONS: !!js"))
-        assertTrue(PhoneGuest.PATCH_YAML.contains("proot-dns.mjs"))
+        assertTrue(PhoneGuest.PATCH_YAML.contains("guest-preload.mjs"))
         val root = Files.createTempDirectory("phone-guest-unchanged").toFile()
         try {
             PhoneGuest.writeFiles(root, "export const v = 1;")

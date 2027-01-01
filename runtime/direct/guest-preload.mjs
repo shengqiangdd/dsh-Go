@@ -1,12 +1,12 @@
-// PRoot launches import this through NODE_OPTIONS. There Node resolves names
-// through glibc, which sends A and AAAA on one socket: a network that refuses
-// AAAA fails both (#152). Use Direct's per-family resolver instead. If it
-// cannot start (no usable resolv.conf), keep the native lookup: this must never
-// stop a Node process from running.
+// Root launches (kernel chroot or PRoot) import this through NODE_OPTIONS. There
+// Node resolves names through glibc, which sends A and AAAA on one socket: a
+// network that refuses AAAA fails both (#152). Use Direct's per-family resolver
+// instead. If it cannot start (no usable resolv.conf), keep the native lookup:
+// this must never stop a Node process from running.
 //
 // The same preload installs the static shell guard used by Direct launches.
-// PRoot runs the engine as a real guest root; the guard keeps a mistaken
-// child_process call from deleting /sdcard or another protected root.
+// A root launch runs the engine as a real guest root; the guard keeps a
+// mistaken child_process call from deleting /sdcard or another protected root.
 import cp from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { installLookup } from './dns.mjs';
@@ -15,7 +15,7 @@ import { argvSafetyError, assertShellSafe, learnedAllow, noteBlockedCommand } fr
 try {
   installLookup({ resolvConf: '/etc/resolv.conf', hostsFile: '/etc/hosts' });
 } catch {
-  console.error('[dsh-app] proot DNS initialization failed; native lookup retained');
+  console.error('[dsh-app] guest preload DNS initialization failed; native lookup retained');
 }
 
 const danger = (reason) => {
@@ -77,5 +77,5 @@ function installShellGuard() {
 try {
   installShellGuard();
 } catch {
-  console.error('[dsh-app] proot shell guard initialization failed; native child_process retained');
+  console.error('[dsh-app] guest preload shell guard initialization failed; native child_process retained');
 }

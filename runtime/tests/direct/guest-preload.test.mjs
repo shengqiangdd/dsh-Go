@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import cp from 'node:child_process';
-import '../../direct/proot-dns.mjs';
+import '../../direct/guest-preload.mjs';
 
 test('proot preload installs the static shell guard', () => {
   assert.throws(

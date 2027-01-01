@@ -148,7 +148,7 @@ class DshProcess(
             }
         }
         launchDiagnostics.selected(if (chroot) "chroot" else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
-        if (root && (directEngine || tawcEngine)) listener.onLog("[dsh-app] root runtime: direct/tawcroot launch is paused while root is on; PRoot keeps kernel uid 0", "system")
+        if (root && (directEngine || tawcEngine)) listener.onLog("[dsh-app] root runtime: direct/tawcroot launch is paused while root is on", "system")
         // A root run writes as uid 0, which the app UID cannot write. Hand the trees back
         // before anything reuses them, including this start. A non-root start must also
         // reap a root engine left by a crash: the app-UID scan above cannot see it.
@@ -168,8 +168,8 @@ class DshProcess(
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
         if (cleanup.canPruneTemp) {
             val reclaimed = ProotTempFiles.prune(tmp) { pid -> processReader.uid(pid) == null }
-            if (reclaimed.removed > 0) listener.onLog("[dsh-app] reclaimed ${reclaimed.removed} stale proot temporary directories", "system")
-            if (reclaimed.incomplete) listener.onLog("[dsh-app] proot temporary cleanup incomplete; retained entries for a later start", "system")
+            if (reclaimed.removed > 0) listener.onLog("[dsh-app] reclaimed ${reclaimed.removed} stale runtime temporary directories", "system")
+            if (reclaimed.incomplete) listener.onLog("[dsh-app] runtime temporary cleanup incomplete; retained entries for a later start", "system")
         }
         val vars = mapOf(
             "{NATIVE_LIB_DIR}" to context.applicationInfo.nativeLibraryDir,
@@ -185,7 +185,7 @@ class DshProcess(
         val allBinds = binds.filterNot { expand(it) == sameBind }.distinct()
         // PRoot's Node resolves through glibc, which fails A with a refused AAAA (#152): add Direct's resolver.
         val effectiveGuestEnv = guestEnv + ("DSH_GO_RUNTIME_ROOT" to rootfs.canonicalPath) +
-            listOfNotNull(if (direct) null else "NODE_OPTIONS" to DirectLaunch.prootNodeOptions(guestEnv["NODE_OPTIONS"]))
+            listOfNotNull(if (direct) null else "NODE_OPTIONS" to DirectLaunch.rootNodeOptions(guestEnv["NODE_OPTIONS"]))
         var guestEnvPlaced = false
         check(manifest.launchArgv.isNotEmpty()) { "runtime manifest has no launch.argv" }
         var bindsPlaced = false
