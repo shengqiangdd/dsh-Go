@@ -1001,6 +1001,11 @@ function learnFromBlock(command, cwd, reason) {
   return false;
 }
 
+/** True when a learned allow rule covers this exact command text. */
+export function learnedAllow(command) {
+  return typeof command === 'string' && allowedByRule(command.trim());
+}
+
 export function shellSafetyError(command, cwd = null) {
   if (typeof command !== 'string') return null;
   const trimmed = command.trim();
@@ -1053,6 +1058,12 @@ export function argvSafetyError(file, args = []) {
   const name = basename(argv[index]).toLowerCase();
   if (!ARGV_DANGEROUS.has(name)) return null;
   return scanShellImpl(argv.slice(index).map(quoteArg).join(' '), { cwd: null, vars: new Map() }, 0);
+}
+
+/** Record an argv-path block (child_process without `shell`), so repeated blocks can be learned. */
+export function noteBlockedCommand(command, cwd, reason) {
+  if (typeof command !== 'string') return false;
+  return learnFromBlock(command.trim(), cwd, reason);
 }
 
 export function assertShellSafe(command, cwd = null) {

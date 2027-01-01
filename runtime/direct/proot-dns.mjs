@@ -10,7 +10,7 @@
 import cp from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { installLookup } from './dns.mjs';
-import { argvSafetyError, assertShellSafe } from './safe-shell.mjs';
+import { argvSafetyError, assertShellSafe, learnedAllow, noteBlockedCommand } from './safe-shell.mjs';
 
 try {
   installLookup({ resolvConf: '/etc/resolv.conf', hostsFile: '/etc/hosts' });
@@ -27,8 +27,13 @@ const danger = (reason) => {
 function checkInvocation(file, args, options) {
   if (typeof file !== 'string' || !file) return;
   const argv = Array.isArray(args) ? args : [];
+  const text = argv.length ? [file, ...argv].join(' ') : String(file);
+  if (learnedAllow(text)) return;
   const reason = argvSafetyError(file, argv);
-  if (reason) throw danger(reason);
+  if (reason) {
+    noteBlockedCommand(text, null, reason);
+    throw danger(reason);
+  }
   if (options?.shell) {
     const commandText = argv.length ? [file, ...argv].join(' ') : String(file);
     assertShellSafe(commandText);
