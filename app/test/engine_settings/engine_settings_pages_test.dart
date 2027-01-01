@@ -391,6 +391,36 @@ void main() {
     ]);
   });
 
+  testWidgets('a plugin provider registered on the Host is picked by its own id', (tester) async {
+    final fake = FakeSettingsHost()
+      ..namespaces['web']!.user = {'searchProvider': 'deepseek-official'}
+      ..webProviders = {
+        'search': [
+          {'id': 'deepseek-search-api', 'title': 'DeepSeek Search API'},
+          {'id': 'web-research', 'title': '网页研究 · 多引擎'},
+        ],
+        'fetch': [
+          {'id': 'http', 'title': 'Direct fetch'},
+          {'id': 'web-research', 'title': '网页研究 · 正文提取'},
+        ],
+      };
+    await open(tester, const WebSearchSettingsPage(), fake: fake);
+    await flush(tester);
+    expect(find.text('DeepSeek 服务端搜索'), findsOneWidget);
+    await tester.tap(find.text('搜索提供方'));
+    await settle(tester);
+    expect(find.text('网页研究 · 多引擎'), findsOneWidget);
+    await tester.tap(find.text('网页研究 · 多引擎'));
+    await flush(tester);
+    expect(lastOps(), [
+      {
+        'op': 'set',
+        'path': ['searchProvider'],
+        'value': 'web-research',
+      },
+    ]);
+  });
+
   testWidgets('subagent models: on needs a first model, the last one stays', (tester) async {
     await open(tester, const SubagentSettingsPage());
     expect(find.text('DeepSeek-V4-Pro'), findsNothing);

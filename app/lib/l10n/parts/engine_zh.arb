@@ -731,5 +731,10 @@
   "enginePersonaSuffix": "人设后缀",
   "enginePersonaFooter": "加在系统提示词的最前和最后，下一轮对话生效。可以用双花括号引用变量，变量名写错这一轮会失败。",
   "engineActionCards": "个性化推荐",
-  "engineActionCardsHint": "回答下方给出推荐卡片"
+  "engineActionCardsHint": "回答下方给出推荐卡片",
+  "engineSearchProviderSearch": "搜索提供方",
+  "engineSearchProviderFetch": "获取提供方",
+  "engineSearchProviderServer": "DeepSeek 服务端搜索",
+  "engineSearchProviderDirect": "本机直接获取",
+  "engineSearchProviderAuto": "自动选择"
 }

@@ -379,5 +379,10 @@
   "enginePersonaSuffix": "ペルソナ接尾辞",
   "enginePersonaFooter": "システムプロンプトの先頭と末尾に追加され、次のターンから反映されます。二重中括弧で変数を参照できますが、変数名を誤るとそのターンは失敗します。",
   "engineActionCards": "パーソナライズおすすめ",
-  "engineActionCardsHint": "回答の下におすすめカードを表示します"
+  "engineActionCardsHint": "回答の下におすすめカードを表示します",
+  "engineSearchProviderSearch": "検索プロバイダー",
+  "engineSearchProviderFetch": "取得プロバイダー",
+  "engineSearchProviderServer": "DeepSeek サーバー側検索",
+  "engineSearchProviderDirect": "直接取得",
+  "engineSearchProviderAuto": "自動選択"
 }

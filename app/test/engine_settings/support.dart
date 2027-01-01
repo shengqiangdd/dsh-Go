@@ -211,6 +211,10 @@ class FakeSettingsHost extends DshCarrier {
   /// `pluginManager/listBundles` fails (the plugin list can't be read).
   bool failListBundles = false;
 
+  /// `web/listProviders`: the providers the Host has registered. Null answers as
+  /// a Host without that Remote, so only the built-in ids stay selectable.
+  Map<String, Object?>? webProviders;
+
   /// Calls in order (endpoint, args).
   final List<(String, Map<String, Object?>)> calls = [];
 
@@ -339,6 +343,9 @@ class FakeSettingsHost extends DshCarrier {
         return bundles;
       case 'pluginManager/listPlugins':
         return const <Object?>[];
+      case 'web/listProviders':
+        if (webProviders == null) throw const DshRemoteException('gateway/method-not-found', 'no web providers');
+        return webProviders;
     }
     throw DshRemoteException('gateway/method-not-found', 'no handler for $endpoint');
   }

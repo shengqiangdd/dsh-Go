@@ -33,6 +33,8 @@ export 'package:dsh_client/dsh_client.dart'
         SchemaNode,
         SettingsNamespaceView,
         SettingsOp,
+        WebProviderInfo,
+        WebProviderList,
         jsonEquals,
         lookupPath;
 
@@ -1190,6 +1192,27 @@ class InventorySnapshot {
   /// Rows of each preset's composition, by preset id.
   final Map<String, List<InventoryItem>> presets;
 }
+
+/// `web/listProviders` of the active host: the search and fetch providers it
+/// has registered — its own and those of installed plugins. Null while not
+/// connected. A provider picker offers these ids, so a plugin provider shows up
+/// here without the app knowing its name.
+final webProvidersProvider = FutureProvider.autoDispose<WebProviderList?>((ref) async {
+  final conn = ref.watch(activeConnectionProvider.select((c) => c.value));
+  if (conn == null) return null;
+  final client = conn.client;
+  final sub = client.pluginManagerEvents.listen((event) {
+    if (event is PluginManagerChangedEvent) ref.invalidateSelf();
+  });
+  final ready = client.hostEvents.listen((event) {
+    if (event is HostReadyEvent) ref.invalidateSelf();
+  });
+  ref.onDispose(() {
+    unawaited(sub.cancel());
+    unawaited(ready.cancel());
+  });
+  return client.webListProviders();
+}, retry: (_, _) => null);
 
 /// `pluginInventory/list` of the active host (`pluginManager/listPlugins`
 /// where the relay does not let it through), joined with the bundle list;
