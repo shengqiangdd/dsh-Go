@@ -4,6 +4,7 @@
 // nested shells/find/xargs before child_process can launch them.
 
 import fs from 'node:fs';
+import { dirname } from 'node:path';
 
 const MAX_DEPTH = 8;
 const PROTECTED_LABEL = '删除受保护目录';
@@ -960,12 +961,12 @@ export function scanShell(script, state = { cwd: null, vars: new Map() }, depth 
 // command is a likely false positive, so it is promoted to an exact allow rule.
 const ALLOW_FILE = process.env.DSH_SAFE_SHELL_ALLOW || '/root/.dsh/safe-shell/allow.json';
 const BLOCK_LOG = process.env.DSH_SAFE_SHELL_BLOCKS || '/root/.dsh/safe-shell/blocks.jsonl';
-const LEARNABLE = /无法静态确认|动态命令|脚本内容无法确认|通过管道或标准输入执行嵌套 shell/;
+const LEARNABLE = /通过嵌套 shell 执行动态命令|脚本内容无法确认|脚本路径无法静态确认|文件变动目标无法静态确认|通过管道或标准输入执行嵌套 shell/;
 const LEARN_AFTER = 2;
 
 function allowRules() {
   try {
-    const value = JSON.parse(readFileSync(ALLOW_FILE, 'utf8'));
+    const value = JSON.parse(fs.readFileSync(ALLOW_FILE, 'utf8'));
     return Array.isArray(value) ? value : [];
   } catch { return []; }
 }
@@ -980,20 +981,20 @@ function allowedByRule(command) {
 
 function learnFromBlock(command, cwd, reason) {
   try {
-    mkdirSync(dirname(BLOCK_LOG), { recursive: true });
+    fs.mkdirSync(dirname(BLOCK_LOG), { recursive: true });
     let count = 0;
     try {
-      for (const line of readFileSync(BLOCK_LOG, 'utf8').split('\n')) {
+      for (const line of fs.readFileSync(BLOCK_LOG, 'utf8').split('\n')) {
         if (!line) continue;
         try { if (JSON.parse(line).command === command) count++; } catch {}
       }
     } catch {}
-    appendFileSync(BLOCK_LOG, JSON.stringify({ at: Date.now(), cwd, command: command.slice(0, 4000), reason }) + '\n');
+    fs.appendFileSync(BLOCK_LOG, JSON.stringify({ at: Date.now(), cwd, command: command.slice(0, 4000), reason }) + '\n');
     if (LEARNABLE.test(reason) && count >= LEARN_AFTER && !allowedByRule(command)) {
       const rules = allowRules();
       rules.push({ kind: 'exact', text: command, reason, at: Date.now() });
-      mkdirSync(dirname(ALLOW_FILE), { recursive: true });
-      writeFileSync(ALLOW_FILE, JSON.stringify(rules, null, 1) + '\n');
+      fs.mkdirSync(dirname(ALLOW_FILE), { recursive: true });
+      fs.writeFileSync(ALLOW_FILE, JSON.stringify(rules, null, 1) + '\n');
       return true;
     }
   } catch {}
