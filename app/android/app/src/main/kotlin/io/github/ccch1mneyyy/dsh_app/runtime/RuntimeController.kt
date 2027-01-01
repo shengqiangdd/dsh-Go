@@ -211,6 +211,16 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         }
     }
 
+    /** The system is short of memory: restart an idle engine now instead of waiting for the ceiling. */
+    internal fun noteMemoryPressure() {
+        if (phase != Phase.RUNNING || resetting) return
+        if (AndroidBackgroundProtection.peek()?.isTurnRunning == true) return
+        if (SystemClock.elapsedRealtime() - lastMemoryRestartAt < MEMORY_RESTART_MIN_MS) return
+        lastMemoryRestartAt = SystemClock.elapsedRealtime()
+        log("[dsh-app] system memory pressure; restarting the idle engine to release memory", "system")
+        restartForMemory()
+    }
+
     private fun memoryCeilingBytes(): Long {
         val info = ActivityManager.MemoryInfo()
         runCatching { (app.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.getMemoryInfo(info) }
