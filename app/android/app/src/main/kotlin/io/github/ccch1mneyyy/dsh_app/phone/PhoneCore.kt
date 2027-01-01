@@ -188,7 +188,6 @@ class PhoneCore(
         internal val replayDriver: PhoneDriver? = null,
         private val replayApp: PhoneAppIdentity? = null,
         private val plannedApps: Set<PhoneAppIdentity> = emptySet(),
-        private val backgroundPlanOpen: Boolean = false,
         internal val runtimePlan: PhonePlan? = null,
         internal val runtimeOpens: Map<PlanAction.Open, Either<RuntimeDispatch, PreparedCall>> = emptyMap(),
         internal val planCompletion: PlanCallCompletion? = null,
@@ -196,7 +195,6 @@ class PhoneCore(
         // Only Sessions reads/writes acquisition under its registry lock; never a Core-wide grant.
         // Set only by a local user takeover, after binding the exact active Tasks owner.
         internal var userTakeover: (() -> String)? = null
-        internal var borrowedMainForBackgroundOpen = false
         internal var operatorWriteRetry: OperatorWriteRetry? = null
         internal var operatorObservationOnly = false
         @Volatile internal var backgroundOpenConfirmed = false
@@ -204,11 +202,8 @@ class PhoneCore(
         @Volatile internal var planPreflightRejected = false
         val knownApp: PhoneAppIdentity? get() = (launch?.target as? SystemTarget.Known)?.app?.identity ?: replayApp
         val knownApps: Set<PhoneAppIdentity> get() = plannedApps + listOfNotNull(knownApp)
-        val borrowsMainForBackgroundOpen: Boolean get() =
-            (name == PhoneToolCatalog.OPEN && args.bool("background") == true) || backgroundPlanOpen
-        // A MAIN observation has no trustworthy window UID. BG open only queries the
-        // selected package on MAIN before moving it; its actual target is checked by T1a.
-        val unknownApp: Boolean get() = PhoneScreen.MAIN in screens && !borrowsMainForBackgroundOpen
+        // A MAIN observation has no trustworthy window UID.
+        val unknownApp: Boolean get() = PhoneScreen.MAIN in screens
         internal fun closePlan(outcome: PlanOutcome = PlanOutcome.STOPPED, warnings: List<String> = runtimePlan?.warnings.orEmpty()) {
             planCompletion?.closeOnce(PhonePlanResult(outcome, stoppedAt = 1, warnings = warnings))
         }
@@ -803,9 +798,9 @@ class PhoneCore(
         return PhonePlan(listOf(PlanStep(action)), which)
     }
 
-    private fun planScreens(plan: PhonePlan): List<PhoneScreen> =
-        if (plan.screen == PhoneScreen.BACKGROUND && plan.steps.any { it.action is PlanAction.Open })
-            listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND) else listOf(plan.screen)
+    // A plan stays on its own screen: the background screen never needs MAIN, so another
+    // conversation keeps the main screen while this plan runs.
+    private fun planScreens(plan: PhonePlan): List<PhoneScreen> = listOf(plan.screen)
 
     private fun openArgs(action: PlanAction.Open, screen: PhoneScreen): Args = Args(buildMap {
         when (val target = action.target) {
@@ -1786,7 +1781,6 @@ class PhoneCore(
             }
             val apps = opens.values.mapNotNull { (it as? Either.Right)?.value?.knownApp }.toSet()
             return Either.Right(PreparedCall(name, a, owner, planScreens(plan), plannedApps = apps,
-                backgroundPlanOpen = plan.screen == PhoneScreen.BACKGROUND && opens.isNotEmpty(),
                 runtimePlan = plan, runtimeOpens = opens, planCompletion = completion))
         }
         val screens = when (val route = requiredScreens(name, a)) {
@@ -2222,8 +2216,9 @@ class PhoneCore(
         return when (name) {
             PhoneToolCatalog.APPS, PhoneToolCatalog.NOTIFY, PhoneToolCatalog.CLIPBOARD,
             PhoneToolCatalog.CALENDAR_LIST -> Either.Right(emptyList())
+            // A background open stays on the background screen: another conversation may hold MAIN.
             PhoneToolCatalog.OPEN -> Either.Right(if (a.bool("background") == true)
-                listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND) else listOf(PhoneScreen.MAIN))
+                listOf(PhoneScreen.BACKGROUND) else listOf(PhoneScreen.MAIN))
             PhoneToolCatalog.SCREEN -> Either.Right(listOf(if (a.bool("background") == true) PhoneScreen.BACKGROUND else PhoneScreen.MAIN))
             // Arbitrary system commands take the main/global unknown-app lease, without reading a screen.
             PhoneToolCatalog.INTENT -> Either.Right(listOf(PhoneScreen.MAIN))

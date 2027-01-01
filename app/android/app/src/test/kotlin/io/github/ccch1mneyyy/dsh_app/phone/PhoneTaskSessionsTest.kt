@@ -1515,103 +1515,66 @@ class PhoneTaskSessionsTest {
         } finally { end("A"); end("C"); end("B") }
     }
 
-    @Test fun compoundOpenOwnsBothScreensBeforeItsDriverRuns() {
+    @Test fun backgroundOpenHoldsOnlyTheBackgroundScreenSoMainStaysFree() {
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        val mainWait = CountDownLatch(1); val backgroundWait = CountDownLatch(1)
         confirm = { Decision.ALLOW_ONCE }
         open = { entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)); ActionResult(true, "opened") }
         val opening = pool.submit<ToolOutput> { openBackground("owner") }
         try {
             assertTrue(entered.await(5, TimeUnit.SECONDS))
-            changed = {
-                sessions.snapshot().forEach {
-                    if (it["sessionId"] == "main" && it["waitingForScreen"] == "main") mainWait.countDown()
-                    if (it["sessionId"] == "background" && it["waitingForScreen"] == "background") backgroundWait.countDown()
-                }
-            }
+            // Another conversation waits on the shared app identity, not on the MAIN slot:
+            // the background open never took the main screen lease.
+            val mainWait = CountDownLatch(1)
+            changed = { if (sessions.snapshot().any { it["sessionId"] == "main" && it["waitingForApp"] != null }) mainWait.countDown() }
             val main = pool.submit<ToolOutput> { screen("main") }
-            val background = pool.submit<ToolOutput> { screen("background", background = true) }
             assertTrue(mainWait.await(5, TimeUnit.SECONDS))
-            assertTrue(backgroundWait.await(5, TimeUnit.SECONDS))
+            val view = sessions.snapshot().single { it["sessionId"] == "main" }
+            assertNull(view["waitingForScreen"])
+            assertEquals(mapOf("kind" to "unknown"), view["waitingForApp"])
             release.countDown()
             assertFalse(opening.get(5, TimeUnit.SECONDS).isError)
             end("owner")
             assertFalse(main.get(5, TimeUnit.SECONDS).isError)
-            assertFalse(background.get(5, TimeUnit.SECONDS).isError)
-        } finally { release.countDown(); end("owner"); end("main"); end("background") }
+        } finally { release.countDown(); end("owner"); end("main") }
     }
 
-    @Test fun changingBlockerDoesNotRestartTheCompoundThirtySecondBudget() {
+    @Test fun backgroundOpenWaitsForTheBackgroundSlotOnly() {
         assertFalse(screen("main").isError)
         assertFalse(screen("background", background = true).isError)
+        confirm = { Decision.ALLOW_ONCE }
+        open = { ActionResult(true, "opened") }
         val waiting = CountDownLatch(1)
-        changed = { if (sessions.snapshot().any { it["sessionId"] == "open" && it["waitingForScreen"] == "main" }) waiting.countDown() }
+        changed = { if (sessions.snapshot().any { it["sessionId"] == "open" && it["waitingForScreen"] == "background" }) waiting.countDown() }
         val result = pool.submit<ToolOutput> { openBackground("open") }
         try {
             assertTrue(waiting.await(5, TimeUnit.SECONDS))
-            assertEquals(listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND), task("open").waitingScreens)
-            time.addAndGet(30_001)
-            end("main") // notify the actual wait; BACKGROUND still belongs to its original task.
-            val timedOut = result.get(5, TimeUnit.SECONDS)
-            assertTrue(timedOut.isError)
-            assertTrue(timedOut.text.contains("30 秒"))
-            assertTrue(task("open").resourcesReleased)
-            assertTrue(task("open").waitingScreens.isEmpty())
-            // The expired compound request did not inherit the just-released MAIN.
-            assertFalse(pool.submit<ToolOutput> { screen("next-main") }.get(5, TimeUnit.SECONDS).isError)
-        } finally { end("main"); end("background"); end("open"); end("next-main") }
+            assertEquals(listOf(PhoneScreen.BACKGROUND), task("open").waitingScreens)
+            end("background")
+            assertFalse(result.get(5, TimeUnit.SECONDS).isError)
+        } finally { end("main"); end("background"); end("open") }
     }
 
-    @Test fun timeoutPreservesTheRequestersPreexistingBackgroundLease() {
+    @Test fun backgroundOpenReusesTheRequestersOwnBackgroundLease() {
         assertFalse(screen("A", background = true).isError)
         val originalId = task("A").resourceTaskId
         assertFalse(screen("B").isError)
-        val waiting = CountDownLatch(1)
-        changed = { if (sessions.snapshot().any { it["sessionId"] == "A" && it["waitingForScreen"] == "main" }) waiting.countDown() }
-        val result = pool.submit<ToolOutput> { openBackground("A") }
-        try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
-            time.addAndGet(30_001)
-            // A metadata run completes and notifies the registry without freeing either screen.
-            assertFalse(invoke("wake").isError)
-            assertTrue(result.get(5, TimeUnit.SECONDS).text.contains("30 秒"))
-            assertFalse(task("A").resourcesReleased)
-            assertEquals(originalId, task("A").resourceTaskId)
-            val cWaiting = CountDownLatch(1)
-            changed = { if (sessions.snapshot().any { it["sessionId"] == "C" && it["waitingForScreen"] == "background" }) cWaiting.countDown() }
-            val c = pool.submit<ToolOutput> { screen("C", background = true) }
-            assertTrue(cWaiting.await(5, TimeUnit.SECONDS))
-            assertFalse(c.isDone)
-            end("A")
-            assertFalse(c.get(5, TimeUnit.SECONDS).isError)
-        } finally { end("A"); end("B"); end("C") }
+        confirm = { Decision.ALLOW_ONCE }
+        open = { ActionResult(true, "opened") }
+        assertFalse(openBackground("A").isError)
+        assertEquals(originalId, task("A").resourceTaskId)
+        assertFalse(task("A").resourcesReleased)
+        end("A"); end("B")
     }
 
-    @Test fun existingOppositeLeasesStillDetectAWaitCycleWithoutDispatch() {
+    @Test fun oppositeLeasesNoLongerFormAWaitCycleForABackgroundOpen() {
         assertFalse(screen("A", background = true).isError)
         assertFalse(screen("B").isError)
-        val waiting = CountDownLatch(1); val releaseA = CountDownLatch(1)
-        val firstWait = java.util.concurrent.atomic.AtomicBoolean(true)
-        changed = {
-            if (sessions.snapshot().any { it["sessionId"] == "A" && it["waitingForScreen"] == "main" } && firstWait.compareAndSet(true, false)) {
-                waiting.countDown()
-                assertTrue(releaseA.await(5, TimeUnit.SECONDS))
-            }
-        }
-        val a = pool.submit<ToolOutput> { openBackground("A") }
-        try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
-            val rejected = pool.submit<ToolOutput> { openBackground("B") }.get(5, TimeUnit.SECONDS)
-            assertTrue(rejected.isError)
-            assertTrue(rejected.text.contains("等待环"))
-            assertFalse(task("A").resourcesReleased)
-            assertFalse(task("B").resourcesReleased)
-            assertTrue(task("B").waitingScreens.isEmpty())
-            assertEquals(0L, actions.get())
-            releaseA.countDown()
-            assertTrue(sessions.stop(task("A"), "test stop"))
-            assertTrue(a.get(5, TimeUnit.SECONDS).isError)
-        } finally { releaseA.countDown(); end("A"); end("B") }
+        confirm = { Decision.ALLOW_ONCE }
+        open = { ActionResult(true, "opened") }
+        assertFalse(openBackground("A").isError)
+        assertFalse(task("A").resourcesReleased)
+        assertFalse(task("B").resourcesReleased)
+        end("A"); end("B")
     }
 
     @Test fun stopRemovesCompoundWaitWithoutReleasingAnotherTasksScreen() {
@@ -2312,16 +2275,13 @@ class PhoneTaskSessionsTest {
         assertEquals(setOf(identity), task("A").heldApps)
     }
 
-    @Test fun mainUnknownIsStickyAcrossReadResultsAndBlocksKnownBackgroundLaunch() {
+    @Test fun mainUnknownDoesNotBlockAKnownBackgroundLaunch() {
         assertFalse(invoke("A", tool = PhoneToolCatalog.SCREEN).isError)
         assertTrue(task("A").holdsUnknownApp)
         assertFalse(invoke("A", tool = PhoneToolCatalog.SCREEN).isError)
-        val waiting = CountDownLatch(1)
-        changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
-        val b = pool.submit<ToolOutput> { openApp("B", "example.app") }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
-        assertEquals(mapOf("kind" to "known", "packageName" to "example.app"), sessions.snapshot().single { it["sessionId"] == "B" }["waitingForApp"])
-        assertTrue(sessions.stop(task("B"), "cancel")); assertTrue(b.get(5, TimeUnit.SECONDS).isError)
+        confirm = { Decision.ALLOW_ONCE }
+        open = { ActionResult(true, "opened") }
+        assertFalse(openApp("B", "example.app").isError)
         assertTrue(task("A").holdsUnknownApp)
         end("A"); assertFalse(task("A").holdsUnknownApp)
     }

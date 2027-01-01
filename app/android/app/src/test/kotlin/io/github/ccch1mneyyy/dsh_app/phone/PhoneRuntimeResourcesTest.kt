@@ -258,24 +258,6 @@ class PhoneRuntimeResourcesTest {
         }
     }
 
-    @Test fun everyAttemptedOpenMustConfirmBeforeReturningTheBorrowedMain() {
-        for (firstUnconfirmed in listOf(true, false)) Fixture().use { f ->
-            val unconfirmed = if (firstUnconfirmed) f.a else f.b
-            f.confirmed = { it != unconfirmed }
-            assertDone(f.run("plan", f.a, f.b))
-            assertEquals(setOf(f.a, f.b), f.task("plan").heldApps)
-            assertFalse(f.task("plan").holdsUnknownApp)
-            val waiting = f.waitForMain("next")
-            val next = f.pool.submit<ToolOutput> { f.open("next", f.c) }
-            try {
-                assertTrue(waiting.await(5, TimeUnit.SECONDS))
-                assertTrue(f.physicalOpens("next").isEmpty())
-                f.end("plan")
-                assertFalse(next.get(5, TimeUnit.SECONDS).isError)
-                assertEquals(listOf(f.c), f.physicalOpens("next"))
-            } finally { f.end("plan"); f.end("next") }
-        }
-    }
 
     @Test fun rejectingThePlanApplicationListReturnsOnlyItsBorrowedMainBeforeTheTurnEnds() {
         Fixture().use { f ->
@@ -308,18 +290,19 @@ class PhoneRuntimeResourcesTest {
             val result = f.run("holder", f.a)
             assertEquals(PlanOutcome.DENIED, result.nativePlanResult?.outcome)
             assertTrue(f.physicalOpens("holder").isEmpty())
+            // A background plan takes no MAIN of its own, so the rejected plan may not drop
+            // the MAIN its own task already held before the plan started.
             val waiting = f.waitForMain("next")
-            val next = f.pool.submit<ToolOutput> { f.open("next", f.b) }
+            val next = f.pool.submit<ToolOutput> { f.screen("next") }
             try {
                 assertTrue(waiting.await(5, TimeUnit.SECONDS))
-                assertTrue(f.physicalOpens("next").isEmpty())
                 f.end("holder")
                 assertFalse(next.get(5, TimeUnit.SECONDS).isError)
             } finally { f.end("holder"); f.end("next") }
         }
     }
 
-    @Test fun aConfirmedPlanReturnsMainOnlyAfterItsActualWorkerBodyDrains() {
+    @Test fun aConfirmedPlanHoldsItsAppLeasesUntilItsActualWorkerBodyDrains() {
         Fixture().use { f ->
             val receipts = AtomicInteger()
             val recorded = CountDownLatch(1)
@@ -336,17 +319,20 @@ class PhoneRuntimeResourcesTest {
                 val original = f.task("plan")
                 assertSame(original.backgroundWorker, original.activeWorker)
                 assertNotSame(f.worker, original.activeWorker)
-                val waiting = f.waitForMain("next")
-                val next = f.pool.submit<ToolOutput> { f.open("next", f.c) }
+                val waiting = f.waitForApp("next", f.a)
+                val next = f.pool.submit<ToolOutput> { f.open("next", f.a) }
                 assertTrue(waiting.await(5, TimeUnit.SECONDS))
                 assertTrue(f.physicalOpens("next").isEmpty())
                 exit.countDown()
                 assertDone(plan.get(5, TimeUnit.SECONDS))
-                assertFalse(next.get(5, TimeUnit.SECONDS).isError)
                 assertEquals(setOf(f.a, f.b), original.heldApps)
                 assertFalse(original.holdsUnknownApp)
                 assertFalse(original.resourcesReleased)
                 assertEquals(true, f.view("plan")["backgroundSlot"])
+                // The task keeps its app leases after the call drained, until the session ends.
+                assertFalse(next.isDone)
+                f.end("plan")
+                assertFalse(next.get(5, TimeUnit.SECONDS).isError)
             } finally {
                 exit.countDown()
                 f.end("plan")

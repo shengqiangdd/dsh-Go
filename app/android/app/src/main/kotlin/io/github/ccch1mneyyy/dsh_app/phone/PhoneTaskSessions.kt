@@ -621,18 +621,11 @@ class PhoneTaskSessions(
             if (running) {
                 // A timed-out Future can return before its device body. Keep the task's
                 // execution slot and screen leases until that exact owner physically drains.
-                val completedCall = prepared
                 val original = executionWorker
                 val traceDrained = if (original == null) null else trace?.retainUntilDrained()
                 val drained = {
                     try {
                         synchronized(lock) {
-                            if (completedCall != null && completedCall.borrowedMainForBackgroundOpen &&
-                                (completedCall.backgroundOpenConfirmed || completedCall.planPreflightRejected) &&
-                                live(admission) && !blocked(task) &&
-                                !task.closing && mainHolder === task) {
-                                task.tasks.runIfCurrent(completedCall.owner) { mainHolder = null }
-                            }
                             // Keep this execution slot until the exact original MAIN decision is committed.
                             if (task.takeover === admission) task.takeover = null
                             task.activeWorker = null
@@ -679,7 +672,11 @@ class PhoneTaskSessions(
     private fun hasMandatoryBlockers(task: Task, needed: List<PhoneScreen>, known: Set<PhoneAppIdentity>,
                                     unknown: Boolean): Boolean =
         PhoneScreen.MAIN in needed && mainHolder != null && mainHolder !== task ||
-            appHolders.any { appBlocks(it, task, known, unknown) }
+            appHolders.any { holder ->
+                // A MAIN holder's unknown-app lease only concerns the shared main screen; a task
+                // that stays on the background screen may still work while MAIN is held.
+                appBlocks(holder, task, known, unknown) && !(holder.holdsUnknownApp && PhoneScreen.MAIN !in needed)
+            }
 
     private fun mandatoryBlockers(task: Task, needed: List<PhoneScreen>, known: Set<PhoneAppIdentity>, unknown: Boolean): Set<Task> =
         (listOfNotNull(mainHolder?.takeIf { PhoneScreen.MAIN in needed && it !== task }) +
@@ -818,8 +815,6 @@ class PhoneTaskSessions(
         // without holding either monitor across platform work.
         fun acquire(): String? = synchronized(a) {
             if (remainingMs(a) <= 0) return@synchronized deadlineOutput().text
-            call.borrowedMainForBackgroundOpen = call.borrowsMainForBackgroundOpen &&
-                PhoneScreen.MAIN in needed && mainHolder == null
             if (PhoneScreen.MAIN in needed) mainHolder = task
             if (PhoneScreen.BACKGROUND in needed) {
                 backgroundHolders += task
