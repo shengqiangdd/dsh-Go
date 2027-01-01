@@ -66,26 +66,30 @@ enum WebPlace {
     return elsewhere;
   }
 
-  /// Where 「网页版」 lands for this place.
-  DshWebTarget target({String? sessionId, List<String> pluginNames = const []}) => switch (this) {
-    besideComposer || header || messages || rightbar || files => DshWebTarget(sessionId: sessionId),
-    sidebar => const DshWebTarget(sidebar: true),
-    settings => const DshWebTarget(settings: DshWebSettings.general),
-    plugins => DshWebTarget(pluginItem: pluginNames),
-    newChat => const DshWebTarget(newSession: true),
-    overlay || elsewhere || unknown => const DshWebTarget(),
-  };
+  /// Where 「网页版」 lands for this place. A place with no page of its own in
+  /// DSH Web — a settings section, a sidebar entry, an overlay, a slot the app
+  /// can't name — lands on the plugin's own card on the Plugins page: that is
+  /// the plugin's page, with the entries the place points at. The places that
+  /// are a page themselves (a conversation, a new chat, the Plugins page)
+  /// keep it.
+  DshWebTarget target({String? sessionId, List<String> pluginNames = const []}) {
+    final card = pluginNames.isEmpty ? null : DshWebTarget(pluginItem: pluginNames);
+    return switch (this) {
+      besideComposer || header || messages || rightbar || files => DshWebTarget(sessionId: sessionId),
+      sidebar => card ?? const DshWebTarget(sidebar: true),
+      settings => card ?? const DshWebTarget(settings: DshWebSettings.general),
+      plugins => DshWebTarget(pluginItem: pluginNames),
+      newChat => const DshWebTarget(newSession: true),
+      overlay || elsewhere || unknown => card ?? const DshWebTarget(),
+    };
+  }
 }
 
 /// The places of [package]'s web part the app can't show, in order. Empty
 /// without a browser half, on a host without DSH Web, or when every place it
 /// uses has a seat. Without the bridge's occupancy table (remote hosts) the
 /// app can't tell where it is: one [WebPlace.unknown].
-List<WebPlace> pluginWebPlaces(
-  SeatInventory inventory,
-  String package, {
-  bool overlaySeated = false,
-}) {
+List<WebPlace> pluginWebPlaces(SeatInventory inventory, String package, {bool overlaySeated = false}) {
   if (!inventory.webReachable) return const [];
   final info = inventory.infoOf(package);
   if (!info.hasClient || info.official || !info.enabled) return const [];

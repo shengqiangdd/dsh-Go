@@ -4,6 +4,7 @@
 // `flutter test --update-goldens test/plugins/seats/plugin_web_places_test.dart`.
 
 import 'package:dsh_app/plugins/seams/seams.dart';
+import 'package:dsh_app/state/web_target.dart' show DshWebSettings;
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/plugins/seats/plugin_web_places.dart';
@@ -147,14 +148,8 @@ void main() {
 
     test('seated shell.overlay disappears from web places and stays visible otherwise', () {
       final inventory = seatInventory(occupancy: _spread);
-      expect(
-        pluginWebPlaces(inventory, probe),
-        [WebPlace.besideComposer, WebPlace.messages, WebPlace.overlay],
-      );
-      expect(
-        pluginWebPlaces(inventory, probe, overlaySeated: true),
-        [WebPlace.besideComposer, WebPlace.messages],
-      );
+      expect(pluginWebPlaces(inventory, probe), [WebPlace.besideComposer, WebPlace.messages, WebPlace.overlay]);
+      expect(pluginWebPlaces(inventory, probe, overlaySeated: true), [WebPlace.besideComposer, WebPlace.messages]);
       final overlayOnly = seatInventory(
         occupancy: {
           Slots.shellOverlay: [occupant(Slots.shellOverlay, probe, 'k4-toast')],
@@ -167,11 +162,9 @@ void main() {
           'shell.quota-notice': [occupant('shell.quota-notice', probe, 'k4-quota')],
         },
       );
-      expect(
-        pluginWebPlaces(withOtherShell, probe, overlaySeated: true),
-        [WebPlace.overlay],
-        reason: 'other unseated shell.* slots remain visible',
-      );
+      expect(pluginWebPlaces(withOtherShell, probe, overlaySeated: true), [
+        WebPlace.overlay,
+      ], reason: 'other unseated shell.* slots remain visible');
     });
   });
 
@@ -186,7 +179,28 @@ void main() {
         expect(find.byKey(ValueKey('web-place-$place')), findsOneWidget, reason: place);
       }
       await tester.tap(find.byKey(const ValueKey('web-place-overlay')));
-      expect(openedWeb.single.isHome, isTrue);
+      // A place that is no page of its own in DSH Web lands on the plugin's
+      // card: that page holds its entries.
+      expect(openedWeb.single.pluginItem, contains(probe));
+    });
+
+    test('a place with no page of its own lands on the plugin card, not on a generic page', () {
+      const names = ['岛屿探针', probe];
+      for (final place in [
+        WebPlace.settings,
+        WebPlace.sidebar,
+        WebPlace.overlay,
+        WebPlace.elsewhere,
+        WebPlace.unknown,
+      ]) {
+        expect(place.target(pluginNames: names).pluginItem, names, reason: place.name);
+      }
+      // Without the plugin's names there is nothing better than the place itself.
+      expect(WebPlace.settings.target().settings, DshWebSettings.general);
+      expect(WebPlace.sidebar.target().sidebar, isTrue);
+      expect(WebPlace.elsewhere.target().isHome, isTrue);
+      // A conversation is a page: it keeps the session.
+      expect(WebPlace.messages.target(sessionId: 's1', pluginNames: names).sessionId, 's1');
     });
 
     testWidgets('renderable opted-in shell.overlay hides the overlay row while keeping other web places', (
