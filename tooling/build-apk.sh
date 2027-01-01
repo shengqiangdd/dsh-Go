@@ -94,6 +94,7 @@ fi
 [[ $name =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || die "not a version name: '$name'"
 
 # Build number: the build minute unless given.
+code_given=0; [[ -n $code ]] && code_given=1
 if [[ -z $code ]]; then
   code=$(python3 "$ROOT/tooling/build_number.py")
 else
@@ -135,6 +136,25 @@ star_on=0
 
 if ((run)) && ((side || want_beta)); then
   die "--run cannot be combined with --side or --beta"
+fi
+
+# Flutter's AOT cache is keyed by the dart-defines (DSH_APP_VERSION carries the build
+# number), so a fresh minute costs a new gen_snapshot run. With unchanged Dart inputs keep
+# the previous number: the cached AOT is reused and a rebuild takes minutes, not tens.
+dart_key="$( {
+  printf '%s|%s|%s|%s|%s|%s|%s\n' "$name" "$mode" "${flavors[*]}" "$star_on" "$beta" "$run" "$side"
+  cat "$APP/pubspec.yaml" "$APP/pubspec.lock" 2>/dev/null | sha256sum | cut -d' ' -f1
+  find "$APP/lib" "$APP/assets" -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -d' ' -f1
+  sha256sum "$ROOT/tooling/star-prompt-on.json" 2>/dev/null | cut -d' ' -f1
+} | sha256sum | cut -d' ' -f1 )"
+dart_cache="$APP/build/.dart-build-cache"
+if ((code_given == 0)) && [[ -f $dart_cache && "$(sed -n 1p "$dart_cache")" == "$dart_key" ]]; then
+  cached=$(sed -n 2p "$dart_cache")
+  if [[ $cached =~ ^[0-9]+$ ]]; then
+    code=$cached
+    when=$(python3 "$ROOT/tooling/build_number.py" --decode "$code" 2>/dev/null || echo "custom")
+    echo "build-apk: Dart inputs unchanged; reusing build number $code for the AOT cache" >&2
+  fi
 fi
 
 commands=()
@@ -263,3 +283,4 @@ done
 echo
 echo "dsh-go $name ($code, $when)"
 for apk in "${built[@]}"; do echo "  ${apk#"$ROOT/"}"; done
+mkdir -p "$APP/build" && printf '%s\n%s\n' "$dart_key" "$code" > "$dart_cache"
