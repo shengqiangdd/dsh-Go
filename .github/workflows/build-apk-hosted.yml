@@ -85,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           name="${VERSION_NAME#v}"
-          tooling/build-apk.sh --no-companion --build-name "$name"
+          bash tooling/build-apk.sh --no-companion --build-name "$name"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
