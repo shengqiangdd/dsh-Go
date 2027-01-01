@@ -1,0 +1,95 @@
+# A manual arm64 release build on a GitHub-hosted runner. The release workflow
+# needs the self-hosted runner it is pinned to (keystores on disk, the companion
+# pack, the runtime download cache), which a fork does not have. This one needs
+# only the debug-keystore secret that lets the APK install over the build
+# already on the phone, and runs the Dart AOT compiler natively on x86_64
+# instead of emulating it, which is the slow half of a phone-side build.
+name: Build APK (hosted)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version name, without a leading v (2.3.3)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-hosted-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+  FLUTTER_VERSION: 3.47.7
+  GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false
+
+jobs:
+  apk:
+    name: Build the arm64 release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      # The APK packs the patched engine, so the runtime has to exist first.
+      - name: Restore the runtime download cache
+        id: runtime-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-v1-
+
+      - name: Build the arm64 runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Save the runtime download cache
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+
+      # Without key.properties the release build signs with the runner's fresh
+      # debug key, which no build already on the phone accepts. The secret
+      # carries the debug keystore the phone's own builds use (~/.android).
+      - name: Materialize the debug key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          : "${DEBUG_KEYSTORE_BASE64:?add the ANDROID_DEBUG_KEYSTORE_BASE64 secret (base64 of ~/.android/debug.keystore), or the APK will not install over an existing build}"
+          mkdir -p "$HOME/.android"
+          umask 077
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/debug.keystore"
+          umask 022
+
+      - name: Build the arm64 release APK
+        env:
+          VERSION_NAME: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          name="${VERSION_NAME#v}"
+          tooling/build-apk.sh --no-companion --build-name "$name"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-${{ inputs.version }}-arm64
+          path: app/build/app/outputs/flutter-apk/app-arm64-release.apk
+          retention-days: 7
+          if-no-files-found: error
