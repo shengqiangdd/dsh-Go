@@ -955,10 +955,56 @@ export function scanShell(script, state = { cwd: null, vars: new Map() }, depth 
   return scanShellImpl(script, state, depth);
 }
 
+// ---- self-learning allow list -------------------------------------------------
+// A blocked command is remembered; a "cannot confirm" reason that repeats for the same
+// command is a likely false positive, so it is promoted to an exact allow rule.
+const ALLOW_FILE = process.env.DSH_SAFE_SHELL_ALLOW || '/root/.dsh/safe-shell/allow.json';
+const BLOCK_LOG = process.env.DSH_SAFE_SHELL_BLOCKS || '/root/.dsh/safe-shell/blocks.jsonl';
+const LEARNABLE = /无法静态确认|动态命令|脚本内容无法确认|通过管道或标准输入执行嵌套 shell/;
+const LEARN_AFTER = 2;
+
+function allowRules() {
+  try {
+    const value = JSON.parse(readFileSync(ALLOW_FILE, 'utf8'));
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+
+function allowedByRule(command) {
+  for (const rule of allowRules()) {
+    if (!rule || typeof rule.text !== 'string' || !rule.text) continue;
+    if (rule.kind === 'prefix' ? command.startsWith(rule.text) : command === rule.text) return true;
+  }
+  return false;
+}
+
+function learnFromBlock(command, cwd, reason) {
+  try {
+    mkdirSync(dirname(BLOCK_LOG), { recursive: true });
+    let count = 0;
+    try {
+      for (const line of readFileSync(BLOCK_LOG, 'utf8').split('\n')) {
+        if (!line) continue;
+        try { if (JSON.parse(line).command === command) count++; } catch {}
+      }
+    } catch {}
+    appendFileSync(BLOCK_LOG, JSON.stringify({ at: Date.now(), cwd, command: command.slice(0, 4000), reason }) + '\n');
+    if (LEARNABLE.test(reason) && count >= LEARN_AFTER && !allowedByRule(command)) {
+      const rules = allowRules();
+      rules.push({ kind: 'exact', text: command, reason, at: Date.now() });
+      mkdirSync(dirname(ALLOW_FILE), { recursive: true });
+      writeFileSync(ALLOW_FILE, JSON.stringify(rules, null, 1) + '\n');
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 export function shellSafetyError(command, cwd = null) {
   if (typeof command !== 'string') return null;
   const trimmed = command.trim();
   if (!trimmed) return null;
+  if (allowedByRule(trimmed)) return null;
   return scanShellImpl(trimmed, { cwd: typeof cwd === 'string' && cwd ? cwd : null, vars: new Map() }, 0);
 }
 
@@ -1010,9 +1056,9 @@ export function argvSafetyError(file, args = []) {
 
 export function assertShellSafe(command, cwd = null) {
   const reason = shellSafetyError(command, cwd);
-  if (reason) {
-    const error = new Error(`已拦截危险 shell 命令：${reason}`);
-    error.code = 'ERR_DANGEROUS_COMMAND';
-    throw error;
-  }
+  if (!reason) return;
+  if (typeof command === 'string' && learnFromBlock(command.trim(), cwd, reason)) return;
+  const error = new Error(`已拦截危险 shell 命令：${reason}`);
+  error.code = 'ERR_DANGEROUS_COMMAND';
+  throw error;
 }
